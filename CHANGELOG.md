@@ -10,6 +10,10 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Decision briefs for S0-08 (#8): current facts and a recommendation for the minimum iOS
+  version (iOS 26), iPhone only for M1, English at launch, a 4+ general-audience rating
+  outside the Kids category, and a free M1 with a one-time unlock considered after M1
+  (D-006 to D-010). The decisions themselves are still open.
 - Signing and distribution set-up (S0-09, #9, in progress): signing values in
   `ios/Config/Base.xcconfig` with an uncommitted local override, `make release-build`,
   `make archive`, and `make upload`, a privacy manifest declaring no tracking or data
