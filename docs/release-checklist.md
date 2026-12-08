@@ -105,7 +105,7 @@ checked. Relative links in this template are written for the copied location in
 
 Keep the block for this release, delete the others.
 
-**M1 1.0 "Solve"**
+**M1 0.2.0 "Solve"**
 
 - [ ] Usability check: at least four of five people solve their own cube unaided (S1-25).
 - [ ] At least one screen-reader user or person with a colour-vision deficiency has tried it
@@ -113,7 +113,7 @@ Keep the block for this release, delete the others.
 - [ ] Privacy manifest, licence screen, and size check done (S1-26).
 - [ ] Monetization decided (D-010).
 
-**M2 1.1 "3D and guided fixes"**
+**M2 0.3.0 "3D and guided fixes"**
 
 - [ ] 3D player meets the frame-pacing target on the oldest iPhone, with automatic fallback to
       the net player.
@@ -121,7 +121,7 @@ Keep the block for this release, delete the others.
 - [ ] Every guided fix yields a legal state; the seeded error is among the suggestions.
 - [ ] Export then import on a clean install restores history.
 
-**M3 2.0 "Scan"**
+**M3 0.4.0 "Scan"**
 
 - [ ] Scan study run with the frozen protocol; exact-state and completion rates reported
       against TDD §10 (S3-10).
@@ -130,17 +130,17 @@ Keep the block for this release, delete the others.
 - [ ] No leaked camera buffers in a ten-minute soak; camera stops when leaving the screen.
 - [ ] OpenCV build pinned and within the size budget.
 
-**M4 2.5 "Practice"**
+**M4 0.5.0 "Practice"**
 
 - [ ] Scramble round trip passes; statistics match hand-computed fixtures including penalties.
 - [ ] Malformed imports rejected with a clear message.
 
-**M5 3.0 "Learn"** and **M6 3.5 "CFOP"**
+**M5 0.6.0 "Learn"** and **M6 0.7.0 "CFOP"**
 
 - [ ] Every stage (and every trainer case) verified on a physical cube.
 - [ ] Lesson content reviewed by an experienced cuber (Plan §8).
 
-**M7 4.0 "Smart cube"**
+**M7 0.8.0 "Smart cube"**
 
 - [ ] Disconnects, gaps, duplicates, and malformed packets tested on real hardware.
 - [ ] Manual solving continues if the cube disconnects.

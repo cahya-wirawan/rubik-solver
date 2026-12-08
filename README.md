@@ -12,17 +12,19 @@ move. No account, no network.
 **Design stage.** There is no code yet. Development is planned to start on 4 January 2027
 with milestone M0 (foundations).
 
-| Release | Milestone | Adds |
+| Version | Milestone | Adds |
 | --- | --- | --- |
-| 1.0 "Solve" | M1 | Manual and notation entry, validation, solver, 2D player, history |
-| 1.1 "3D and guided fixes" | M2 | 3D player, guided fixes, hands-free playback, export |
-| 2.0 "Scan" | M3 | Camera scanning |
-| 2.5 "Practice" | M4 | Scrambles, timer, statistics, patterns, sharing |
-| 3.0 "Learn" | M5 | Beginner method with hints |
-| 3.5 "CFOP" | M6 | CFOP method and algorithm trainer |
-| 4.0 "Smart cube" | M7 | One smart-cube model over Bluetooth |
+| 0.1.0 | M0 Foundations | Build skeleton, move checker, solver choice, renderer spike (not shipped) |
+| 0.2.0 | M1 "Solve" | Manual and notation entry, validation, solver, 2D player, history |
+| 0.3.0 | M2 "3D and guided fixes" | 3D player, guided fixes, hands-free playback, export |
+| 0.4.0 | M3 "Scan" | Camera scanning |
+| 0.5.0 | M4 "Practice" | Scrambles, timer, statistics, patterns, sharing |
+| 0.6.0 | M5 "Learn" | Beginner method with hints |
+| 0.7.0 | M6 "CFOP" | CFOP method and algorithm trainer |
+| 0.8.0 | M7 "Smart cube" | One smart-cube model over Bluetooth |
 
-Each release is a valid stopping point. Dates and estimates are in the implementation plan.
+Each release from M1 on is a valid stopping point. 1.0.0 is not tied to a milestone; it is
+declared when the app is considered stable. Dates and estimates are in the implementation plan.
 
 ## Documents
 

@@ -7,30 +7,38 @@ number `MAJOR.MINOR.PATCH`, stored in one place: the `VERSION` file at the repos
 Everything else (the iOS marketing version, later the Android `versionName`, release tags)
 is derived from it.
 
-The app has no public API, so the major and minor numbers follow the release plan
-(Implementation Plan §3) and not API compatibility:
+The app has no public API, so the version follows the release plan (Implementation Plan §3)
+and not API compatibility. Every milestone is a `0.y.0` release, with the minor number one
+higher than the milestone number:
 
-| Version range | Meaning |
-| --- | --- |
-| `0.y.z` | Pre-release development: M0 foundations and M1 work before the first store release. Minor bumps for milestones or notable slices, patch bumps for fixes |
-| `1.0.0` | M1 "Solve" |
-| `1.1.0` | M2 "3D and guided fixes" |
-| `2.0.0` | M3 "Scan" |
-| `2.5.0` | M4 "Practice" |
-| `3.0.0` | M5 "Learn" |
-| `3.5.0` | M6 "CFOP" |
-| `4.0.0` | M7 "Smart cube" |
+| Version | Milestone | Plan's release name |
+| --- | --- | --- |
+| `0.1.0` | M0 Foundations | – (not shipped to the store) |
+| `0.2.0` | M1 "Solve" | Release 1.0 |
+| `0.3.0` | M2 "3D and guided fixes" | Release 1.1 |
+| `0.4.0` | M3 "Scan" | Release 2.0 |
+| `0.5.0` | M4 "Practice" | Release 2.5 |
+| `0.6.0` | M5 "Learn" | Release 3.0 |
+| `0.7.0` | M6 "CFOP" | Release 3.5 |
+| `0.8.0` | M7 "Smart cube" | Release 4.0 |
+| `1.0.0` | Not tied to a milestone | Declared when you consider the app stable and feature-complete |
+
+The plan and the TDD still use their own release names ("release 1.0", "release 2.0"). Those
+are names, not version numbers: the table above is the mapping.
 
 M4 to M7 can be reordered at the gate after M3 (Implementation Plan §3). If they are, the
 milestone that ships next takes the next number in the table; the numbers stay in order.
 
-Between planned releases:
+`VERSION` holds the last released version, `0.0.0` until M0 is released. Work on a milestone
+stays under `Unreleased` in the changelog until the milestone is released.
 
-- **PATCH** for bug fixes, copy fixes, and performance work with no new user-visible feature.
-- **MINOR** for a smaller user-visible addition that does not justify a milestone release.
-- **MAJOR** only for the planned releases above, or for a change that drops support for
-  existing data or devices (for example raising the minimum iOS version, or a persistence
-  migration that cannot carry old records forward).
+Between milestone releases, while the version is `0.y.z`:
+
+- **PATCH** for every release between milestones: bug fixes, copy fixes, performance work,
+  and small user-visible additions that do not justify a milestone.
+- **MINOR** only for the next milestone release.
+- **MAJOR** stays 0 until 1.0.0 is declared. The rules for MAJOR after 1.0.0 are decided then
+  and recorded in [DECISIONS.md](DECISIONS.md).
 
 Pre-release identifiers such as `-beta.1` are **not** used in `VERSION`: App Store Connect
 only accepts numeric `X.Y.Z` marketing versions. Betas are distinguished by build number.
@@ -70,7 +78,7 @@ alters it, and the change is noted in the changelog.
 ## Cutting a release
 
 ```sh
-scripts/bump_version.py 1.0.0          # or: major | minor | patch
+scripts/bump_version.py minor          # or: patch | major | X.Y.Z
 scripts/bump_version.py patch --dry-run # preview only
 ```
 

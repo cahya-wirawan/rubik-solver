@@ -12,7 +12,7 @@ you (or a later port) can tell whether the reasons still hold.
 | ID | Decision | Status | Decide by | Task |
 | --- | --- | --- | --- | --- |
 | [D-001](#d-001-iphone-first) | First platform | Decided | – | – |
-| [D-002](#d-002-versioning-scheme) | Versioning scheme | Decided | – | – |
+| [D-002](#d-002-versioning-scheme) | Versioning scheme | Superseded by D-015 | – | – |
 | [D-003](#d-003-solver-adapt-or-write) | Solver: adapt an implementation or write one | Open | 12 Feb 2027 | S0-03 |
 | [D-004](#d-004-ci-service) | CI service | Open | M0, during S0-02 | S0-02 |
 | [D-005](#d-005-3d-renderer-or-2d-only) | 3D renderer or 2D player only | Open | 12 Feb 2027, confirmed at start of M2 | S0-06 |
@@ -25,6 +25,7 @@ you (or a later port) can tell whether the reasons still hold.
 | [D-012](#d-012-android-port) | Android port: now, later, or never | Open | Gates after M1, M2, M3 | Plan §7 |
 | [D-013](#d-013-order-of-m4-to-m7) | Order of M4 to M7 | Open | Gate after M3 | Plan §3 |
 | [D-014](#d-014-smart-cube-model) | Which smart cube | Open | Before M7 | Plan §6 M7 |
+| [D-015](#d-015-milestone-versions-are-0y0) | Milestone versions are 0.y.0 | Decided | – | – |
 
 ## Entry template
 
@@ -66,7 +67,7 @@ until the port.
 
 ## D-002 Versioning scheme
 
-- **Status:** Decided
+- **Status:** Superseded by D-015
 - **Decided on:** 2026-12-08
 
 **Decision.** Semantic Versioning with `VERSION` as the single source, release numbers tied to
@@ -165,7 +166,7 @@ submission.
 ## D-010 Monetization
 
 - **Status:** Open
-- **Decide by:** before S1-26 (App Store submission of 1.0)
+- **Decide by:** before S1-26 (App Store submission of M1)
 
 **Context.** TDD §12. Undecided. Proposed constraint: no model may gate offline solving of the
 user's own cube or interrupt playback.
@@ -193,7 +194,7 @@ generation time on the oldest iPhone, and cold-start memory.
 **Options.**
 
 1. Never. The only choice that finishes the whole roadmap by December 2028.
-2. After M2: about 78 days, Android reaches 1.1 around the end of March 2028, and every later
+2. After M2: about 78 days, Android reaches M2 parity around the end of March 2028, and every later
    milestone costs its iPhone days plus its add-on.
 3. After M3: about 103 days, porting once after the riskiest feature has proved itself.
 
@@ -219,3 +220,23 @@ you have the cube and have confirmed you can read its protocol and recover from 
 
 **Evidence to collect.** Hardware in hand, protocol documentation or sample code, the firmware
 versions you can test, and the behaviour on disconnect and reconnect.
+
+## D-015 Milestone versions are 0.y.0
+
+- **Status:** Decided
+- **Decided on:** 2026-12-08
+- **Supersedes:** D-002 (the milestone-to-version mapping only; the rest of D-002 stands)
+
+**Context.** D-002 tied store releases to the plan's release names (M1 = 1.0.0 … M7 = 4.0.0).
+That makes a first, deliberately small release look like a finished 1.0, and it gave M0 no
+version of its own.
+
+**Decision.** Each milestone Mn is released as `0.(n+1).0`: M0 = 0.1.0, M1 = 0.2.0, M2 = 0.3.0,
+… M7 = 0.8.0. Releases between milestones are patch bumps. 1.0.0 is not tied to a milestone
+and is declared when the app is considered stable. `VERSION` holds the last released version
+and is `0.0.0` until M0 is released. The plan's release names ("release 1.0") remain names.
+
+**Consequences.** The tag `v0.1.0`, created on the documentation commit, was deleted and will
+be recreated on the commit that completes M0; its changelog entries moved back to
+Unreleased. Store builds carry 0.x marketing versions. Details in
+[VERSIONING.md](VERSIONING.md).

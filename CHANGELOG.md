@@ -10,6 +10,12 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Technical design document v2.0.0 (`docs/Rubiks_Cube_Solver_TDD_v2.0.0.md`).
+- Single-developer, iPhone-first implementation plan v2.1.0
+  (`docs/Rubiks_Cube_Solver_Implementation_Plan.md`).
+- `CLAUDE.md` with the planned architecture, cube-model invariants, and testing rules.
+- Versioning policy (`docs/VERSIONING.md`), `VERSION` file, this changelog, and
+  `scripts/bump_version.py` to cut releases.
 - Decision log (`docs/DECISIONS.md`) with the open decisions from Implementation Plan §10 and
   their deadlines.
 - Release checklist template (`docs/release-checklist.md`), copied per release to
@@ -19,18 +25,9 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Changed
 
+- Milestone versions are now `0.y.0`: M0 = 0.1.0, M1 = 0.2.0 … M7 = 0.8.0, with 1.0.0 not
+  tied to a milestone (D-015). The `v0.1.0` tag on the documentation commit was removed and
+  will be recreated when M0 is complete; `VERSION` is `0.0.0` until then.
 - README now describes the project, its status and release plan, and links the documents.
 
-## [0.1.0] - 2026-12-08
-
-### Added
-
-- Technical design document v2.0.0 (`docs/Rubiks_Cube_Solver_TDD_v2.0.0.md`).
-- Single-developer, iPhone-first implementation plan v2.1.0
-  (`docs/Rubiks_Cube_Solver_Implementation_Plan.md`).
-- `CLAUDE.md` with the planned architecture, cube-model invariants, and testing rules.
-- Versioning policy (`docs/VERSIONING.md`), `VERSION` file, this changelog, and
-  `scripts/bump_version.py` to cut releases.
-
-[Unreleased]: https://github.com/cahya-wirawan/rubik-solver/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/cahya-wirawan/rubik-solver/releases/tag/v0.1.0
+[Unreleased]: https://github.com/cahya-wirawan/rubik-solver/commits/main

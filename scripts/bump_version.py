@@ -55,9 +55,9 @@ def fmt(version):
 
 
 def repo_url(text):
-    match = re.search(r"^\[Unreleased\]:\s*(\S+)/compare/", text, re.MULTILINE)
+    match = re.search(r"^\[Unreleased\]:\s*(https://github\.com/[^/\s]+/[^/\s]+)", text, re.MULTILINE)
     if not match:
-        fail("could not find the [Unreleased] comparison link in CHANGELOG.md")
+        fail("could not find the [Unreleased] link to the GitHub repository in CHANGELOG.md")
     return match.group(1)
 
 
@@ -77,10 +77,13 @@ def roll_changelog(text, old, new, date):
     text = text[:start] + release + "\n" + text[body_end:].lstrip("\n")
 
     url = repo_url(text)
+    if old == "0.0.0":  # first release: nothing to compare against
+        new_link = "[{new}]: {url}/releases/tag/v{new}"
+    else:
+        new_link = "[{new}]: {url}/compare/v{old}...v{new}"
     text = re.sub(
         r"^\[Unreleased\]:.*$",
-        "[Unreleased]: {url}/compare/v{new}...HEAD\n[{new}]: {url}/compare/v{old}...v{new}".format(
-            url=url, new=new, old=old),
+        ("[Unreleased]: {url}/compare/v{new}...HEAD\n" + new_link).format(url=url, new=new, old=old),
         text,
         count=1,
         flags=re.MULTILINE,
