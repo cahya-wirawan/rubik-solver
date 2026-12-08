@@ -16,11 +16,11 @@ you (or a later port) can tell whether the reasons still hold.
 | [D-003](#d-003-solver-adapt-or-write) | Solver: adapt an implementation or write one | Open, recommendation recorded | 12 Feb 2027 | S0-03 |
 | [D-004](#d-004-ci-service) | CI service | Decided | M0, during S0-02 | S0-02 |
 | [D-005](#d-005-3d-renderer-or-2d-only) | 3D renderer or 2D player only | Open | 12 Feb 2027, confirmed at start of M2 | S0-06 |
-| [D-006](#d-006-minimum-ios-version) | Minimum iOS version | Open | 12 Feb 2027 | S0-08 |
-| [D-007](#d-007-iphone-only-or-ipad-too) | iPhone only or iPad too | Open | 12 Feb 2027 | S0-08 |
-| [D-008](#d-008-launch-language) | Launch language | Open | 12 Feb 2027 | S0-08 |
-| [D-009](#d-009-declared-audience-and-age-rating) | Declared audience and age rating | Open | 12 Feb 2027 | S0-08 |
-| [D-010](#d-010-monetization) | Monetization | Open | Before S1-26 | S0-08 |
+| [D-006](#d-006-minimum-ios-version) | Minimum iOS version | Open, recommendation recorded | 12 Feb 2027 | S0-08 |
+| [D-007](#d-007-iphone-only-or-ipad-too) | iPhone only or iPad too | Open, recommendation recorded | 12 Feb 2027 | S0-08 |
+| [D-008](#d-008-launch-language) | Launch language | Open, recommendation recorded | 12 Feb 2027 | S0-08 |
+| [D-009](#d-009-declared-audience-and-age-rating) | Declared audience and age rating | Open, recommendation recorded | 12 Feb 2027 | S0-08 |
+| [D-010](#d-010-monetization) | Monetization | Open, recommendation recorded | Before S1-26 | S0-08 |
 | [D-011](#d-011-solver-tables-bundled-or-generated) | Solver tables bundled or generated on first launch | Open | During S1-06 | S1-06 |
 | [D-012](#d-012-android-port) | Android port: now, later, or never | Open | Gates after M1, M2, M3 | Plan §7 |
 | [D-013](#d-013-order-of-m4-to-m7) | Order of M4 to M7 | Open | Gate after M3 | Plan §3 |
@@ -203,12 +203,38 @@ the SDK Apple currently requires, but the deployment target can be lower (TDD §
 **Evidence to collect.** Current install-base data, the APIs each floor rules out, and which
 test devices you own.
 
+**Facts (gathered 2026-12-08).**
+
+- Install base: TelemetryDeck (November 2026, iPhone and iPad) shows iOS 27 at 60.7%, iOS 26
+  at 32.2%, iOS 18 at 5.4%, older versions under 2%. Apple's own figures (February 2026) had
+  iOS 18 at 24% of iPhones, so the iOS 18 share is falling fast. M1 ships around August 2027,
+  shortly before iOS 28.
+- Devices: iOS 16 runs on iPhone 8 and later; iOS 17 and 18 on iPhone XS/XR and later; iOS 26
+  and iOS 27 on iPhone 11 and later plus iPhone SE (2nd and 3rd generation). So a floor of
+  iOS 18 keeps only the iPhone XS, XS Max, and XR beyond what iOS 26 covers.
+- APIs: `RealityView` needs iOS 18 (the S0-06 spike uses `ARView`, which works on all of
+  them); Observation (`@Observable`) needs iOS 17; iOS 26 introduced the current system design
+  language, so a lower floor means checking every screen in two visual styles.
+
+**Recommendation: iOS 26.** It covers about 93% of devices today and more by August 2027,
+needs one visual style, and makes the oldest test device an iPhone SE (2nd generation) or
+iPhone 11 (A13), which are cheap second-hand and also cover the small-screen layout. The cost
+is excluding iPhone XS/XR owners and people who have not updated, about 5% today. If reach
+matters more than testing effort, iOS 18 is the fallback: it adds the XS/XR (A12) as the
+oldest test device and a second visual style to check. Lower than iOS 18 is not worth it.
+
 ## D-007 iPhone only or iPad too
 
 - **Status:** Open
 - **Decide by:** 12 February 2027, task S0-08
 
 **Context.** iPad adds the two-pane layout in S2-09 and another device to test. TDD §3.5.
+
+**Recommendation: iPhone only for M1, revisit at the gate after M1.** iPhone-only apps still
+run on iPads in compatibility mode, so iPad owners are not locked out. Declaring iPad support
+adds iPad screenshots to every submission and a second layout to test, and the two-pane
+layout is already scheduled for S2-09 (M2). The project is already set to iPhone only
+(`TARGETED_DEVICE_FAMILY = 1` in `ios/project.yml`).
 
 ## D-008 Launch language
 
@@ -217,6 +243,13 @@ test devices you own.
 
 **Context.** TDD §4. Every string comes from the string file regardless, so more languages
 can follow later. The choice affects store listing work and lesson content in M5 and M6.
+
+**Recommendation: English only at launch, localisation-ready from the first screen.** Each
+extra language adds translation and review of every string, the store listing and
+screenshots, and later the lesson content in M5 and M6, all of which one person must check.
+Keep every string in a String Catalog from S1 on and run a pseudo-locale (TDD §11) so a later
+language is translation work only. Add a language when there is evidence of demand, for
+example from TestFlight testers or App Store Connect sales by territory.
 
 ## D-009 Declared audience and age rating
 
@@ -227,6 +260,20 @@ can follow later. The choice affects store listing work and lesson content in M5
 analytics, advertising, and any later online features, and must be set before store
 submission.
 
+**Facts (gathered 2026-12-08).** App Store age ratings are now 4+, 9+, 13+, 16+, and 18+
+(12+ and 17+ were removed). Since 31 January 2026 every app must answer Apple's updated
+age-rating questionnaire before it can be submitted. The Kids category is a separate,
+opt-in choice with extra rules: no third-party analytics or advertising, and a parental gate
+before links out of the app or purchases.
+
+**Recommendation: rated 4+, general audience, not in the Kids category.** The app has no
+objectionable content, no user-generated content, and no online features, so the
+questionnaire should give 4+, and anyone can download it. Staying out of the Kids category
+keeps later options (a paid unlock, optional online features) free of parental-gate
+requirements. The offline releases already collect no data and use no third-party analytics
+(TDD §9), which matches what a young audience needs anyway; keep it that way unless this
+decision is revisited.
+
 ## D-010 Monetization
 
 - **Status:** Open
@@ -234,6 +281,19 @@ submission.
 
 **Context.** TDD §12. Undecided. Proposed constraint: no model may gate offline solving of the
 user's own cube or interrupt playback.
+
+**Options.** Free; paid up front; free with a one-time in-app purchase that unlocks later
+features (for example Learn, CFOP, or the smart cube); subscription; advertising.
+
+**Recommendation: release M1 free with no purchases, and decide on a one-time unlock at the
+gate after M1.** M1 is the solve flow, which the constraint above says must stay free anyway.
+Adding purchases in M1 would add StoreKit code, restore-purchase handling, the Paid Apps
+agreement with banking and tax forms, and more App Review surface, for a feature set that
+would be free regardless. A one-time unlock for later milestones fits an offline app and the
+constraint; a subscription is hard to justify without ongoing online costs; advertising
+conflicts with the offline, uninterrupted experience and with a young audience (D-009). If
+you want income from M1, paid up front is the simplest model, at the cost of fewer downloads
+and testers.
 
 ## D-011 Solver tables bundled or generated on first launch
 
@@ -247,6 +307,12 @@ ID, bounds, and checksum, and a corrupt or missing table must give the recoverab
 
 **Evidence to collect.** Shipped size compressed and memory-mapped, extraction cost, on-device
 generation time on the oldest iPhone, and cold-start memory.
+
+**Note (2026-12-08).** If D-003 adopts the min2phase port, its tables are built in memory in
+47 ms on desktop and take about 0.6 MB, so generating them at first use is the natural
+answer and there is no table asset to bundle, checksum, or repair. Confirm the build time on
+the oldest iPhone; a build-time checksum test of the generated tables would still catch a
+porting error.
 
 ## D-012 Android port
 

@@ -10,6 +10,10 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Decision briefs for S0-08 (#8): current facts and a recommendation for the minimum iOS
+  version (iOS 26), iPhone only for M1, English at launch, a 4+ general-audience rating
+  outside the Kids category, and a free M1 with a one-time unlock considered after M1
+  (D-006 to D-010). The decisions themselves are still open.
 - Solver evaluation (S0-03, #3, in progress): survey of two-phase solver implementations and
   their licences, and a desktop benchmark of `min2phase_rust` (MIT) in `tools/solver-eval`
   whose every solution is verified by the oracle. Results and a recommendation to port it to
