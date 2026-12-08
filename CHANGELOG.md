@@ -10,6 +10,10 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Renderer spike (S0-06, #6, in progress): a RealityKit cube in non-AR mode with an
+  animated turn, a seek, and a scripted 20-move playback with orbit that measures frame
+  pacing against the TDD §10.1 target. The 3D geometry is tested against all oracle golden
+  fixtures. The on-device measurement and the 3D-or-2D decision (D-005) are still open.
 - Solver evaluation (S0-03, #3, in progress): survey of two-phase solver implementations and
   their licences, and a desktop benchmark of `min2phase_rust` (MIT) in `tools/solver-eval`
   whose every solution is verified by the oracle. Results and a recommendation to port it to

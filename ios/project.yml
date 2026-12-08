@@ -45,7 +45,10 @@ targets:
   RubikSolverTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [RubikSolverTests]
+    sources:
+      - RubikSolverTests
+      - path: ../spec/fixtures/moves.txt
+        buildPhase: resources
     dependencies:
       - target: RubikSolver
     settings:
