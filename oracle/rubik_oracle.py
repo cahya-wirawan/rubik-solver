@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""Independent move and replay oracle for the 3x3x3 cube.
+
+This is the reviewer for the C++ core (Implementation Plan §1, §4.1). It must not share a
+method with the core: the core works with cubie permutations and orientations (TDD §6),
+while this oracle models each of the 54 stickers as a point in 3D space and turns a face by
+applying an exact integer rotation matrix to every sticker in that layer. Nothing here knows
+about cubies, permutation tables, or orientation sums.
+
+Conventions (TDD §6):
+- Facelet strings have 54 symbols in face order U R F D L B, nine per face, row-major from
+  the top-left as seen from outside the face.
+- Which neighbour sits at the top and right of each face's image is fixed by FACE_FRAMES.
+- A move is a face and a number of clockwise quarter-turns as seen from outside that face,
+  written R, R2, R'.
+
+Usage:
+    python3 oracle/rubik_oracle.py apply "R U R' U'"           facelets after the moves
+    python3 oracle/rubik_oracle.py apply "R U" --from FACELETS
+    python3 oracle/rubik_oracle.py verify FACELETS "MOVES" [--target FACELETS]
+    python3 oracle/rubik_oracle.py fixtures                    golden fixture file to stdout
+
+Standard library only. Python 3.9 or later.
+"""
+
+import argparse
+import sys
+
+FACES = "URFDLB"
+SOLVED = "".join(face * 9 for face in FACES)
+
+# Axes: x points to R, y points to U, z points to F.
+# For each face: outward normal, direction of the image's top edge, direction of its right edge.
+FACE_FRAMES = {
+    "U": ((0, 1, 0), (0, 0, -1), (1, 0, 0)),  # top towards B, right towards R
+    "R": ((1, 0, 0), (0, 1, 0), (0, 0, -1)),  # top towards U, right towards B
+    "F": ((0, 0, 1), (0, 1, 0), (1, 0, 0)),  # top towards U, right towards R
+    "D": ((0, -1, 0), (0, 0, 1), (1, 0, 0)),  # top towards F, right towards R
+    "L": ((-1, 0, 0), (0, 1, 0), (0, 0, 1)),  # top towards U, right towards F
+    "B": ((0, 0, -1), (0, 1, 0), (-1, 0, 0)),  # top towards U, right towards L
+}
+
+MOVE_SUFFIX = {1: "", 2: "2", 3: "'"}
+ALL_MOVES = [face + MOVE_SUFFIX[turns] for face in FACES for turns in (1, 2, 3)]
+MAX_TOKENS = 200  # TDD §6 notation grammar version 1
+
+
+class OracleError(ValueError):
+    pass
+
+
+def _add(a, b):
+    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+
+
+def _scale(v, k):
+    return (v[0] * k, v[1] * k, v[2] * k)
+
+
+def _dot(a, b):
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def _cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def _sticker(face, index):
+    """Return (position, normal) of facelet `index` (0-8) on `face`.
+
+    The position is the centre of the sticker's cubie, with coordinates in {-1, 0, 1}.
+    """
+    normal, up, right = FACE_FRAMES[face]
+    row, col = divmod(index, 3)
+    position = _add(normal, _add(_scale(right, col - 1), _scale(up, 1 - row)))
+    return position, normal
+
+
+STICKERS = [_sticker(face, i) for face in FACES for i in range(9)]
+STICKER_INDEX = {sticker: i for i, sticker in enumerate(STICKERS)}
+
+
+def _rotate_clockwise(v, axis):
+    """Rotate v by 90 degrees clockwise as seen from the tip of the unit vector `axis`.
+
+    Rodrigues' formula with angle -90 degrees: v' = -(axis x v) + axis (axis . v). Exact in
+    integers.
+    """
+    return _add(_scale(_cross(axis, v), -1), _scale(axis, _dot(axis, v)))
+
+
+def _quarter_turn_permutation(face):
+    """perm[i] = index of the facelet that sticker i moves to under one clockwise turn."""
+    axis = FACE_FRAMES[face][0]
+    perm = []
+    for position, normal in STICKERS:
+        if _dot(position, axis) == 1:
+            moved = (_rotate_clockwise(position, axis), _rotate_clockwise(normal, axis))
+            perm.append(STICKER_INDEX[moved])
+        else:
+            perm.append(STICKER_INDEX[(position, normal)])
+    return perm
+
+
+QUARTER_TURNS = {face: _quarter_turn_permutation(face) for face in FACES}
+
+
+def parse_moves(text):
+    """Parse notation grammar version 1 into a list of (face, quarter_turns)."""
+    text = text.replace("′", "'").replace("’", "'")
+    tokens = text.split()
+    if len(tokens) > MAX_TOKENS:
+        raise OracleError("more than {} tokens".format(MAX_TOKENS))
+    moves = []
+    for token in tokens:
+        if len(token) == 1 and token in FACES:
+            moves.append((token, 1))
+        elif len(token) == 2 and token[0] in FACES and token[1] == "2":
+            moves.append((token[0], 2))
+        elif len(token) == 2 and token[0] in FACES and token[1] == "'":
+            moves.append((token[0], 3))
+        else:
+            raise OracleError("unsupported token {!r}".format(token))
+    return moves
+
+
+def check_facelets(facelets):
+    if len(facelets) != 54 or any(c not in FACES for c in facelets):
+        raise OracleError("expected 54 symbols from {}".format(FACES))
+
+
+def apply_move(facelets, face, quarter_turns):
+    perm = QUARTER_TURNS[face]
+    for _ in range(quarter_turns % 4):
+        moved = [""] * 54
+        for source, target in enumerate(perm):
+            moved[target] = facelets[source]
+        facelets = "".join(moved)
+    return facelets
+
+
+def apply_moves(facelets, moves_text):
+    check_facelets(facelets)
+    for face, turns in parse_moves(moves_text):
+        facelets = apply_move(facelets, face, turns)
+    return facelets
+
+
+def verify(start, moves_text, target=SOLVED):
+    """True if replaying `moves_text` from `start` reaches `target` exactly."""
+    check_facelets(target)
+    return apply_moves(start, moves_text) == target
+
+
+# Sequences in the fixture file besides the 18 single moves. Each exercises something the
+# single moves do not: inverses, order, commutation, and a whole-cube invariant.
+FIXTURE_SEQUENCES = [
+    "R U R' U'",
+    "R U R' U' R' F R2 U' R' U' R U R' F'",  # T-permutation: swaps two corners and two edges
+    "U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2",  # superflip
+    "F B' U D' L R'",
+    "L2 R2 U2 D2 F2 B2",  # checkerboard
+]
+
+
+def fixture_lines():
+    lines = [
+        "# Golden move fixtures. Generated by `python3 oracle/rubik_oracle.py fixtures`;",
+        "# do not edit by hand. Format 1: <moves><TAB><facelets after applying them to the",
+        "# solved cube>, facelets in URFDLB order (TDD §6).",
+        "# format 1",
+    ]
+    for moves in ALL_MOVES + FIXTURE_SEQUENCES:
+        lines.append("{}\t{}".format(moves, apply_moves(SOLVED, moves)))
+    return lines
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = parser.add_subparsers(dest="command", required=True)
+    p_apply = sub.add_parser("apply", help="apply moves and print the resulting facelets")
+    p_apply.add_argument("moves")
+    p_apply.add_argument("--from", dest="start", default=SOLVED, help="start facelets (default: solved)")
+    p_verify = sub.add_parser("verify", help="exit 0 if the moves take START to TARGET")
+    p_verify.add_argument("start")
+    p_verify.add_argument("moves")
+    p_verify.add_argument("--target", default=SOLVED, help="target facelets (default: solved)")
+    sub.add_parser("fixtures", help="print the golden fixture file")
+    args = parser.parse_args(argv)
+
+    try:
+        if args.command == "apply":
+            print(apply_moves(args.start, args.moves))
+        elif args.command == "verify":
+            ok = verify(args.start, args.moves, args.target)
+            print("ok" if ok else "mismatch")
+            return 0 if ok else 1
+        else:
+            print("\n".join(fixture_lines()))
+    except OracleError as error:
+        print("error: {}".format(error), file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
