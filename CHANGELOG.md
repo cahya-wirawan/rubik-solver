@@ -10,6 +10,10 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Solver evaluation (S0-03, #3, in progress): survey of two-phase solver implementations and
+  their licences, and a desktop benchmark of `min2phase_rust` (MIT) in `tools/solver-eval`
+  whose every solution is verified by the oracle. Results and a recommendation to port it to
+  C++ are recorded in D-003; the licence opinion and the iPhone measurement are still open.
 - Design tokens (S0-07, #7): `spec/tokens/tokens.json` (token version 1) holds the TDD §3.2
   colours for light and dark themes, the sticker render palette with glyph colours, spacing,
   and radii, plus contrast rules. `scripts/generate_tokens.py` checks every rule (WCAG 2
