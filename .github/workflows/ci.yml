@@ -41,6 +41,8 @@ jobs:
         run: make core-sanitize
       - name: Oracle tests and fixture freshness
         run: make oracle
+      - name: Design tokens (contrast rules, generated Swift is current)
+        run: make tokens-check
 
   ios:
     name: Swift package and iOS app (macOS)

@@ -29,6 +29,7 @@ struct ContentView: View {
                 }
                 Section {
                     LabeledContent("Core API", value: RubikCore.apiVersion)
+                    NavigationLink("Design tokens") { TokenPreviewView() }
                 }
             }
             .navigationTitle("Bridge spike")
