@@ -8,6 +8,17 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ## [Unreleased]
 
+### Added
+
+- Decision log (`docs/DECISIONS.md`) with the open decisions from Implementation Plan §10 and
+  their deadlines.
+- Release checklist template (`docs/release-checklist.md`), copied per release to
+  `docs/releases/vX.Y.Z.md`.
+
+### Changed
+
+- README now describes the project, its status and release plan, and links the documents.
+
 ## [0.1.0] - 2026-12-08
 
 ### Added

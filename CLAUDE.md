@@ -69,4 +69,5 @@ CI plan: core tests with sanitizers + oracle comparison on every push (Linux OK)
 - **Offline is the product:** nothing in solve/learn/practice flows may wait on a network.
 - **Never guess silently:** never auto-recolor or rotate grids to force a legal state; every state change is an explicit user action that creates a new revision.
 - **Colour is never the only channel:** stickers/chips also carry a glyph, name, or text.
-- Record decisions in `docs/DECISIONS.md` (open ones listed in Plan §10).
+- Record decisions in `docs/DECISIONS.md` (entry template and index of open decisions inside; never delete an entry, supersede it).
+- Each release gets a filled-in copy of `docs/release-checklist.md` at `docs/releases/vX.Y.Z.md`.

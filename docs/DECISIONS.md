@@ -1,0 +1,221 @@
+# Decisions
+
+The single decision log for the project (Implementation Plan §1, §4.1). Write a decision here
+in the week it is made. Never delete an entry: if a decision is reversed, mark it
+`Superseded by D-NNN` and add a new entry.
+
+Each entry records what was decided, why, and what evidence it rests on, so that a later
+you (or a later port) can tell whether the reasons still hold.
+
+## Index
+
+| ID | Decision | Status | Decide by | Task |
+| --- | --- | --- | --- | --- |
+| [D-001](#d-001-iphone-first) | First platform | Decided | – | – |
+| [D-002](#d-002-versioning-scheme) | Versioning scheme | Decided | – | – |
+| [D-003](#d-003-solver-adapt-or-write) | Solver: adapt an implementation or write one | Open | 12 Feb 2027 | S0-03 |
+| [D-004](#d-004-ci-service) | CI service | Open | M0, during S0-02 | S0-02 |
+| [D-005](#d-005-3d-renderer-or-2d-only) | 3D renderer or 2D player only | Open | 12 Feb 2027, confirmed at start of M2 | S0-06 |
+| [D-006](#d-006-minimum-ios-version) | Minimum iOS version | Open | 12 Feb 2027 | S0-08 |
+| [D-007](#d-007-iphone-only-or-ipad-too) | iPhone only or iPad too | Open | 12 Feb 2027 | S0-08 |
+| [D-008](#d-008-launch-language) | Launch language | Open | 12 Feb 2027 | S0-08 |
+| [D-009](#d-009-declared-audience-and-age-rating) | Declared audience and age rating | Open | 12 Feb 2027 | S0-08 |
+| [D-010](#d-010-monetization) | Monetization | Open | Before S1-26 | S0-08 |
+| [D-011](#d-011-solver-tables-bundled-or-generated) | Solver tables bundled or generated on first launch | Open | During S1-06 | S1-06 |
+| [D-012](#d-012-android-port) | Android port: now, later, or never | Open | Gates after M1, M2, M3 | Plan §7 |
+| [D-013](#d-013-order-of-m4-to-m7) | Order of M4 to M7 | Open | Gate after M3 | Plan §3 |
+| [D-014](#d-014-smart-cube-model) | Which smart cube | Open | Before M7 | Plan §6 M7 |
+
+## Entry template
+
+```markdown
+## D-NNN Title
+
+- **Status:** Open | Decided | Superseded by D-NNN
+- **Decide by:** date or gate, and task ID
+- **Decided on:** YYYY-MM-DD
+
+**Context.** What forces the decision, with TDD and plan references.
+
+**Options.** The real candidates.
+
+**Decision.** What was chosen.
+
+**Evidence.** Measurements, devices, links, commits.
+
+**Consequences.** What this rules in and out, and what to revisit if it changes.
+```
+
+---
+
+## D-001 iPhone first
+
+- **Status:** Decided
+- **Decided on:** 2026-12-08
+
+**Context.** One developer, 40 hours a week. Building both platforms in parallel roughly
+doubles the application work (Implementation Plan §1, §7).
+
+**Decision.** Build and ship the iPhone app first. Android is a port with its own cost, decided
+at the gates in D-012, not assumed.
+
+**Consequences.** Keep all cube logic in the C++ core behind the C interface, and keep the
+session controller's behaviour in JSON vectors, so a later port is a translation and not a
+redesign. Android-only TDD items (16 KB pages, target API level, edge-to-edge) are deferred
+until the port.
+
+## D-002 Versioning scheme
+
+- **Status:** Decided
+- **Decided on:** 2026-12-08
+
+**Decision.** Semantic Versioning with `VERSION` as the single source, release numbers tied to
+the plan's milestones (M1 = 1.0.0 … M7 = 4.0.0), `0.y.z` before the first store release, no
+pre-release suffixes, and separate version numbers for internal formats. Details in
+[VERSIONING.md](VERSIONING.md).
+
+**Consequences.** Every notable change adds a line to `CHANGELOG.md` in the same commit.
+Releases are cut with `scripts/bump_version.py` and tagged `vX.Y.Z`.
+
+## D-003 Solver: adapt or write
+
+- **Status:** Open
+- **Decide by:** 12 February 2027 (end of M0), task S0-03
+
+**Context.** TDD §7.3, §12. The solver must be legally usable in a closed-source store binary,
+fast enough on the oldest supported iPhone, and small enough for the 75 MB app budget
+(TDD §10.1).
+
+**Options.**
+
+1. Adapt a permissively licensed two-phase implementation. min2phase states dual GPLv3 and
+   MIT in its README; the licence must be confirmed at the commit you would pin.
+2. Write a clean implementation from Kociemba's published description. Plan §8 and §9 put
+   this at about 10 extra days in S1-05.
+
+GPL-only implementations are excluded unless a licence opinion approves them. Kociemba's
+Python solver is a specification and fixture source only.
+
+**Evidence to collect.** For each candidate: licence text at the pinned commit (and a licence
+opinion if one can be obtained), 100 states solved on the oldest iPhone and verified by
+replay, warm and cold latency, table size, start-up time, and move-length distribution.
+
+## D-004 CI service
+
+- **Status:** Open
+- **Decide by:** M0, task S0-02
+
+**Context.** Plan §4.3 needs three jobs: core tests with sanitizers and oracle comparison on
+every push (can run on Linux), the iOS build with unit and UI tests on every push, and a
+nightly full solver corpus with timings.
+
+**Options.** Xcode Cloud, or a hosted service with macOS runners such as GitHub Actions.
+
+## D-005 3D renderer or 2D only
+
+- **Status:** Open
+- **Decide by:** 12 February 2027 (S0-06), confirmed at the start of M2
+
+**Context.** TDD §3.3, §12, Plan §4.4, §9. The renderer spike measures one animated turn and
+one seek with RealityKit in non-AR mode on the oldest iPhone. `RealityView` needs iOS 18;
+iOS 16 and 17 need `ARView` in non-AR mode, so this interacts with D-006.
+
+**Options.** 3D player in M2 as planned (S2-01), or keep the 2D net player as the only player
+and drop S2-01.
+
+**Evidence to collect.** Frame pacing against the TDD §10.1 target (≥95% of frames within
+budget at 60 Hz) on the oldest iPhone.
+
+## D-006 Minimum iOS version
+
+- **Status:** Open
+- **Decide by:** 12 February 2027, task S0-08, after the renderer spike
+
+**Context.** The TDD proposes iOS 16. Each older version is another device to test alone. A
+higher floor opens newer APIs (for example `RealityView` on iOS 18). Apps must be built with
+the SDK Apple currently requires, but the deployment target can be lower (TDD §5.3).
+
+**Evidence to collect.** Current install-base data, the APIs each floor rules out, and which
+test devices you own.
+
+## D-007 iPhone only or iPad too
+
+- **Status:** Open
+- **Decide by:** 12 February 2027, task S0-08
+
+**Context.** iPad adds the two-pane layout in S2-09 and another device to test. TDD §3.5.
+
+## D-008 Launch language
+
+- **Status:** Open
+- **Decide by:** 12 February 2027, task S0-08
+
+**Context.** TDD §4. Every string comes from the string file regardless, so more languages
+can follow later. The choice affects store listing work and lesson content in M5 and M6.
+
+## D-009 Declared audience and age rating
+
+- **Status:** Open
+- **Decide by:** 12 February 2027, task S0-08
+
+**Context.** TDD §5.3, §12. A puzzle app attracts children. The declared audience constrains
+analytics, advertising, and any later online features, and must be set before store
+submission.
+
+## D-010 Monetization
+
+- **Status:** Open
+- **Decide by:** before S1-26 (App Store submission of 1.0)
+
+**Context.** TDD §12. Undecided. Proposed constraint: no model may gate offline solving of the
+user's own cube or interrupt playback.
+
+## D-011 Solver tables bundled or generated on first launch
+
+- **Status:** Open
+- **Decide by:** during S1-06
+
+**Context.** TDD §7.3, §10.1. Bundling costs app size; generating costs first-launch time and
+must meet the 2 s cold-solve target. Either way the tables carry a format version, generator
+ID, bounds, and checksum, and a corrupt or missing table must give the recoverable
+`tables_unavailable` error.
+
+**Evidence to collect.** Shipped size compressed and memory-mapped, extraction cost, on-device
+generation time on the oldest iPhone, and cold-start memory.
+
+## D-012 Android port
+
+- **Status:** Open
+- **Decide by:** the gates after M1 (Aug 2027), M2 (Nov 2027), and M3 (Feb 2028)
+
+**Context.** Plan §7. Porting everything adds about 159 focused days.
+
+**Options.**
+
+1. Never. The only choice that finishes the whole roadmap by December 2028.
+2. After M2: about 78 days, Android reaches 1.1 around the end of March 2028, and every later
+   milestone costs its iPhone days plus its add-on.
+3. After M3: about 103 days, porting once after the riskiest feature has proved itself.
+
+**Note.** A personal Play developer account created after 13 November 2023 needs a closed test
+with at least 12 testers for 14 days before production access. Recruit 15 or more.
+
+## D-013 Order of M4 to M7
+
+- **Status:** Open
+- **Decide by:** the gate after M3
+
+**Context.** Plan §3. M4 to M7 are independent and can be reordered freely. M7 is the most
+dispensable. Version numbers stay in order whichever ships next (see
+[VERSIONING.md](VERSIONING.md)).
+
+## D-014 Smart cube model
+
+- **Status:** Open
+- **Decide by:** before M7
+
+**Context.** TDD §7.6, §12, Plan M7. Support one exact model that you own. Do not start until
+you have the cube and have confirmed you can read its protocol and recover from disconnects.
+
+**Evidence to collect.** Hardware in hand, protocol documentation or sample code, the firmware
+versions you can test, and the behaviour on disconnect and reconnect.
