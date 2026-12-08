@@ -1,0 +1,208 @@
+"""Tests for the move oracle. Run with: python3 -m unittest discover -s oracle"""
+
+import random
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+import rubik_oracle as o
+
+ROOT = Path(__file__).resolve().parent.parent
+FIXTURE_FILE = ROOT / "spec" / "fixtures" / "moves.txt"
+
+# --- Independent source: Kociemba's cubie-level definitions --------------------------------
+#
+# Transcribed from Herbert Kociemba's reference solver (RubiksCube-TwophaseSolver, defs.py
+# and cubie.py; see TDD §13), used here only as test data. They describe the six basic
+# moves in the "replaced by" form: position i receives the piece cp[i] (or ep[i]) with
+# orientation co[i] (or eo[i]). The oracle never uses these; agreeing with them is evidence
+# that the oracle's geometry is right.
+
+U1, U2, U3, U4, U5, U6, U7, U8, U9 = range(0, 9)
+R1, R2, R3, R4, R5, R6, R7, R8, R9 = range(9, 18)
+F1, F2, F3, F4, F5, F6, F7, F8, F9 = range(18, 27)
+D1, D2, D3, D4, D5, D6, D7, D8, D9 = range(27, 36)
+L1, L2, L3, L4, L5, L6, L7, L8, L9 = range(36, 45)
+B1, B2, B3, B4, B5, B6, B7, B8, B9 = range(45, 54)
+
+URF, UFL, ULB, UBR, DFR, DLF, DBL, DRB = range(8)
+UR, UF, UL, UB, DR, DF, DL, DB, FR, FL, BL, BR = range(12)
+
+CORNER_FACELET = [
+    (U9, R1, F3), (U7, F1, L3), (U1, L1, B3), (U3, B1, R3),
+    (D3, F9, R7), (D1, L9, F7), (D7, B9, L7), (D9, R9, B7),
+]
+EDGE_FACELET = [
+    (U6, R2), (U8, F2), (U4, L2), (U2, B2), (D6, R8), (D2, F8),
+    (D4, L8), (D8, B8), (F6, R4), (F4, L6), (B6, L4), (B4, R6),
+]
+CORNER_COLOR = [
+    "URF", "UFL", "ULB", "UBR", "DFR", "DLF", "DBL", "DRB",
+]
+EDGE_COLOR = ["UR", "UF", "UL", "UB", "DR", "DF", "DL", "DB", "FR", "FL", "BL", "BR"]
+
+KOCIEMBA_MOVES = {
+    "U": ([UBR, URF, UFL, ULB, DFR, DLF, DBL, DRB], [0] * 8,
+          [UB, UR, UF, UL, DR, DF, DL, DB, FR, FL, BL, BR], [0] * 12),
+    "R": ([DFR, UFL, ULB, URF, DRB, DLF, DBL, UBR], [2, 0, 0, 1, 1, 0, 0, 2],
+          [FR, UF, UL, UB, BR, DF, DL, DB, DR, FL, BL, UR], [0] * 12),
+    "F": ([UFL, DLF, ULB, UBR, URF, DFR, DBL, DRB], [1, 2, 0, 0, 2, 1, 0, 0],
+          [UR, FL, UL, UB, DR, FR, DL, DB, UF, DF, BL, BR], [0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0]),
+    "D": ([URF, UFL, ULB, UBR, DLF, DBL, DRB, DFR], [0] * 8,
+          [UR, UF, UL, UB, DF, DL, DB, DR, FR, FL, BL, BR], [0] * 12),
+    "L": ([URF, ULB, DBL, UBR, DFR, UFL, DLF, DRB], [0, 1, 2, 0, 0, 2, 1, 0],
+          [UR, UF, BL, UB, DR, DF, FL, DB, FR, UL, DL, BR], [0] * 12),
+    "B": ([URF, UFL, UBR, DRB, DFR, DLF, ULB, DBL], [0, 0, 1, 2, 0, 0, 2, 1],
+          [UR, UF, UL, BR, DR, DF, DL, BL, FR, FL, UB, DB], [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1]),
+}
+
+
+def kociemba_facelets(cp, co, ep, eo):
+    """Facelets of the cubie state (cp, co, ep, eo) using Kociemba's facelet mapping."""
+    out = ["?"] * 54
+    for face_index, face in enumerate(o.FACES):
+        out[9 * face_index + 4] = face
+    for i in range(8):
+        for k in range(3):
+            out[CORNER_FACELET[i][(k + co[i]) % 3]] = CORNER_COLOR[cp[i]][k]
+    for i in range(12):
+        for k in range(2):
+            out[EDGE_FACELET[i][(k + eo[i]) % 2]] = EDGE_COLOR[ep[i]][k]
+    return "".join(out)
+
+
+# --- Tests ----------------------------------------------------------------------------------
+
+class GoldenFixtures(unittest.TestCase):
+    def test_u_turn_matches_tdd_section_6(self):
+        expected = "UUUUUUUUU" "BBBRRRRRR" "RRRFFFFFF" "DDDDDDDDD" "FFFLLLLLL" "LLLBBBBBB"
+        self.assertEqual(o.apply_moves(o.SOLVED, "U"), expected)
+
+    def test_six_basic_moves_match_kociemba_cubie_definitions(self):
+        for face, cubie_state in KOCIEMBA_MOVES.items():
+            with self.subTest(face=face):
+                self.assertEqual(o.apply_moves(o.SOLVED, face), kociemba_facelets(*cubie_state))
+
+    def test_superflip_matches_kociemba_documentation(self):
+        superflip = "UBULURUFURURFRBRDRFUFLFRFDFDFDLDRDBDLULBLFLDLBUBRBLBDB"
+        self.assertEqual(o.apply_moves(o.SOLVED, o.FIXTURE_SEQUENCES[2]), superflip)
+
+    def test_committed_fixture_file_matches_oracle(self):
+        committed = FIXTURE_FILE.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(committed, o.fixture_lines(),
+                         "spec/fixtures/moves.txt is stale; regenerate it with the oracle")
+
+    def test_fixture_file_covers_all_18_moves(self):
+        moves = [line.split("\t")[0] for line in o.fixture_lines() if not line.startswith("#")]
+        self.assertEqual(moves[:18], o.ALL_MOVES)
+        self.assertEqual(len(o.ALL_MOVES), 18)
+
+
+class Geometry(unittest.TestCase):
+    def test_face_frames_are_right_handed(self):
+        # Seen from outside, right x up must point out of the face.
+        for face, (normal, up, right) in o.FACE_FRAMES.items():
+            with self.subTest(face=face):
+                self.assertEqual(o._cross(right, up), normal)
+
+    def test_54_distinct_stickers(self):
+        self.assertEqual(len(set(o.STICKERS)), 54)
+
+    def test_centres_sit_on_their_axes(self):
+        for face_index, face in enumerate(o.FACES):
+            self.assertEqual(o.STICKERS[9 * face_index + 4], (o.FACE_FRAMES[face][0],) * 2)
+
+    def test_quarter_turns_are_permutations_moving_20_stickers(self):
+        for face, perm in o.QUARTER_TURNS.items():
+            with self.subTest(face=face):
+                self.assertEqual(sorted(perm), list(range(54)))
+                self.assertEqual(sum(1 for i, j in enumerate(perm) if i != j), 20)
+
+
+class Identities(unittest.TestCase):
+    def test_four_quarter_turns_are_identity(self):
+        for face in o.FACES:
+            self.assertEqual(o.apply_moves(o.SOLVED, " ".join([face] * 4)), o.SOLVED)
+
+    def test_each_move_followed_by_its_inverse_is_identity(self):
+        rng = random.Random(1)
+        start = o.apply_moves(o.SOLVED, " ".join(rng.choice(o.ALL_MOVES) for _ in range(30)))
+        for face in o.FACES:
+            for move, inverse in ((face, face + "'"), (face + "2", face + "2")):
+                with self.subTest(move=move):
+                    self.assertEqual(o.apply_moves(start, move + " " + inverse), start)
+
+    def test_prime_equals_three_quarter_turns_and_double_equals_two(self):
+        for face in o.FACES:
+            self.assertEqual(o.apply_moves(o.SOLVED, face + "'"), o.apply_moves(o.SOLVED, " ".join([face] * 3)))
+            self.assertEqual(o.apply_moves(o.SOLVED, face + "2"), o.apply_moves(o.SOLVED, face + " " + face))
+
+    def test_opposite_faces_commute(self):
+        for a, b in (("U", "D"), ("R", "L"), ("F", "B")):
+            self.assertEqual(o.apply_moves(o.SOLVED, "{} {}".format(a, b)),
+                             o.apply_moves(o.SOLVED, "{} {}".format(b, a)))
+
+    def test_sexy_move_has_order_six(self):
+        self.assertEqual(o.apply_moves(o.SOLVED, " ".join(["R U R' U'"] * 6)), o.SOLVED)
+
+    def test_random_sequence_then_reversed_inverse_returns(self):
+        rng = random.Random(7)
+        for _ in range(50):
+            seq = [rng.choice(o.ALL_MOVES) for _ in range(25)]
+            inverse = [m[0] + {"": "'", "'": "", "2": "2"}[m[1:]] for m in reversed(seq)]
+            self.assertEqual(o.apply_moves(o.SOLVED, " ".join(seq + inverse)), o.SOLVED)
+
+    def test_moves_keep_nine_of_each_colour(self):
+        state = o.apply_moves(o.SOLVED, o.FIXTURE_SEQUENCES[1])
+        self.assertTrue(all(state.count(face) == 9 for face in o.FACES))
+
+
+class Notation(unittest.TestCase):
+    def test_accepts_grammar_v1(self):
+        self.assertEqual(o.parse_moves("  R U2\nF' "), [("R", 1), ("U", 2), ("F", 3)])
+
+    def test_normalises_typographic_primes(self):
+        self.assertEqual(o.parse_moves("R′ U’"), [("R", 3), ("U", 3)])
+
+    def test_rejects_unsupported_tokens(self):
+        for token in ("r", "Rw", "M", "x", "R3", "R2'", "U'2", "RU"):
+            with self.subTest(token=token):
+                with self.assertRaises(o.OracleError):
+                    o.parse_moves(token)
+
+    def test_caps_input_at_200_tokens(self):
+        o.parse_moves(" ".join(["R"] * 200))
+        with self.assertRaises(o.OracleError):
+            o.parse_moves(" ".join(["R"] * 201))
+
+
+class Verify(unittest.TestCase):
+    def test_verify_solution_and_target(self):
+        scrambled = o.apply_moves(o.SOLVED, "R U F")
+        self.assertTrue(o.verify(scrambled, "F' U' R'"))
+        self.assertFalse(o.verify(scrambled, "F' U' R"))
+        target = o.apply_moves(o.SOLVED, "L2")
+        self.assertTrue(o.verify(scrambled, "F' U' R' L2", target))
+
+    def test_rejects_malformed_facelets(self):
+        for bad in ("U" * 53, "X" * 54, o.SOLVED[:-1] + "x"):
+            with self.assertRaises(o.OracleError):
+                o.apply_moves(bad, "R")
+
+    def test_cli(self):
+        script = str(Path(o.__file__))
+        out = subprocess.run([sys.executable, script, "apply", "U"], capture_output=True, text=True)
+        self.assertEqual(out.stdout.strip(), o.apply_moves(o.SOLVED, "U"))
+        ok = subprocess.run([sys.executable, script, "verify", out.stdout.strip(), "U'"],
+                            capture_output=True)
+        self.assertEqual(ok.returncode, 0)
+        bad = subprocess.run([sys.executable, script, "verify", out.stdout.strip(), "U"],
+                             capture_output=True)
+        self.assertEqual(bad.returncode, 1)
+        err = subprocess.run([sys.executable, script, "apply", "Rw"], capture_output=True)
+        self.assertEqual(err.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

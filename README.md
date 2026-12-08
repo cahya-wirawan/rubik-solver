@@ -1,5 +1,7 @@
 # rubik-solver
 
+[![CI](https://github.com/cahya-wirawan/rubik-solver/actions/workflows/ci.yml/badge.svg)](https://github.com/cahya-wirawan/rubik-solver/actions/workflows/ci.yml)
+
 An offline Rubik's Cube solver for iPhone, with an optional Android port later.
 
 You enter your cube's state with a face editor, move notation, or (later) the camera. The app

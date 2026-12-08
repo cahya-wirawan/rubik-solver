@@ -10,6 +10,14 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Continuous integration (S0-02, #2) on GitHub Actions: core tests (plain and with ASan and
+  UBSan) and oracle tests on Linux with GCC and Clang, and Swift package and iOS app tests on
+  macOS, on every pull request and push to `main` (D-004).
+- Independent move oracle (S0-04, #4): `oracle/rubik_oracle.py` models the 54 stickers as
+  points in 3D space and turns faces with exact rotation matrices, independent of the cubie
+  model the core will use. It reproduces the TDD §6 U-turn fixture, agrees with Kociemba's
+  cubie-level move definitions for all six faces, and generates the golden fixture file
+  `spec/fixtures/moves.txt` (all 18 moves plus five sequences). `make oracle`, `make fixtures`.
 - Build skeleton (S0-01, #1): C++17 core library with CMake, a `rubik` command-line tool,
   a dependency-free test harness, and sanitizer builds; the public C header
   `core/include/rubik/rubik.h` at C API version 0.1.0; the `RubikCore` Swift package

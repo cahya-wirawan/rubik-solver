@@ -14,7 +14,7 @@ you (or a later port) can tell whether the reasons still hold.
 | [D-001](#d-001-iphone-first) | First platform | Decided | – | – |
 | [D-002](#d-002-versioning-scheme) | Versioning scheme | Superseded by D-015 | – | – |
 | [D-003](#d-003-solver-adapt-or-write) | Solver: adapt an implementation or write one | Open | 12 Feb 2027 | S0-03 |
-| [D-004](#d-004-ci-service) | CI service | Open | M0, during S0-02 | S0-02 |
+| [D-004](#d-004-ci-service) | CI service | Decided | M0, during S0-02 | S0-02 |
 | [D-005](#d-005-3d-renderer-or-2d-only) | 3D renderer or 2D player only | Open | 12 Feb 2027, confirmed at start of M2 | S0-06 |
 | [D-006](#d-006-minimum-ios-version) | Minimum iOS version | Open | 12 Feb 2027 | S0-08 |
 | [D-007](#d-007-iphone-only-or-ipad-too) | iPhone only or iPad too | Open | 12 Feb 2027 | S0-08 |
@@ -103,14 +103,25 @@ replay, warm and cold latency, table size, start-up time, and move-length distri
 
 ## D-004 CI service
 
-- **Status:** Open
+- **Status:** Decided
 - **Decide by:** M0, task S0-02
+- **Decided on:** 2026-12-08
 
 **Context.** Plan §4.3 needs three jobs: core tests with sanitizers and oracle comparison on
 every push (can run on Linux), the iOS build with unit and UI tests on every push, and a
 nightly full solver corpus with timings.
 
 **Options.** Xcode Cloud, or a hosted service with macOS runners such as GitHub Actions.
+
+**Decision.** GitHub Actions (`.github/workflows/ci.yml`). The repository is public, so
+standard Linux and macOS runners are free; the cost concern with macOS minutes on a private
+repository no longer applies. Jobs: core and oracle on Linux with GCC and Clang, including
+the sanitizer build, and the Swift package plus iOS app tests on macOS. All run on every pull
+request and every push to `main`.
+
+**Consequences.** The nightly solver-corpus job is added with the corpus in S1-07. Xcode Cloud
+stays an option for TestFlight uploads once the Apple Developer membership exists (S0-09). If
+the repository becomes private again, revisit the macOS job's trigger to save minutes.
 
 ## D-005 3D renderer or 2D only
 

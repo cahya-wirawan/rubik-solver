@@ -7,18 +7,20 @@ IOS_DESTINATION ?= platform=iOS Simulator,id=$(shell python3 scripts/pick_simula
 XCODEBUILD := xcodebuild -project ios/RubikSolver.xcodeproj -scheme RubikSolver \
 	-derivedDataPath $(BUILD_DIR)/ios CURRENT_PROJECT_VERSION=$(BUILD_NUMBER) CODE_SIGNING_ALLOWED=NO
 
-.PHONY: help all core core-sanitize swift-test ios ios-build ios-project clean
+.PHONY: help all core core-sanitize oracle fixtures swift-test ios ios-build ios-project clean
 
 help:
 	@echo "make core           build the C++ core and run its tests"
 	@echo "make core-sanitize  same, with AddressSanitizer and UBSan"
+	@echo "make oracle         run the independent move oracle's tests"
+	@echo "make fixtures       regenerate spec/fixtures/moves.txt from the oracle"
 	@echo "make swift-test     build and test the Swift package (core + wrapper) on macOS"
 	@echo "make ios            generate the Xcode project, build the app, run its tests on a simulator"
 	@echo "make ios-build      generate the Xcode project and build the app only"
 	@echo "make all            everything above"
 	@echo "make clean          remove build output and the generated Xcode project"
 
-all: core core-sanitize swift-test ios
+all: core core-sanitize oracle swift-test ios
 
 core:
 	cmake -S core -B $(BUILD_DIR)/core -DCMAKE_BUILD_TYPE=Debug
@@ -29,6 +31,12 @@ core-sanitize:
 	cmake -S core -B $(BUILD_DIR)/core-sanitize -DCMAKE_BUILD_TYPE=Debug -DRUBIK_SANITIZE=ON
 	cmake --build $(BUILD_DIR)/core-sanitize -j
 	ctest --test-dir $(BUILD_DIR)/core-sanitize --output-on-failure
+
+oracle:
+	python3 -m unittest discover -s oracle
+
+fixtures:
+	python3 oracle/rubik_oracle.py fixtures > spec/fixtures/moves.txt
 
 swift-test:
 	swift test
