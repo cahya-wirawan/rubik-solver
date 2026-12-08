@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(rubik_core LANGUAGES CXX)
+project(rubik_core LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -35,4 +35,10 @@ if(RUBIK_BUILD_TESTS)
   add_executable(rubik_core_tests tests/check_main.cpp ${RUBIK_TEST_SOURCES})
   target_link_libraries(rubik_core_tests PRIVATE rubik_core rubik_warnings)
   add_test(NAME rubik_core_tests COMMAND rubik_core_tests)
+
+  # The public header must stay strict C (TDD §5): compile it as C11 with pedantic errors.
+  add_library(rubik_c_header_check OBJECT tests/c_header_check.c)
+  target_include_directories(rubik_c_header_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+  set_target_properties(rubik_c_header_check PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+  target_compile_options(rubik_c_header_check PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()

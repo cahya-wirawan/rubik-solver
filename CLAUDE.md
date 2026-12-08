@@ -9,7 +9,7 @@ In M0 (foundations). The design documents are the source of truth; read the rele
 - `docs/Rubiks_Cube_Solver_TDD_v2.0.0.md` — Technical Design Document (what to build). Referenced as "TDD §N".
 - `docs/Rubiks_Cube_Solver_Implementation_Plan.md` — single-developer, iPhone-first plan (order, milestones M0–M7, task IDs like `S0-03`, definition of done).
 
-Every plan task is a GitHub issue titled `[Sx-yy] …` (#1 = S0-01 … #86 = S7-06), grouped into milestones M0–M7. Work one task at a time on its own branch.
+Every plan task is a GitHub issue titled `[Sx-yy] …` (#1 = S0-01 … #86 = S7-06), grouped into milestones M0–M7. Work one task at a time on its own branch. `main` is protected (ruleset "Protect main"): every change, docs included, goes through a pull request and needs the three CI checks to pass; direct pushes and force pushes to `main` are rejected. Put `Closes #N` in the PR body.
 
 ## Commands
 
@@ -60,6 +60,8 @@ The oracle (`oracle/rubik_oracle.py`) models stickers as 3D points rotated by in
 Key cross-cutting rules (TDD §5, Plan §4):
 
 - **All cube logic is in the C++ core**, never in Swift/Kotlin. Core operations: `validate`, `parseMoves`, `applyMove`, `suggestFixes`, `solve`, `randomState`, `analyzeFrame`, `buildState` (contracts in TDD §5.1).
+- **C interface conventions** (`core/include/rubik/rubik.h`, C API version in its `RUBIK_API_VERSION_*` macros): every call returns a `rubik_status` (`int32_t`, values never renumbered) separate from its domain result; results go into caller-owned fixed-size structs (no allocation or freeing across the boundary); enum-like values are `typedef int32_t` + anonymous `enum` constants, only ever appended; `try/catch(...)` around every implementation → `RUBIK_STATUS_INTERNAL_ERROR`. The header is compiled as strict C11 (`core/tests/c_header_check.c`) — no C++ in it. The Swift side (`ios/RubikCore`) maps raw values to Swift enums with an `unrecognized(Int32)` fallback and maps statuses to thrown `RubikCoreError`s.
+- `rubik_validate` is a spike: it implements only TDD §6 step 1 and returns `RUBIK_STATUS_NOT_IMPLEMENTED` for input that passes step 1, so nothing is ever reported valid before S1-03 adds steps 2–4.
 - **Expose the core through a narrow C interface**, even though Swift can import C++ directly — Android's JNI layer must reuse the same header. Fixed-width enums, explicit lengths/strides, handles with documented lifetimes; exceptions are translated inside the boundary; async work owns its inputs.
 - **Session controller** (Swift, later Kotlin) owns draft state, revision IDs, request cancellation, playback, lifecycle. Its behaviour is specified as JSON conformance vectors in `/spec` (initial state + events → expected state + effects) so a port is a translation. Results are tagged with input revision + request ID; stale results are ignored. One active solve per session.
 - **Design tokens and strings** come from single source files in `/spec` that generate platform constants. UI strings must come from the string file.
