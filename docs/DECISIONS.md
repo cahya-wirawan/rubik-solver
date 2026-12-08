@@ -191,6 +191,24 @@ and drop S2-01.
 **Evidence to collect.** Frame pacing against the TDD §10.1 target (≥95% of frames within
 budget at 60 Hz) on the oldest iPhone.
 
+**Spike built (2026-12-08, S0-06).** `ios/RubikSolver/Renderer/`: 26 rounded cubies with token
+sticker colours in an `ARView` in non-AR mode (available on iOS 16 and later, so the spike
+does not presuppose D-006), a key and a fill light, and the three-quarter camera of TDD §3.3.
+A turn reparents one layer under a pivot, animates it (280 ms quarter, 400 ms half, ease in
+and out), then snaps the cubies back onto the grid. A seek resets and applies moves
+instantly. Its geometry is checked against the oracle: after each of the 23 golden fixtures,
+the stickers read back from their 3D positions match exactly.
+
+On the iOS 26.5 simulator (M2 Pro), the scripted 20-move playback with orbit gave 415 frames,
+99.3% within 16.7 ms, p95 16.8 ms, 3 dropped. Simulator numbers say nothing about a phone.
+
+**To measure on the oldest iPhone.** Install a Release or Debug build (needs signing, S0-09),
+open "Renderer spike" from the home screen, tap "Play 20 + orbit", and read the result line,
+which is also logged as `[RendererSpike]` in the device console. Run it three times after a
+cold launch and record device, iOS version, and thermal state. Then tap "Seek to 10" and
+record the seek time. Decide: 3D in M2 if at least 95% of frames are within budget, otherwise
+stay on the 2D player.
+
 ## D-006 Minimum iOS version
 
 - **Status:** Open
