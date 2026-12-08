@@ -14,6 +14,11 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
   version (iOS 26), iPhone only for M1, English at launch, a 4+ general-audience rating
   outside the Kids category, and a free M1 with a one-time unlock considered after M1
   (D-006 to D-010). The decisions themselves are still open.
+- Signing and distribution set-up (S0-09, #9, in progress): signing values in
+  `ios/Config/Base.xcconfig` with an uncommitted local override, `make release-build`,
+  `make archive`, and `make upload`, a privacy manifest declaring no tracking or data
+  collection, `ITSAppUsesNonExemptEncryption = NO`, and `docs/apple-setup.md` with the account
+  steps, including running on your own iPhone with a free Personal Team.
 - Renderer spike (S0-06, #6, in progress): a RealityKit cube in non-AR mode with an
   animated turn, a seek, and a scripted 20-move playback with orbit that measures frame
   pacing against the TDD §10.1 target. The 3D geometry is tested against all oracle golden

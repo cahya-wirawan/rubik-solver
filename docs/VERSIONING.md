@@ -46,7 +46,9 @@ only accepts numeric `X.Y.Z` marketing versions. Betas are distinguished by buil
 ## Build numbers
 
 - **iOS:** `CFBundleShortVersionString` = `VERSION`. `CFBundleVersion` is a monotonically
-  increasing integer set by CI (the CI build number), never reset between versions.
+  increasing integer, never reset between versions. `make archive` defaults it to the number
+  of commits on the current branch (`git rev-list --count HEAD`); archive from `main` so it
+  only grows.
 - **Android (if ported):** `versionName` = `VERSION`, `versionCode` monotonically increasing.
 
 ## Internal format and interface versions

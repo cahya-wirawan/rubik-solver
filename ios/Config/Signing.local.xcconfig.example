@@ -1,0 +1,9 @@
+// Copy to Signing.local.xcconfig (ignored by git) and fill in. See docs/apple-setup.md.
+
+// Your Team ID from developer.apple.com > Account > Membership details, or the Personal Team
+// ID Xcode shows under Settings > Accounts if you only want to run on your own device.
+DEVELOPMENT_TEAM = ABCDE12345
+
+// Reverse-domain prefix you control. The app's bundle ID becomes <prefix>.RubikSolver and must
+// match the App Store Connect record. It cannot be changed after the first upload.
+BUNDLE_ID_PREFIX = com.yourname

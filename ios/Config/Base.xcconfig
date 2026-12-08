@@ -1,0 +1,13 @@
+// Build settings for every configuration of the app and its tests.
+//
+// Personal signing values (team ID, bundle ID prefix) are not committed: copy
+// Signing.local.xcconfig.example to Signing.local.xcconfig and fill it in.
+// See docs/apple-setup.md.
+
+#include "Version.xcconfig"
+
+BUNDLE_ID_PREFIX = com.example
+DEVELOPMENT_TEAM =
+CODE_SIGN_STYLE = Automatic
+
+#include? "Signing.local.xcconfig"

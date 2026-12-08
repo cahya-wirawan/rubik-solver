@@ -3,11 +3,14 @@
 BUILD_DIR ?= build
 VERSION := $(shell cat VERSION)
 BUILD_NUMBER ?= 1
+# Uploads need a build number higher than any earlier upload: default to the commit count.
+ARCHIVE_BUILD_NUMBER ?= $(shell git rev-list --count HEAD)
+ARCHIVE := $(BUILD_DIR)/RubikSolver.xcarchive
 IOS_DESTINATION ?= platform=iOS Simulator,id=$(shell python3 scripts/pick_simulator.py)
 XCODEBUILD := xcodebuild -project ios/RubikSolver.xcodeproj -scheme RubikSolver \
 	-derivedDataPath $(BUILD_DIR)/ios CURRENT_PROJECT_VERSION=$(BUILD_NUMBER) CODE_SIGNING_ALLOWED=NO
 
-.PHONY: help all core core-sanitize oracle fixtures tokens tokens-check swift-test ios ios-build ios-project clean
+.PHONY: release-build archive upload help all core core-sanitize oracle fixtures tokens tokens-check swift-test ios ios-build ios-project clean
 
 help:
 	@echo "make core           build the C++ core and run its tests"
@@ -19,7 +22,10 @@ help:
 	@echo "make swift-test     build and test the Swift package (core + wrapper) on macOS"
 	@echo "make ios            generate the Xcode project, build the app, run its tests on a simulator"
 	@echo "make ios-build      generate the Xcode project and build the app only"
-	@echo "make all            everything above"
+	@echo "make release-build  build the Release configuration for devices, unsigned (compile check)"
+	@echo "make archive        signed Release archive (needs ios/Config/Signing.local.xcconfig)"
+	@echo "make upload         export the archive and upload it to App Store Connect"
+	@echo "make all            everything above except archive and upload"
 	@echo "make clean          remove build output and the generated Xcode project"
 
 all: core core-sanitize oracle tokens-check swift-test ios
@@ -62,6 +68,23 @@ ios-build: ios-project
 
 ios: ios-project
 	$(XCODEBUILD) -destination '$(IOS_DESTINATION)' test
+
+release-build: ios-project
+	xcodebuild -project ios/RubikSolver.xcodeproj -scheme RubikSolver -configuration Release \
+		-derivedDataPath $(BUILD_DIR)/ios-release -destination 'generic/platform=iOS' \
+		CODE_SIGNING_ALLOWED=NO build
+
+archive: ios-project
+	@test -f ios/Config/Signing.local.xcconfig || \
+		(echo "error: create ios/Config/Signing.local.xcconfig first (docs/apple-setup.md)" && exit 1)
+	xcodebuild -project ios/RubikSolver.xcodeproj -scheme RubikSolver -configuration Release \
+		-destination 'generic/platform=iOS' -archivePath $(ARCHIVE) \
+		CURRENT_PROJECT_VERSION=$(ARCHIVE_BUILD_NUMBER) -allowProvisioningUpdates archive
+
+upload:
+	@test -d $(ARCHIVE) || (echo "error: run make archive first" && exit 1)
+	xcodebuild -exportArchive -archivePath $(ARCHIVE) -exportOptionsPlist ios/ExportOptions.plist \
+		-exportPath $(BUILD_DIR)/export -allowProvisioningUpdates
 
 clean:
 	rm -rf $(BUILD_DIR) .build ios/RubikSolver.xcodeproj ios/Config/Version.xcconfig

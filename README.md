@@ -48,6 +48,7 @@ make help         # all targets
 | [Implementation plan](docs/Rubiks_Cube_Solver_Implementation_Plan.md) | How one developer builds it: milestones, tasks, estimates, risks |
 | [Decisions](docs/DECISIONS.md) | Decision log, with the open decisions and their deadlines |
 | [Release checklist](docs/release-checklist.md) | Template copied for each release |
+| [Apple setup](docs/apple-setup.md) | Signing, App Store Connect, and TestFlight steps |
 | [Versioning](docs/VERSIONING.md) | Version numbering, changelog rules, how to cut a release |
 | [Changelog](CHANGELOG.md) | Notable changes per version |
 

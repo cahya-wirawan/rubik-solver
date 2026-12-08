@@ -3,15 +3,16 @@
 name: RubikSolver
 
 options:
-  bundleIdPrefix: com.example # Placeholder until the App Store Connect record exists (S0-09)
   deploymentTarget:
     iOS: "16.0" # TDD baseline; final floor is decision D-006
   createIntermediateGroups: true
   generateEmptyDirectories: true
 
+# Signing and bundle ID prefix come from Config/Base.xcconfig and the uncommitted
+# Config/Signing.local.xcconfig (docs/apple-setup.md).
 configFiles:
-  Debug: Config/Version.xcconfig
-  Release: Config/Version.xcconfig
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
 
 packages:
   RubikCore:
@@ -20,7 +21,6 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    DEVELOPMENT_TEAM: "" # Set once the Apple Developer membership exists (S0-09)
     TARGETED_DEVICE_FAMILY: "1" # iPhone only until decision D-007
 
 targets:
@@ -32,8 +32,9 @@ targets:
       - package: RubikCore
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.RubikSolver
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).RubikSolver
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: RubikSolver/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: Rubik Solver
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
@@ -54,7 +55,7 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.RubikSolverTests
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).RubikSolverTests
 
 schemes:
   RubikSolver:
