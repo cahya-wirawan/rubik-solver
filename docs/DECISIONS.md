@@ -13,7 +13,7 @@ you (or a later port) can tell whether the reasons still hold.
 | --- | --- | --- | --- | --- |
 | [D-001](#d-001-iphone-first) | First platform | Decided | – | – |
 | [D-002](#d-002-versioning-scheme) | Versioning scheme | Superseded by D-015 | – | – |
-| [D-003](#d-003-solver-adapt-or-write) | Solver: adapt an implementation or write one | Open | 12 Feb 2027 | S0-03 |
+| [D-003](#d-003-solver-adapt-or-write) | Solver: adapt an implementation or write one | Open, recommendation recorded | 12 Feb 2027 | S0-03 |
 | [D-004](#d-004-ci-service) | CI service | Decided | M0, during S0-02 | S0-02 |
 | [D-005](#d-005-3d-renderer-or-2d-only) | 3D renderer or 2D player only | Open | 12 Feb 2027, confirmed at start of M2 | S0-06 |
 | [D-006](#d-006-minimum-ios-version) | Minimum iOS version | Open | 12 Feb 2027 | S0-08 |
@@ -100,6 +100,59 @@ Python solver is a specification and fixture source only.
 **Evidence to collect.** For each candidate: licence text at the pinned commit (and a licence
 opinion if one can be obtained), 100 states solved on the oldest iPhone and verified by
 replay, warm and cold latency, table size, start-up time, and move-length distribution.
+
+**Candidates surveyed (2026-12-08).** GitHub search for two-phase solvers in C, C++, Rust,
+and Swift, plus the implementations named in TDD §13.
+
+| Candidate | Language | Licence at the commit read | Usable in a closed-source app |
+| --- | --- | --- | --- |
+| `cs0x7f/min2phase_rust` @ `56ce7d4f65b0d2cc49496c43a7ddfff094b227c1` | Rust, one file (1,518 lines), no dependencies beyond `lazy_static` and `rand` | MIT, in a `LICENSE` file and `Cargo.toml`. Copyright (c) 2024 Chen Shuang | Yes, with the notice on the licence screen |
+| `cs0x7f/min2phase` @ `4d183b9eff81` | Java | "License GPLv3" and "License MIT" sections in the README; no `LICENSE` file | Probably under the MIT option, but less clear than the Rust port by the same author |
+| `efrantar/rob-twophase` | C++ | GPL-3.0 | No |
+| `hkociemba/RubiksCube-TwophaseSolver` | Python | GPL-3.0 | No; specification and fixture source only |
+| `muodov/kociemba` | Python and C | GPL-2.0 | No |
+
+No other credible permissive implementation was found; the rest are small, unlicensed, or
+GPL.
+
+**Desktop measurement of min2phase_rust (2026-12-08).** Apple M2 Pro, release build, using
+`tools/solver-eval`. Corpus: solved, the 18 single moves, the oracle's five fixture sequences
+(including the superflip), and 1,000 seeded 100-move scrambles. Every solution was replayed
+by the independent oracle: 2,048 of 2,048 reached the solved state.
+
+| Measure | 21-move limit | 20-move limit |
+| --- | --- | --- |
+| Table build (first call) | 47 ms | same |
+| Peak memory added by tables | about 0.6 MB | same |
+| Solve time, 1,000 random states, p50 / p95 / p99 / max | 0.34 / 2.2 / 3.5 / 12.6 ms | 0.62 / 16 / 46 / 230 ms |
+| Solution length, random states, mean / max | 20.6 / 21 HTM | 19.8 / 20 HTM |
+| Superflip | 0.47 s | 4.5 s |
+
+Against TDD §10.1 (warm p95 ≤ 250 ms and cold p95 ≤ 2 s on baseline devices, 22 HTM at p95
+as a stretch): the 21-move numbers leave a margin of about 100× on warm p95 and 40× on table
+build, before accounting for a slower phone. Hard positions are the risk: a strict length
+limit can take seconds. The solver should therefore take the first verified result under a
+loose limit and spend the remaining budget improving it, which is what TDD §7.3 already
+specifies.
+
+**Recommendation.** Port `min2phase_rust` to C++17 inside `core/` under its MIT licence, in
+S1-05, keeping the copyright notice for the licence screen. Reasons: it is the only candidate
+with an unambiguous permissive licence; it meets the targets with a wide margin on desktop;
+it builds its tables in memory in under 50 ms, so there is no table asset to package,
+checksum, or repair (which also answers most of D-011); and a C++ port keeps one language in
+the core, so SwiftPM and a later Android NDK build need nothing new. Linking the Rust crate
+directly was rejected: it would add a Rust toolchain and prebuilt binaries to every app
+build. Writing a solver from Kociemba's description stays the fallback, at about 10 extra
+days.
+
+**Still needed before this is decided.**
+
+1. A licence opinion that MIT permits use in a closed-source store app, or a decision to
+   rely on the MIT text without one (Plan §8).
+2. 100 states solved on the oldest iPhone and verified by replay. This needs signing
+   (S0-09); run the same corpus through the port, or through the Rust harness built for iOS.
+3. A note in the port of which parts are translated from min2phase_rust and which are
+   project code, so the licence screen and any later audit can tell them apart.
 
 ## D-004 CI service
 
