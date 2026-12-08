@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
+as described in [docs/VERSIONING.md](docs/VERSIONING.md).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-08
+
+### Added
+
+- Technical design document v2.0.0 (`docs/Rubiks_Cube_Solver_TDD_v2.0.0.md`).
+- Single-developer, iPhone-first implementation plan v2.1.0
+  (`docs/Rubiks_Cube_Solver_Implementation_Plan.md`).
+- `CLAUDE.md` with the planned architecture, cube-model invariants, and testing rules.
+- Versioning policy (`docs/VERSIONING.md`), `VERSION` file, this changelog, and
+  `scripts/bump_version.py` to cut releases.
+
+[Unreleased]: https://github.com/cahya-wirawan/rubik-solver/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/cahya-wirawan/rubik-solver/releases/tag/v0.1.0

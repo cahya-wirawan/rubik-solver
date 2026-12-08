@@ -11,6 +11,10 @@ Pre-implementation. The repository currently holds only the design documents; th
 
 When build/test commands come into existence (M0 task S0-01: "core and app build from a clean checkout with one command each"), add them to this file.
 
+## Versioning and changelog
+
+Policy is in `docs/VERSIONING.md`. Product version lives only in `VERSION`; release numbers follow the plan's milestones (M1 = 1.0.0, M2 = 1.1.0, M3 = 2.0.0, …), `0.y.z` until then. Any notable change adds a line under `## [Unreleased]` in `CHANGELOG.md` in the same commit. Format versions (C API, notation grammar, solver tables, session spec, tokens, persistence schema) are versioned separately and bumped in the change that alters them. Cut a release with `scripts/bump_version.py major|minor|patch|X.Y.Z` (`--dry-run` to preview); it doesn't commit or tag.
+
 ## Product in one paragraph
 
 An offline Rubik's Cube (3×3×3) solver app, iPhone first with an optional later Android port. The user enters a cube state (face editor, move notation, later camera scan), the app validates legality, suggests guided fixes for invalid states, solves with Kociemba two-phase, verifies the solution by replay, and plays it back (2D player in 1.0, 3D in 1.1). Later milestones add practice/timer, beginner and CFOP teaching, and one smart cube over BLE.
