@@ -25,6 +25,9 @@ make tokens-check    # token validation (WCAG contrast rules) + generated Swift 
 make swift-test      # swift test: compiles the core via SwiftPM and tests the Swift wrapper on macOS
 make ios             # xcodegen + build the app + run its tests on an iPhone simulator
 make ios-build       # xcodegen + build the app for the simulator, no tests
+make release-build   # Release configuration for devices, unsigned (compile check)
+make archive         # signed Release archive; needs ios/Config/Signing.local.xcconfig
+make upload          # export + upload the archive to App Store Connect
 make clean
 ```
 
@@ -34,6 +37,8 @@ make clean
 - Core tests use a tiny in-repo harness (`core/tests/check.h`: `TEST_CASE`, `CHECK`, `CHECK_EQ`); any `core/tests/test_*.cpp` is picked up automatically. Warnings are errors (`-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror`).
 - `ios/RubikSolver.xcodeproj` is generated from `ios/project.yml` by XcodeGen and is not committed; edit `project.yml`, never the project. `MARKETING_VERSION` comes from `VERSION` via the generated `ios/Config/Version.xcconfig`.
 - CI (`.github/workflows/ci.yml`, GitHub Actions) runs `make core`, `make core-sanitize`, `make oracle` on Linux with GCC and Clang, and `make swift-test`, `make ios` on macOS, for every PR and push to `main`. Code must build warning-free under GCC as well as Clang.
+- Signing: `ios/Config/Base.xcconfig` holds defaults (`BUNDLE_ID_PREFIX = com.example`, empty team) and optionally includes the uncommitted `ios/Config/Signing.local.xcconfig` (template `.example`). Never put a team ID or bundle prefix in `project.yml`, since target settings would override the xcconfig. Steps for the account side: `docs/apple-setup.md`.
+- `ios/RubikSolver/PrivacyInfo.xcprivacy`: add a required-reason entry in the same change that starts using such an API (UserDefaults, file timestamps, uptime clocks…). `ios/RubikSolver/Info.plist` holds only keys Xcode can't generate; everything else is `INFOPLIST_KEY_*` in `project.yml`.
 - `IOS_DESTINATION=...` overrides the simulator picked by `scripts/pick_simulator.py`; `BUILD_NUMBER=...` sets `CURRENT_PROJECT_VERSION`.
 
 ## Versioning and changelog
