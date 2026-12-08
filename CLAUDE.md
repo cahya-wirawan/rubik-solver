@@ -4,12 +4,31 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Pre-implementation. The repository currently holds only the design documents; there is no code, build system, or test suite yet. Treat these as the source of truth and read the relevant section before building anything:
+In M0 (foundations). The design documents are the source of truth; read the relevant section before building anything:
 
 - `docs/Rubiks_Cube_Solver_TDD_v2.0.0.md` — Technical Design Document (what to build). Referenced as "TDD §N".
 - `docs/Rubiks_Cube_Solver_Implementation_Plan.md` — single-developer, iPhone-first plan (order, milestones M0–M7, task IDs like `S0-03`, definition of done).
 
-When build/test commands come into existence (M0 task S0-01: "core and app build from a clean checkout with one command each"), add them to this file.
+Every plan task is a GitHub issue titled `[Sx-yy] …` (#1 = S0-01 … #86 = S7-06), grouped into milestones M0–M7. Work one task at a time on its own branch.
+
+## Commands
+
+Prerequisites: Xcode, CMake ≥ 3.20, XcodeGen (`brew install xcodegen`), Python 3. All from the repository root (`make help` lists them):
+
+```sh
+make core            # CMake configure + build core, run core tests (build/core)
+make core-sanitize   # same with ASan + UBSan (build/core-sanitize)
+make swift-test      # swift test: compiles the core via SwiftPM and tests the Swift wrapper on macOS
+make ios             # xcodegen + build the app + run its tests on an iPhone simulator
+make ios-build       # xcodegen + build the app for the simulator, no tests
+make clean
+```
+
+- Single core test case: `build/core/rubik_core_tests "<substring of case name>"`. Single Swift test: `swift test --filter <name>`.
+- Core CLI: `build/core/rubik <command>` — each core operation gets a subcommand here before it reaches the app.
+- Core tests use a tiny in-repo harness (`core/tests/check.h`: `TEST_CASE`, `CHECK`, `CHECK_EQ`); any `core/tests/test_*.cpp` is picked up automatically. Warnings are errors (`-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror`).
+- `ios/RubikSolver.xcodeproj` is generated from `ios/project.yml` by XcodeGen and is not committed; edit `project.yml`, never the project. `MARKETING_VERSION` comes from `VERSION` via the generated `ios/Config/Version.xcconfig`.
+- `IOS_DESTINATION=...` overrides the simulator picked by `scripts/pick_simulator.py`; `BUILD_NUMBER=...` sets `CURRENT_PROJECT_VERSION`.
 
 ## Versioning and changelog
 
@@ -19,7 +38,7 @@ Policy is in `docs/VERSIONING.md`. Product version lives only in `VERSION`; each
 
 An offline Rubik's Cube (3×3×3) solver app, iPhone first with an optional later Android port. The user enters a cube state (face editor, move notation, later camera scan), the app validates legality, suggests guided fixes for invalid states, solves with Kociemba two-phase, verifies the solution by replay, and plays it back (2D player in M1, 3D in M2). Later milestones add practice/timer, beginner and CFOP teaching, and one smart cube over BLE.
 
-## Planned architecture
+## Architecture
 
 ```text
 /core     C++17 library + command-line tools (all cube logic lives here)
@@ -27,10 +46,12 @@ An offline Rubik's Cube (3×3×3) solver app, iPhone first with an optional late
   /tests    Unit tests, golden fixtures, solver corpus runner
 /oracle   Independent move/replay checker — different language AND different method from core
 /spec     Design tokens, strings, session-controller JSON test vectors, fixtures
-/ios      SwiftUI app, Swift package wrapping the core, tests
+/ios      SwiftUI app (project.yml), Swift wrapper RubikCore (ios/RubikCore), tests
 /android  Only created if/when the port happens
 /docs     TDD, plan, DECISIONS.md, release checklists
 ```
+
+`/oracle` and `/spec` don't exist yet. `Package.swift` sits at the repo root (SwiftPM target paths must be inside the package) and compiles `core/src` + `core/include` as the C target `CRubikCore`; the same sources are built by `core/CMakeLists.txt`. So core sources must build under both: no generated headers or CMake-only configuration. New `core/src/*.cpp` files are picked up by both builds automatically.
 
 Key cross-cutting rules (TDD §5, Plan §4):
 

@@ -1,0 +1,4 @@
+module CRubikCore {
+    header "rubik/rubik.h"
+    export *
+}

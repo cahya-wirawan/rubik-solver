@@ -1,0 +1,51 @@
+# One command per build (Implementation Plan S0-01). Run `make help` for the list.
+
+BUILD_DIR ?= build
+VERSION := $(shell cat VERSION)
+BUILD_NUMBER ?= 1
+IOS_DESTINATION ?= platform=iOS Simulator,id=$(shell python3 scripts/pick_simulator.py)
+XCODEBUILD := xcodebuild -project ios/RubikSolver.xcodeproj -scheme RubikSolver \
+	-derivedDataPath $(BUILD_DIR)/ios CURRENT_PROJECT_VERSION=$(BUILD_NUMBER) CODE_SIGNING_ALLOWED=NO
+
+.PHONY: help all core core-sanitize swift-test ios ios-build ios-project clean
+
+help:
+	@echo "make core           build the C++ core and run its tests"
+	@echo "make core-sanitize  same, with AddressSanitizer and UBSan"
+	@echo "make swift-test     build and test the Swift package (core + wrapper) on macOS"
+	@echo "make ios            generate the Xcode project, build the app, run its tests on a simulator"
+	@echo "make ios-build      generate the Xcode project and build the app only"
+	@echo "make all            everything above"
+	@echo "make clean          remove build output and the generated Xcode project"
+
+all: core core-sanitize swift-test ios
+
+core:
+	cmake -S core -B $(BUILD_DIR)/core -DCMAKE_BUILD_TYPE=Debug
+	cmake --build $(BUILD_DIR)/core -j
+	ctest --test-dir $(BUILD_DIR)/core --output-on-failure
+
+core-sanitize:
+	cmake -S core -B $(BUILD_DIR)/core-sanitize -DCMAKE_BUILD_TYPE=Debug -DRUBIK_SANITIZE=ON
+	cmake --build $(BUILD_DIR)/core-sanitize -j
+	ctest --test-dir $(BUILD_DIR)/core-sanitize --output-on-failure
+
+swift-test:
+	swift test
+
+# MARKETING_VERSION comes from VERSION (docs/VERSIONING.md); the xcconfig is generated.
+ios/Config/Version.xcconfig: VERSION
+	@mkdir -p ios/Config
+	@printf '// Generated from VERSION by make. Do not edit.\nMARKETING_VERSION = %s\n' "$(VERSION)" > $@
+
+ios-project: ios/Config/Version.xcconfig
+	cd ios && xcodegen generate --quiet
+
+ios-build: ios-project
+	$(XCODEBUILD) -destination 'generic/platform=iOS Simulator' build
+
+ios: ios-project
+	$(XCODEBUILD) -destination '$(IOS_DESTINATION)' test
+
+clean:
+	rm -rf $(BUILD_DIR) .build ios/RubikSolver.xcodeproj ios/Config/Version.xcconfig

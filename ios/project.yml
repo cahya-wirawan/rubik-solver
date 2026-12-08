@@ -1,0 +1,63 @@
+# XcodeGen spec for the iOS app. The .xcodeproj is generated from this file and is not
+# committed: run `make ios-project` (or `make ios`) from the repository root.
+name: RubikSolver
+
+options:
+  bundleIdPrefix: com.example # Placeholder until the App Store Connect record exists (S0-09)
+  deploymentTarget:
+    iOS: "16.0" # TDD baseline; final floor is decision D-006
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+
+configFiles:
+  Debug: Config/Version.xcconfig
+  Release: Config/Version.xcconfig
+
+packages:
+  RubikCore:
+    path: ..
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    DEVELOPMENT_TEAM: "" # Set once the Apple Developer membership exists (S0-09)
+    TARGETED_DEVICE_FAMILY: "1" # iPhone only until decision D-007
+
+targets:
+  RubikSolver:
+    type: application
+    platform: iOS
+    sources: [RubikSolver]
+    dependencies:
+      - package: RubikCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.RubikSolver
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Rubik Solver
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: >-
+          UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft
+          UIInterfaceOrientationLandscapeRight
+        ENABLE_PREVIEWS: YES
+
+  RubikSolverTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [RubikSolverTests]
+    dependencies:
+      - target: RubikSolver
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.RubikSolverTests
+
+schemes:
+  RubikSolver:
+    build:
+      targets:
+        RubikSolver: all
+    test:
+      targets:
+        - RubikSolverTests

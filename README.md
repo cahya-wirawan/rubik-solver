@@ -9,8 +9,8 @@ move. No account, no network.
 
 ## Status
 
-**Design stage.** There is no code yet. Development is planned to start on 4 January 2027
-with milestone M0 (foundations).
+**Milestone M0 (foundations).** The build skeleton exists; no cube logic yet. Progress is
+tracked as GitHub issues, one per plan task, grouped into milestones M0 to M7.
 
 | Version | Milestone | Adds |
 | --- | --- | --- |
@@ -26,6 +26,18 @@ with milestone M0 (foundations).
 Each release from M1 on is a valid stopping point. 1.0.0 is not tied to a milestone; it is
 declared when the app is considered stable. Dates and estimates are in the implementation plan.
 
+## Building
+
+Needs Xcode, CMake 3.20 or later, [XcodeGen](https://github.com/yonaskolb/XcodeGen)
+(`brew install xcodegen`), and Python 3.
+
+```sh
+make core         # build the C++ core and run its tests
+make swift-test   # build the Swift wrapper around the core and run its tests
+make ios          # generate the Xcode project, build the app, test it on a simulator
+make help         # all targets
+```
+
 ## Documents
 
 | Document | What it is |
@@ -37,7 +49,7 @@ declared when the app is considered stable. Dates and estimates are in the imple
 | [Versioning](docs/VERSIONING.md) | Version numbering, changelog rules, how to cut a release |
 | [Changelog](CHANGELOG.md) | Notable changes per version |
 
-## Planned architecture
+## Architecture
 
 - **`core/`** — a C++17 library with all cube logic: the cube model, notation parser,
   validation, guided fixes, solver, replay verification, and later scanning and teaching. It

@@ -10,6 +10,11 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Build skeleton (S0-01, #1): C++17 core library with CMake, a `rubik` command-line tool,
+  a dependency-free test harness, and sanitizer builds; the public C header
+  `core/include/rubik/rubik.h` at C API version 0.1.0; the `RubikCore` Swift package
+  wrapping it; and an iOS app generated from `ios/project.yml` with XcodeGen. One `make`
+  target per build.
 - Technical design document v2.0.0 (`docs/Rubiks_Cube_Solver_TDD_v2.0.0.md`).
 - Single-developer, iPhone-first implementation plan v2.1.0
   (`docs/Rubiks_Cube_Solver_Implementation_Plan.md`).

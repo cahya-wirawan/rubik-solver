@@ -1,0 +1,38 @@
+cmake_minimum_required(VERSION 3.20)
+project(rubik_core LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+option(RUBIK_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(RUBIK_WERROR "Treat compiler warnings as errors" ON)
+option(RUBIK_BUILD_TESTS "Build the core tests" ON)
+
+add_library(rubik_warnings INTERFACE)
+target_compile_options(rubik_warnings INTERFACE -Wall -Wextra -Wpedantic -Wshadow -Wconversion
+                                                $<$<BOOL:${RUBIK_WERROR}>:-Werror>)
+
+if(RUBIK_SANITIZE)
+  add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all)
+  add_link_options(-fsanitize=address,undefined)
+endif()
+
+# The library. Sources are also compiled by the Swift package (Package.swift at the
+# repository root), so keep them free of platform code and build-system tricks.
+file(GLOB RUBIK_CORE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
+add_library(rubik_core STATIC ${RUBIK_CORE_SOURCES})
+target_include_directories(rubik_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_link_libraries(rubik_core PRIVATE rubik_warnings)
+
+add_executable(rubik tools/rubik_cli.cpp)
+target_link_libraries(rubik PRIVATE rubik_core rubik_warnings)
+
+if(RUBIK_BUILD_TESTS)
+  enable_testing()
+  file(GLOB RUBIK_TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_*.cpp)
+  add_executable(rubik_core_tests tests/check_main.cpp ${RUBIK_TEST_SOURCES})
+  target_link_libraries(rubik_core_tests PRIVATE rubik_core rubik_warnings)
+  add_test(NAME rubik_core_tests COMMAND rubik_core_tests)
+endif()
