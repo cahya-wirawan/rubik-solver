@@ -10,6 +10,12 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Bridge spike (S0-05, #5): `rubik_validate` in the C interface (C API 0.2.0) with
+  structured failures, sticker positions, and status codes in caller-owned fixed-size
+  structs; a Swift wrapper that maps them to Swift types and errors; a `rubik validate`
+  command; and a spike screen in the app that shows the failures. Only the first validation
+  step of TDD §6 exists so far; input that passes it is reported as not yet checked, never
+  as valid.
 - Continuous integration (S0-02, #2) on GitHub Actions: core tests (plain and with ASan and
   UBSan) and oracle tests on Linux with GCC and Clang, and Swift package and iOS app tests on
   macOS, on every pull request and push to `main` (D-004).
