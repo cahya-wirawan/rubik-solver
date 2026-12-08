@@ -14,6 +14,8 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
   their deadlines.
 - Release checklist template (`docs/release-checklist.md`), copied per release to
   `docs/releases/vX.Y.Z.md`.
+- `scripts/create_plan_issues.py`, which created GitHub milestones M0–M7, `kind: *` labels,
+  and one issue per plan task (#1–#86). Safe to rerun; it skips what already exists.
 
 ### Changed
 
