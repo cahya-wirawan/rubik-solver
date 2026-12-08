@@ -1,0 +1,58 @@
+# Continuous integration (Implementation Plan §4.3, S0-02).
+# Core and oracle on Linux with GCC and Clang, including sanitizers; the Swift package and the
+# iOS app on macOS. The nightly solver-corpus job is added with the corpus in S1-07.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Core and oracle (Linux, ${{ matrix.compiler }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: gcc
+            cxx: g++
+          - compiler: clang
+            cxx: clang++
+    env:
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain versions
+        run: cmake --version && $CXX --version && python3 --version
+      - name: Core tests
+        run: make core
+      - name: Core tests with ASan and UBSan
+        run: make core-sanitize
+      - name: Oracle tests and fixture freshness
+        run: make oracle
+
+  ios:
+    name: Swift package and iOS app (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain versions
+        run: xcodebuild -version && swift --version && xcrun simctl list runtimes
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Swift package tests
+        run: make swift-test
+      - name: App build and tests on a simulator
+        run: make ios BUILD_NUMBER=${{ github.run_number }}

@@ -31,6 +31,7 @@ make clean
 - Core CLI: `build/core/rubik <command>` — each core operation gets a subcommand here before it reaches the app.
 - Core tests use a tiny in-repo harness (`core/tests/check.h`: `TEST_CASE`, `CHECK`, `CHECK_EQ`); any `core/tests/test_*.cpp` is picked up automatically. Warnings are errors (`-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror`).
 - `ios/RubikSolver.xcodeproj` is generated from `ios/project.yml` by XcodeGen and is not committed; edit `project.yml`, never the project. `MARKETING_VERSION` comes from `VERSION` via the generated `ios/Config/Version.xcconfig`.
+- CI (`.github/workflows/ci.yml`, GitHub Actions) runs `make core`, `make core-sanitize`, `make oracle` on Linux with GCC and Clang, and `make swift-test`, `make ios` on macOS, for every PR and push to `main`. Code must build warning-free under GCC as well as Clang.
 - `IOS_DESTINATION=...` overrides the simulator picked by `scripts/pick_simulator.py`; `BUILD_NUMBER=...` sets `CURRENT_PROJECT_VERSION`.
 
 ## Versioning and changelog
