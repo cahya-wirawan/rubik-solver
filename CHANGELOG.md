@@ -10,6 +10,12 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Design tokens (S0-07, #7): `spec/tokens/tokens.json` (token version 1) holds the TDD §3.2
+  colours for light and dark themes, the sticker render palette with glyph colours, spacing,
+  and radii, plus contrast rules. `scripts/generate_tokens.py` checks every rule (WCAG 2
+  ratios) and generates `Tokens.swift`; CI fails if a rule breaks or the Swift is stale. A
+  token preview screen renders both themes from the generated constants. Dark-theme success
+  colour set to `#81C995` (9.6:1), which the TDD left open.
 - Bridge spike (S0-05, #5): `rubik_validate` in the C interface (C API 0.2.0) with
   structured failures, sticker positions, and status codes in caller-owned fixed-size
   structs; a Swift wrapper that maps them to Swift types and errors; a `rubik validate`

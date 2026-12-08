@@ -20,6 +20,8 @@ make core            # CMake configure + build core, run core tests (build/core)
 make core-sanitize   # same with ASan + UBSan (build/core-sanitize)
 make oracle          # unit tests of the independent move oracle (Python, stdlib only)
 make fixtures        # regenerate spec/fixtures/moves.txt from the oracle
+make tokens          # regenerate ios/RubikSolver/Generated/Tokens.swift from spec/tokens/tokens.json
+make tokens-check    # token validation (WCAG contrast rules) + generated Swift is current
 make swift-test      # swift test: compiles the core via SwiftPM and tests the Swift wrapper on macOS
 make ios             # xcodegen + build the app + run its tests on an iPhone simulator
 make ios-build       # xcodegen + build the app for the simulator, no tests
@@ -64,7 +66,7 @@ Key cross-cutting rules (TDD §5, Plan §4):
 - `rubik_validate` is a spike: it implements only TDD §6 step 1 and returns `RUBIK_STATUS_NOT_IMPLEMENTED` for input that passes step 1, so nothing is ever reported valid before S1-03 adds steps 2–4.
 - **Expose the core through a narrow C interface**, even though Swift can import C++ directly — Android's JNI layer must reuse the same header. Fixed-width enums, explicit lengths/strides, handles with documented lifetimes; exceptions are translated inside the boundary; async work owns its inputs.
 - **Session controller** (Swift, later Kotlin) owns draft state, revision IDs, request cancellation, playback, lifecycle. Its behaviour is specified as JSON conformance vectors in `/spec` (initial state + events → expected state + effects) so a port is a translation. Results are tagged with input revision + request ID; stale results are ignored. One active solve per session.
-- **Design tokens and strings** come from single source files in `/spec` that generate platform constants. UI strings must come from the string file.
+- **Design tokens and strings** come from single source files in `/spec` that generate platform constants. UI strings must come from the string file (not created yet). Tokens: edit `spec/tokens/tokens.json` (bump its `version` on renames/removals), run `make tokens`, commit both it and the generated `Tokens.swift`; never hand-edit the Swift or hard-code colours/radii in views — use `Tokens.Colors.*`, `Tokens.Sticker`, `Tokens.Spacing.unit * n`, `Tokens.Radius.*`. The token file's `contrast` rules are enforced by the generator; if one fails, fix the colour, don't loosen the rule. Launch the app with `-preview-tokens` to open the token preview screen.
 - Build each core operation as a desktop CLI first, then bridge, then screen, then tests (vertical slices).
 
 ## Cube model invariants (TDD §6) — get these exactly right
