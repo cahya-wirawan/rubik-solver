@@ -10,6 +10,9 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Changed
 
+- First on-device renderer spike run recorded in D-005 (S0-06, #6): on an iPhone 14 Pro,
+  99.0–99.3% of frames within 16.7 ms over three runs. The run on the oldest supported
+  iPhone, which decides D-005, is still open.
 - S0-08 decisions recorded (#8, D-006 to D-010): minimum iOS 26 (deployment target raised
   from 16.0 in `ios/project.yml` and `Package.swift`), iPhone only for M1, English and German
   at launch, rated 4+ for a general audience outside the Kids category, and M1 free with no

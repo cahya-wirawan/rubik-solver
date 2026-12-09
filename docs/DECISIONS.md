@@ -209,6 +209,22 @@ cold launch and record device, iOS version, and thermal state. Then tap "Seek to
 record the seek time. Decide: 3D in M2 if at least 95% of frames are within budget, otherwise
 stay on the 2D player.
 
+**First device run (2026-12-09, not the oldest iPhone).** iPhone 14 Pro (A16), iOS 27.2.1,
+Release build signed with a Personal Team, three cold launches with
+`-preview-renderer -renderer-autoplay`, results read from the `[RendererSpike]` log:
+
+| Run | Frames | Within 16.7 ms | p50 | p95 | Max | Dropped |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 407 | 99.3% | 16.7 ms | 16.9 ms | 118.2 ms | 8 |
+| 2 | 410 | 99.0% | 16.7 ms | 16.9 ms | 50.1 ms | 6 |
+| 3 | 412 | 99.0% | 16.7 ms | 16.9 ms | 37.4 ms | 4 |
+
+The final state matched in every run. RealityKit rendered at 60 Hz, not the panel's 120 Hz,
+so 16.7 ms is the right budget. Run 1's 118 ms frame is likely first-launch setup. Seek time
+and thermal state were not recorded. This is above the oldest supported device (D-006: iPhone
+SE 2nd generation or iPhone 11, A13), so it does not decide D-005; repeat the same three runs
+there.
+
 ## D-006 Minimum iOS version
 
 - **Status:** Decided
