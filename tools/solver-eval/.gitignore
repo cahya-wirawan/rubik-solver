@@ -1,3 +1,6 @@
 /target/
 Cargo.lock
 *.tsv
+/ios/build/
+/ios/SolverEval.xcodeproj/
+/ios-results/

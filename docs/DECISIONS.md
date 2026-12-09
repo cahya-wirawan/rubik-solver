@@ -145,12 +145,29 @@ directly was rejected: it would add a Rust toolchain and prebuilt binaries to ev
 build. Writing a solver from Kociemba's description stays the fallback, at about 10 extra
 days.
 
+**First device run (2026-12-10, not the oldest iPhone).** iPhone 14 Pro (A16), iOS 27.2.1,
+Release build, same corpus and harness as the desktop run, built for iOS with
+`tools/solver-eval/ios/run.sh`. All 2,048 solutions replayed to the solved state with the
+oracle.
+
+| Measure | 21-move limit | 20-move limit |
+| --- | --- | --- |
+| Table build (first call) | 26 ms | same |
+| Peak memory added by tables | about 2 MB (`ru_maxrss`, coarse on iOS) | same |
+| Solve time, 1,000 random states, p50 / p95 / p99 / max | 0.36 / 2.5 / 4.1 / 14.5 ms | 0.64 / 16.7 / 47 / 234 ms |
+| Solution length, random states, mean / max | 20.6 / 21 HTM | 19.8 / 20 HTM |
+| Superflip | 0.48 s | 4.6 s |
+
+The phone is within about 15% of the M2 Pro on every measure. It is above the oldest
+supported device (D-006: A13), so item 2 below stays open; repeat the run there.
+
 **Still needed before this is decided.**
 
 1. A licence opinion that MIT permits use in a closed-source store app, or a decision to
    rely on the MIT text without one (Plan §8).
-2. 100 states solved on the oldest iPhone and verified by replay. This needs signing
-   (S0-09); run the same corpus through the port, or through the Rust harness built for iOS.
+2. 100 states solved on the oldest iPhone and verified by replay: run
+   `tools/solver-eval/ios/run.sh <udid>` on an A13 device (signing set up as in
+   `docs/apple-setup.md` §0).
 3. A note in the port of which parts are translated from min2phase_rust and which are
    project code, so the licence screen and any later audit can tell them apart.
 
