@@ -8,6 +8,13 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ## [Unreleased]
 
+### Changed
+
+- S0-08 decisions recorded (#8, D-006 to D-010): minimum iOS 26 (deployment target raised
+  from 16.0 in `ios/project.yml` and `Package.swift`), iPhone only for M1, English and German
+  at launch, rated 4+ for a general audience outside the Kids category, and M1 free with no
+  purchases, with a one-time unlock for later milestones decided after M1.
+
 ### Added
 
 - Decision briefs for S0-08 (#8): current facts and a recommendation for the minimum iOS

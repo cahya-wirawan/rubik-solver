@@ -4,7 +4,7 @@ name: RubikSolver
 
 options:
   deploymentTarget:
-    iOS: "16.0" # TDD baseline; final floor is decision D-006
+    iOS: "26.0" # decision D-006
   createIntermediateGroups: true
   generateEmptyDirectories: true
 
@@ -21,7 +21,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    TARGETED_DEVICE_FAMILY: "1" # iPhone only until decision D-007
+    TARGETED_DEVICE_FAMILY: "1" # iPhone only, decision D-007
 
 targets:
   RubikSolver:
