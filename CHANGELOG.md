@@ -33,6 +33,12 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Move model in the core (S1-02, #11): `core/src/moves.{h,cpp}` with Kociemba's six basic
+  moves, cubie multiplication and inverse, `apply_move`, and `rubik apply` / `rubik
+  apply-batch`. `make oracle-compare` (also in CI, on the sanitized build) checks the core
+  against the oracle on 3,800 cases from 200 random states; unit tests cover the fixtures,
+  identities, and invariants.
+
 - Facelet and cubie models in the core (S1-01, #10): `core/src/cube_model.{h,cpp}` with
   Kociemba's slot tables (TDD §13), conversion from cubies to facelets, reading pieces from
   facelets (marking unknown and reflected pieces for S1-03), and `rubik cubies FACELETS`.

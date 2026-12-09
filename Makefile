@@ -10,12 +10,13 @@ IOS_DESTINATION ?= platform=iOS Simulator,id=$(shell python3 scripts/pick_simula
 XCODEBUILD := xcodebuild -project ios/RubikSolver.xcodeproj -scheme RubikSolver \
 	-derivedDataPath $(BUILD_DIR)/ios CURRENT_PROJECT_VERSION=$(BUILD_NUMBER) CODE_SIGNING_ALLOWED=NO
 
-.PHONY: release-build archive upload help all core core-sanitize oracle fixtures tokens tokens-check swift-test ios ios-build ios-project clean
+.PHONY: release-build archive upload help all core core-sanitize oracle oracle-compare fixtures tokens tokens-check swift-test ios ios-build ios-project clean
 
 help:
 	@echo "make core           build the C++ core and run its tests"
 	@echo "make core-sanitize  same, with AddressSanitizer and UBSan"
 	@echo "make oracle         run the independent move oracle's tests"
+	@echo "make oracle-compare build the core and compare its moves with the oracle (200 random states)"
 	@echo "make fixtures       regenerate spec/fixtures/{moves,cubies}.txt from the oracle"
 	@echo "make tokens         regenerate ios/RubikSolver/Generated/Tokens.swift from spec/tokens"
 	@echo "make tokens-check   validate tokens (contrast rules) and check the generated Swift is current"
@@ -28,7 +29,7 @@ help:
 	@echo "make all            everything above except archive and upload"
 	@echo "make clean          remove build output and the generated Xcode project"
 
-all: core core-sanitize oracle tokens-check swift-test ios
+all: core core-sanitize oracle oracle-compare tokens-check swift-test ios
 
 core:
 	cmake -S core -B $(BUILD_DIR)/core -DCMAKE_BUILD_TYPE=Debug
@@ -42,6 +43,9 @@ core-sanitize:
 
 oracle:
 	python3 -m unittest discover -s oracle
+
+oracle-compare: core
+	python3 scripts/compare_core_oracle.py $(BUILD_DIR)/core/rubik
 
 fixtures:
 	python3 oracle/rubik_oracle.py fixtures > spec/fixtures/moves.txt
