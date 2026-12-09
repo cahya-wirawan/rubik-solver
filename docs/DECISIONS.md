@@ -13,7 +13,7 @@ you (or a later port) can tell whether the reasons still hold.
 | --- | --- | --- | --- | --- |
 | [D-001](#d-001-iphone-first) | First platform | Decided | – | – |
 | [D-002](#d-002-versioning-scheme) | Versioning scheme | Superseded by D-015 | – | – |
-| [D-003](#d-003-solver-adapt-or-write) | Solver: adapt an implementation or write one | Open, recommendation recorded | 12 Feb 2027 | S0-03 |
+| [D-003](#d-003-solver-adapt-or-write) | Solver: adapt an implementation or write one | Open, licence settled; oldest-iPhone run pending | 12 Feb 2027 | S0-03 |
 | [D-004](#d-004-ci-service) | CI service | Decided | M0, during S0-02 | S0-02 |
 | [D-005](#d-005-3d-renderer-or-2d-only) | 3D renderer or 2D player only | Open | 12 Feb 2027, confirmed at start of M2 | S0-06 |
 | [D-006](#d-006-minimum-ios-version) | Minimum iOS version | Decided | – | S0-08 |
@@ -163,13 +163,25 @@ supported device (D-006: A13), so item 2 below stays open; repeat the run there.
 
 **Still needed before this is decided.**
 
-1. A licence opinion that MIT permits use in a closed-source store app, or a decision to
-   rely on the MIT text without one (Plan §8).
+1. ~~A licence opinion that MIT permits use in a closed-source store app, or a decision to
+   rely on the MIT text without one (Plan §8).~~ Settled 2026-12-10: rely on the MIT text
+   (see "Licence" below).
 2. 100 states solved on the oldest iPhone and verified by replay: run
    `tools/solver-eval/ios/run.sh <udid>` on an A13 device (signing set up as in
    `docs/apple-setup.md` §0).
 3. A note in the port of which parts are translated from min2phase_rust and which are
    project code, so the licence screen and any later audit can tell them apart.
+
+**Licence (decided 2026-12-10).** Rely on the MIT text without a legal opinion. Checked at the
+pinned commit `56ce7d4f`: a plain MIT `LICENSE` file ("Copyright (c) 2024 Chen Shuang") and
+`license = "MIT"` in `Cargo.toml`, with no other licence or notice in the repository. Chen
+Shuang, the author of min2phase, wrote 11 of the 13 commits; the Java original is also
+offered under MIT by the same author. The other two are a 6-line fix to `src/lib.rs` and a
+test from one contributor (Sergey Kacheev, August 2025), submitted after the repository was
+already MIT. The Rust crate's dependencies (`rand`, `lazy_static`) are not used by a C++
+port. Obligations: keep the copyright notice and the full MIT text in every ported source
+file's header and on the app's licence screen. Pin the commit the port is made from; if it
+differs from `56ce7d4f`, read its licence and new authors again before porting.
 
 ## D-004 CI service
 

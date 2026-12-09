@@ -10,6 +10,10 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Changed
 
+- D-003 licence question settled (S0-03, #3): the min2phase_rust port relies on its MIT
+  licence without a legal opinion, keeping the copyright notice and licence text in the
+  ported files and on the licence screen. The run on the oldest supported iPhone is still
+  open.
 - First on-device solver benchmark recorded in D-003 (S0-03, #3): on an iPhone 14 Pro,
   min2phase_rust builds its tables in 26 ms and solves random states at p95 2.5 ms with a
   21-move limit; all 2,048 solutions verified by the oracle. `tools/solver-eval/ios/run.sh`
