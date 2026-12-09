@@ -13,9 +13,9 @@ you (or a later port) can tell whether the reasons still hold.
 | --- | --- | --- | --- | --- |
 | [D-001](#d-001-iphone-first) | First platform | Decided | – | – |
 | [D-002](#d-002-versioning-scheme) | Versioning scheme | Superseded by D-015 | – | – |
-| [D-003](#d-003-solver-adapt-or-write) | Solver: adapt an implementation or write one | Open, licence settled; oldest-iPhone run pending | 12 Feb 2027 | S0-03 |
+| [D-003](#d-003-solver-adapt-or-write) | Solver: adapt an implementation or write one | Decided; A13 check before M1 submission | – | S0-03 |
 | [D-004](#d-004-ci-service) | CI service | Decided | M0, during S0-02 | S0-02 |
-| [D-005](#d-005-3d-renderer-or-2d-only) | 3D renderer or 2D player only | Open | 12 Feb 2027, confirmed at start of M2 | S0-06 |
+| [D-005](#d-005-3d-renderer-or-2d-only) | 3D renderer or 2D player only | Decided; A13 check at start of M2 | Confirmed at start of M2 | S0-06 |
 | [D-006](#d-006-minimum-ios-version) | Minimum iOS version | Decided | – | S0-08 |
 | [D-007](#d-007-iphone-only-or-ipad-too) | iPhone only or iPad too | Decided | – | S0-08 |
 | [D-008](#d-008-launch-language) | Launch language | Decided | – | S0-08 |
@@ -80,8 +80,9 @@ Releases are cut with `scripts/bump_version.py` and tagged `vX.Y.Z`.
 
 ## D-003 Solver: adapt or write
 
-- **Status:** Open
+- **Status:** Decided
 - **Decide by:** 12 February 2027 (end of M0), task S0-03
+- **Decided on:** 2026-12-10
 
 **Context.** TDD §7.3, §12. The solver must be legally usable in a closed-source store binary,
 fast enough on the oldest supported iPhone, and small enough for the 75 MB app budget
@@ -166,9 +167,9 @@ supported device (D-006: A13), so item 2 below stays open; repeat the run there.
 1. ~~A licence opinion that MIT permits use in a closed-source store app, or a decision to
    rely on the MIT text without one (Plan §8).~~ Settled 2026-12-10: rely on the MIT text
    (see "Licence" below).
-2. 100 states solved on the oldest iPhone and verified by replay: run
-   `tools/solver-eval/ios/run.sh <udid>` on an A13 device (signing set up as in
-   `docs/apple-setup.md` §0).
+2. ~~100 states solved on the oldest iPhone and verified by replay.~~ Waived 2026-12-10: no
+   A13 iPhone is available. The iPhone 14 Pro run stands in (see "Decision" below); the A13
+   check moves to S1-05 and S1-24.
 3. A note in the port of which parts are translated from min2phase_rust and which are
    project code, so the licence screen and any later audit can tell them apart.
 
@@ -182,6 +183,17 @@ already MIT. The Rust crate's dependencies (`rand`, `lazy_static`) are not used 
 port. Obligations: keep the copyright notice and the full MIT text in every ported source
 file's header and on the app's licence screen. Pin the commit the port is made from; if it
 differs from `56ce7d4f`, read its licence and new authors again before porting.
+
+**Decision.** Port `min2phase_rust` to C++17 inside `core/` under its MIT licence, in S1-05,
+as recommended. Decided on the iPhone 14 Pro (A16) run instead of the oldest supported
+iPhone (A13), because none is available. The margin makes this safe: warm p95 is 2.5 ms
+against a 250 ms target and table build 26 ms against a 2 s cold budget, so even an A13
+several times slower stays far inside both.
+
+**Consequences.** No table asset to ship (D-011 can follow). Item 3 above becomes part of
+S1-05. The A13 measurement is not dropped: run `tools/solver-eval/ios/run.sh` (or the ported
+solver) on an A13 iPhone before the M1 submission, at the latest in the S1-24 device pass;
+if p95 there exceeds 250 ms at the 21-move limit, revisit this decision.
 
 ## D-004 CI service
 
@@ -207,8 +219,9 @@ the repository becomes private again, revisit the macOS job's trigger to save mi
 
 ## D-005 3D renderer or 2D only
 
-- **Status:** Open
+- **Status:** Decided, to be confirmed on the oldest iPhone at the start of M2
 - **Decide by:** 12 February 2027 (S0-06), confirmed at the start of M2
+- **Decided on:** 2026-12-10
 
 **Context.** TDD §3.3, §12, Plan §4.4, §9. The renderer spike measures one animated turn and
 one seek with RealityKit in non-AR mode on the oldest iPhone. `RealityView` needs iOS 18;
@@ -253,6 +266,17 @@ so 16.7 ms is the right budget. Run 1's 118 ms frame is likely first-launch setu
 and thermal state were not recorded. This is above the oldest supported device (D-006: iPhone
 SE 2nd generation or iPhone 11, A13), so it does not decide D-005; repeat the same three runs
 there.
+
+**Decision.** 3D player in M2 as planned (S2-01), decided on the iPhone 14 Pro runs (99.0 to
+99.3% of frames within budget) because no A13 iPhone is available. The seek time was not
+measured; a seek is a reset plus at most 20 instant moves on 26 entities, so it is not
+expected to matter, but record it with the A13 runs.
+
+**Consequences.** The 2D net player is still built in M1 and stays the fallback (S2-01
+includes automatic fallback to the net). The A13 check moves to the start of M2: S2-01 is done
+only when the TDD §10.1 frame-pacing target is met on the oldest iPhone, so run the spike's
+"Play 20 + orbit" three times and "Seek to 10" there before starting S2-01. If fewer than 95%
+of frames are within budget, supersede this decision and drop S2-01.
 
 ## D-006 Minimum iOS version
 

@@ -10,6 +10,10 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Changed
 
+- D-003 and D-005 decided on the iPhone 14 Pro results, since no A13 iPhone is available
+  (S0-03 #3, S0-06 #6): port min2phase_rust to C++ in S1-05, and keep the 3D player for M2.
+  The oldest-iPhone checks move to before the M1 submission (solver) and the start of M2
+  (renderer).
 - D-003 licence question settled (S0-03, #3): the min2phase_rust port relies on its MIT
   licence without a legal opinion, keeping the copyright notice and licence text in the
   ported files and on the licence screen. The run on the oldest supported iPhone is still
