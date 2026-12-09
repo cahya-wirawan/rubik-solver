@@ -33,6 +33,13 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Facelet and cubie models in the core (S1-01, #10): `core/src/cube_model.{h,cpp}` with
+  Kociemba's slot tables (TDD §13), conversion from cubies to facelets, reading pieces from
+  facelets (marking unknown and reflected pieces for S1-03), and `rubik cubies FACELETS`.
+  The oracle reads cubie coordinates geometrically and generates
+  `spec/fixtures/cubies.txt`; core tests check every fixture and round trips on 10,000
+  random legal and 10,000 arbitrary states.
+
 - Decision briefs for S0-08 (#8): current facts and a recommendation for the minimum iOS
   version (iOS 26), iPhone only for M1, English at launch, a 4+ general-audience rating
   outside the Kids category, and a free M1 with a one-time unlock considered after M1

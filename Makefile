@@ -16,7 +16,7 @@ help:
 	@echo "make core           build the C++ core and run its tests"
 	@echo "make core-sanitize  same, with AddressSanitizer and UBSan"
 	@echo "make oracle         run the independent move oracle's tests"
-	@echo "make fixtures       regenerate spec/fixtures/moves.txt from the oracle"
+	@echo "make fixtures       regenerate spec/fixtures/{moves,cubies}.txt from the oracle"
 	@echo "make tokens         regenerate ios/RubikSolver/Generated/Tokens.swift from spec/tokens"
 	@echo "make tokens-check   validate tokens (contrast rules) and check the generated Swift is current"
 	@echo "make swift-test     build and test the Swift package (core + wrapper) on macOS"
@@ -45,6 +45,7 @@ oracle:
 
 fixtures:
 	python3 oracle/rubik_oracle.py fixtures > spec/fixtures/moves.txt
+	python3 oracle/rubik_oracle.py cubie-fixtures > spec/fixtures/cubies.txt
 
 tokens:
 	python3 scripts/generate_tokens.py

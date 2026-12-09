@@ -10,6 +10,7 @@ import rubik_oracle as o
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE_FILE = ROOT / "spec" / "fixtures" / "moves.txt"
+CUBIE_FIXTURE_FILE = ROOT / "spec" / "fixtures" / "cubies.txt"
 
 # --- Independent source: Kociemba's cubie-level definitions --------------------------------
 #
@@ -97,6 +98,49 @@ class GoldenFixtures(unittest.TestCase):
         moves = [line.split("\t")[0] for line in o.fixture_lines() if not line.startswith("#")]
         self.assertEqual(moves[:18], o.ALL_MOVES)
         self.assertEqual(len(o.ALL_MOVES), 18)
+
+
+class Cubies(unittest.TestCase):
+    def test_solved_is_identity(self):
+        self.assertEqual(o.cubies(o.SOLVED), (list(range(8)), [0] * 8, list(range(12)), [0] * 12))
+
+    def test_six_basic_moves_match_kociemba_cubie_definitions(self):
+        for face, cubie_state in KOCIEMBA_MOVES.items():
+            with self.subTest(face=face):
+                self.assertEqual(o.cubies(o.apply_moves(o.SOLVED, face)), tuple(map(list, cubie_state)))
+
+    def test_slots_match_kociemba_facelet_indices(self):
+        self.assertEqual([o._slot_facelets(n) for n in o.CORNER_NAMES], [list(t) for t in CORNER_FACELET])
+        self.assertEqual([o._slot_facelets(n) for n in o.EDGE_NAMES], [list(t) for t in EDGE_FACELET])
+
+    def test_scrambles_read_back_through_kociemba_mapping(self):
+        rng = random.Random(3)
+        for _ in range(100):
+            f = o.apply_moves(o.SOLVED, " ".join(rng.choice(o.ALL_MOVES) for _ in range(30)))
+            self.assertEqual(kociemba_facelets(*o.cubies(f)), f)
+
+    def test_superflip_flips_every_edge_in_place(self):
+        cp, co, ep, eo = o.cubies(o.apply_moves(o.SOLVED, o.FIXTURE_SEQUENCES[2]))
+        self.assertEqual((cp, co, ep, eo), (list(range(8)), [0] * 8, list(range(12)), [1] * 12))
+
+    def test_unknown_and_reflected_pieces_are_none(self):
+        f = list(o.SOLVED)
+        f[8], f[9] = f[9], f[8]   # URF corner reflected: U and R stickers swapped
+        f[5] = "L"                # UR edge now shows L,R: no such piece
+        cp, co, ep, eo = o.cubies("".join(f))
+        self.assertIsNone(cp[0])
+        self.assertIsNone(co[0])
+        self.assertIsNone(ep[0])
+
+    def test_twisted_corner_is_read_with_its_twist(self):
+        f = list(o.SOLVED)
+        f[8], f[9], f[20] = "F", "U", "R"  # URF corner turned so its U sticker is in slot 1
+        self.assertEqual(o.cubies("".join(f))[1][0], 1)
+
+    def test_committed_cubie_fixture_file_matches_oracle(self):
+        committed = CUBIE_FIXTURE_FILE.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(committed, o.cubie_fixture_lines(),
+                         "spec/fixtures/cubies.txt is stale; regenerate it with `make fixtures`")
 
 
 class Geometry(unittest.TestCase):
