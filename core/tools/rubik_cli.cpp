@@ -4,6 +4,7 @@
 #include <cstring>
 #include <string>
 
+#include "cube_model.h"
 #include "rubik/rubik.h"
 
 static int usage() {
@@ -12,7 +13,8 @@ static int usage() {
                  "\n"
                  "commands:\n"
                  "  version              print the core API version\n"
-                 "  validate FACELETS    check 54 facelets in URFDLB order; exit 0 if no failure\n");
+                 "  validate FACELETS    check 54 facelets in URFDLB order; exit 0 if no failure\n"
+                 "  cubies FACELETS      print cp co ep eo of 54 facelets (? = fits no piece)\n");
     return 2;
 }
 
@@ -57,6 +59,28 @@ static int validate(const std::string &facelets) {
     return v.failure_count ? 1 : 0;
 }
 
+static int cubies(const std::string &text) {
+    const auto facelets = rubik::facelets_from_string(text);
+    if (!facelets) {
+        std::fprintf(stderr, "error: expected 54 facelets\n");
+        return 2;
+    }
+    const rubik::PieceReading r = rubik::read_pieces(*facelets);
+    auto print = [](const char *name, const auto &pieces, const auto &orientations, bool orientation) {
+        std::printf("%s", name);
+        for (size_t i = 0; i < pieces.size(); ++i) {
+            if (pieces[i] == rubik::kNoPiece) std::printf(" ?");
+            else std::printf(" %d", orientation ? orientations[i] : pieces[i]);
+        }
+        std::printf("\n");
+    };
+    print("cp", r.corner, r.co, false);
+    print("co", r.corner, r.co, true);
+    print("ep", r.edge, r.eo, false);
+    print("eo", r.edge, r.eo, true);
+    return rubik::to_cubies(*facelets) ? 0 : 1;
+}
+
 int main(int argc, char **argv) {
     if (argc < 2) return usage();
     if (std::strcmp(argv[1], "version") == 0) {
@@ -64,5 +88,6 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (std::strcmp(argv[1], "validate") == 0 && argc == 3) return validate(argv[2]);
+    if (std::strcmp(argv[1], "cubies") == 0 && argc == 3) return cubies(argv[2]);
     return usage();
 }

@@ -28,12 +28,17 @@ target_link_libraries(rubik_core PRIVATE rubik_warnings)
 
 add_executable(rubik tools/rubik_cli.cpp)
 target_link_libraries(rubik PRIVATE rubik_core rubik_warnings)
+target_include_directories(rubik PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)  # internal model, for debugging subcommands
 
 if(RUBIK_BUILD_TESTS)
   enable_testing()
   file(GLOB RUBIK_TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_*.cpp)
   add_executable(rubik_core_tests tests/check_main.cpp ${RUBIK_TEST_SOURCES})
   target_link_libraries(rubik_core_tests PRIVATE rubik_core rubik_warnings)
+  # Tests may use internal headers from src/ and read the fixtures in spec/.
+  target_include_directories(rubik_core_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+  target_compile_definitions(rubik_core_tests PRIVATE
+                             RUBIK_SPEC_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../spec")
   add_test(NAME rubik_core_tests COMMAND rubik_core_tests)
 
   # The public header must stay strict C (TDD §5): compile it as C11 with pedantic errors.
