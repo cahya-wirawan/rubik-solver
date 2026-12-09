@@ -1,0 +1,28 @@
+# XcodeGen spec for the on-device solver benchmark (D-003). Not part of the app; run.sh
+# generates and builds it. Signing comes from the app's ios/Config xcconfigs.
+name: SolverEval
+
+options:
+  deploymentTarget:
+    iOS: "26.0"
+
+configFiles:
+  Debug: ../../../ios/Config/Base.xcconfig
+  Release: ../../../ios/Config/Base.xcconfig
+
+targets:
+  SolverEval:
+    type: application
+    platform: iOS
+    sources:
+      - SolverEval
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).SolverEval
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        SWIFT_OBJC_BRIDGING_HEADER: SolverEval/SolverEval-Bridging-Header.h
+        LIBRARY_SEARCH_PATHS: $(SRCROOT)/../target/aarch64-apple-ios/release
+        OTHER_LDFLAGS: -lsolver_eval

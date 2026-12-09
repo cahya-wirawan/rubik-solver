@@ -10,6 +10,11 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Changed
 
+- First on-device solver benchmark recorded in D-003 (S0-03, #3): on an iPhone 14 Pro,
+  min2phase_rust builds its tables in 26 ms and solves random states at p95 2.5 ms with a
+  21-move limit; all 2,048 solutions verified by the oracle. `tools/solver-eval/ios/run.sh`
+  runs the same benchmark on a connected iPhone. The run on the oldest supported iPhone is
+  still open.
 - First on-device renderer spike run recorded in D-005 (S0-06, #6): on an iPhone 14 Pro,
   99.0–99.3% of frames within 16.7 ms over three runs. The run on the oldest supported
   iPhone, which decides D-005, is still open.

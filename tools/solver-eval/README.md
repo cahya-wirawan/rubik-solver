@@ -13,5 +13,17 @@ python3 verify_results.py states.tsv results.tsv   # oracle replay of every solu
 
 The harness times the first `solve` call (which builds the tables), then solves every state
 with a 21-move and then a 20-move limit. `verify_results.py` replays each solution with the
-independent oracle and fails if any does not reach the solved state. Results are recorded in
+independent oracle and fails if any does not reach the solved state.
+
+On an iPhone (needs `rustup target add aarch64-apple-ios`, XcodeGen, and signing as in
+`docs/apple-setup.md` §0):
+
+```sh
+tools/solver-eval/ios/run.sh <device-udid>   # udid from `xcrun devicectl list devices`
+```
+
+It builds the same benchmark as a static library inside a throwaway app (`ios/`), runs it once
+on the device, copies `results.tsv` and `summary.txt` back to `ios-results/`, and runs
+`verify_results.py`. A free Personal Team allows three sideloaded apps per device; remove one
+if the install is refused. Results are recorded in
 [D-003](../../docs/DECISIONS.md#d-003-solver-adapt-or-write).
