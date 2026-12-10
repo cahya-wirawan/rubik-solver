@@ -24,7 +24,9 @@ endif()
 file(GLOB RUBIK_CORE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
 add_library(rubik_core STATIC ${RUBIK_CORE_SOURCES})
 target_include_directories(rubik_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_link_libraries(rubik_core PRIVATE rubik_warnings)
+# The solver shares its tables across threads (std::mutex, std::thread in the tests).
+find_package(Threads REQUIRED)
+target_link_libraries(rubik_core PRIVATE rubik_warnings PUBLIC Threads::Threads)
 
 add_executable(rubik tools/rubik_cli.cpp)
 target_link_libraries(rubik PRIVATE rubik_core rubik_warnings)

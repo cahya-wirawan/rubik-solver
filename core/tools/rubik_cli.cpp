@@ -1,14 +1,18 @@
 // Command-line front end to the core library. Each core operation gets a subcommand
 // here before it is wired into the app (Implementation Plan §4.1: core first, on the desktop).
+#include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <optional>
 #include <sstream>
 #include <string>
 
 #include "cube_model.h"
 #include "moves.h"
 #include "notation.h"
+#include "solver.h"
 #include "rubik/rubik.h"
 
 static int usage() {
@@ -21,7 +25,12 @@ static int usage() {
                  "  cubies FACELETS      print cp co ep eo of 54 facelets (? = fits no piece)\n"
                  "  parse TEXT           parse move notation (grammar 1) and print the moves\n"
                  "  apply MOVES [FROM]   apply moves (tokens U R2 F' ...) to FROM (default solved)\n"
-                 "  apply-batch          read <facelets>TAB<moves> lines on stdin, print the results\n");
+                 "  apply-batch          read <facelets>TAB<moves> lines on stdin, print the results\n"
+                 "  solve FACELETS [--target FACELETS] [--budget-ms N] [--max-length N]\n"
+                 "                       solve (two-phase, TDD §7.3); print the moves, else the outcome\n"
+                 "  solve-batch [--budget-ms N] [--max-length N]\n"
+                 "                       read <label>TAB<facelets> lines on stdin, print\n"
+                 "                       <label>TAB<outcome>TAB<microseconds>TAB<moves> per line\n");
     return 2;
 }
 
@@ -145,6 +154,100 @@ static int apply_batch() {
     return failures ? 1 : 0;
 }
 
+struct SolveOptions {
+    std::string target;
+    long budget_ms = 2000;
+    int max_length = 21;
+};
+
+// Parses [--target F] [--budget-ms N] [--max-length N] from argv[first..]; false on bad input.
+static bool parse_solve_options(int argc, char **argv, int first, bool allow_target, SolveOptions &options) {
+    for (int i = first; i < argc; i += 2) {
+        if (i + 1 >= argc) return false;
+        const std::string flag = argv[i];
+        const char *value = argv[i + 1];
+        char *end = nullptr;
+        if (flag == "--target" && allow_target) {
+            options.target = value;
+        } else if (flag == "--budget-ms") {
+            options.budget_ms = std::strtol(value, &end, 10);
+            if (*value == '\0' || *end != '\0' || options.budget_ms < 0) return false;
+        } else if (flag == "--max-length") {
+            const long n = std::strtol(value, &end, 10);
+            if (*value == '\0' || *end != '\0' || n < 0 || n > 25) return false;
+            options.max_length = static_cast<int>(n);
+        } else {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The cubie state of 54 facelets, or nothing if they are not a valid, solvable cube.
+static std::optional<rubik::CubieCube> solvable_state(const std::string &text) {
+    const auto facelets = rubik::facelets_from_string(text);
+    if (!facelets) return std::nullopt;
+    for (size_t face = 0; face < rubik::kFaceLetters.size(); ++face) {
+        if ((*facelets)[9 * face + 4] != rubik::kFaceLetters[face]) return std::nullopt;
+    }
+    const auto state = rubik::to_cubies(*facelets);
+    if (!state || !rubik::is_valid_solvable(*state)) return std::nullopt;
+    return state;
+}
+
+// Solves `facelets` (towards `target` unless empty); fills `moves` on success.
+static rubik::SolveOutcome solve_text(const std::string &facelets, const std::string &target, const SolveOptions &options,
+                                      std::string &moves) {
+    const auto start = solvable_state(facelets);
+    if (!start) return rubik::SolveOutcome::invalid_state;
+    rubik::SolveRequest request{*start, std::nullopt, std::chrono::milliseconds(options.budget_ms), options.max_length,
+                                nullptr};
+    if (!target.empty()) {
+        const auto goal = solvable_state(target);
+        if (!goal) return rubik::SolveOutcome::invalid_state;
+        request.target = *goal;
+    }
+    const rubik::SolveResult result = rubik::solve(request);
+    moves = rubik::format_moves(result.moves);
+    return result.outcome;
+}
+
+static int solve_cmd(const std::string &facelets, const SolveOptions &options) {
+    std::string moves;
+    const rubik::SolveOutcome outcome = solve_text(facelets, options.target, options, moves);
+    if (outcome != rubik::SolveOutcome::ok) {
+        std::printf("%s\n", rubik::outcome_name(outcome));
+        return 1;
+    }
+    std::printf("%s\n", moves.c_str());
+    return 0;
+}
+
+static int solve_batch(const SolveOptions &options) {
+    // Build the tables before timing the first state, and report how long that took.
+    const auto build_start = std::chrono::steady_clock::now();
+    const bool ready = rubik::prepare_solver_tables();
+    const auto build_us =
+        std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - build_start).count();
+    std::fprintf(stderr, "tables: %s in %lld us\n", ready ? "built" : "unavailable", static_cast<long long>(build_us));
+    std::string line;
+    int failures = 0;
+    while (std::getline(std::cin, line)) {
+        const size_t tab = line.find('\t');
+        const std::string label = tab == std::string::npos ? line : line.substr(0, tab);
+        const std::string facelets = tab == std::string::npos ? std::string() : line.substr(tab + 1);
+        std::string moves;
+        const auto start = std::chrono::steady_clock::now();
+        const rubik::SolveOutcome outcome = solve_text(facelets, std::string(), options, moves);
+        const auto micros =
+            std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start).count();
+        failures += outcome != rubik::SolveOutcome::ok;
+        std::printf("%s\t%s\t%lld\t%s\n", label.c_str(), rubik::outcome_name(outcome), static_cast<long long>(micros),
+                    moves.c_str());
+    }
+    return failures ? 1 : 0;
+}
+
 int main(int argc, char **argv) {
     if (argc < 2) return usage();
     if (std::strcmp(argv[1], "version") == 0) {
@@ -158,5 +261,15 @@ int main(int argc, char **argv) {
     }
     if (std::strcmp(argv[1], "apply-batch") == 0 && argc == 2) return apply_batch();
     if (std::strcmp(argv[1], "parse") == 0 && argc == 3) return parse_cmd(argv[2]);
+    if (std::strcmp(argv[1], "solve") == 0 && argc >= 3) {
+        SolveOptions options;
+        if (!parse_solve_options(argc, argv, 3, true, options)) return usage();
+        return solve_cmd(argv[2], options);
+    }
+    if (std::strcmp(argv[1], "solve-batch") == 0) {
+        SolveOptions options;
+        if (!parse_solve_options(argc, argv, 2, false, options)) return usage();
+        return solve_batch(options);
+    }
     return usage();
 }

@@ -10,13 +10,14 @@ IOS_DESTINATION ?= platform=iOS Simulator,id=$(shell python3 scripts/pick_simula
 XCODEBUILD := xcodebuild -project ios/RubikSolver.xcodeproj -scheme RubikSolver \
 	-derivedDataPath $(BUILD_DIR)/ios CURRENT_PROJECT_VERSION=$(BUILD_NUMBER) CODE_SIGNING_ALLOWED=NO
 
-.PHONY: release-build archive upload help all core core-sanitize oracle oracle-compare fixtures tokens tokens-check swift-test ios ios-build ios-project clean
+.PHONY: release-build archive upload help all core core-sanitize oracle oracle-compare solver-corpus fixtures tokens tokens-check swift-test ios ios-build ios-project clean
 
 help:
 	@echo "make core           build the C++ core and run its tests"
 	@echo "make core-sanitize  same, with AddressSanitizer and UBSan"
 	@echo "make oracle         run the independent move oracle's tests"
 	@echo "make oracle-compare build the core and compare its moves with the oracle (200 random states)"
+	@echo "make solver-corpus  Release CLI: solve the 1,024-state corpus, replay with the oracle, print timings"
 	@echo "make fixtures       regenerate spec/fixtures/{moves,cubies,validation}.txt from the oracle"
 	@echo "make tokens         regenerate ios/RubikSolver/Generated/Tokens.swift from spec/tokens"
 	@echo "make tokens-check   validate tokens (contrast rules) and check the generated Swift is current"
@@ -46,6 +47,12 @@ oracle:
 
 oracle-compare: core
 	python3 scripts/compare_core_oracle.py $(BUILD_DIR)/core/rubik
+
+# Desktop corpus check (S1-05); not in CI (S1-07 adds a nightly job).
+solver-corpus:
+	cmake -S core -B $(BUILD_DIR)/core-release -DCMAKE_BUILD_TYPE=Release -DRUBIK_BUILD_TESTS=OFF
+	cmake --build $(BUILD_DIR)/core-release -j --target rubik
+	python3 scripts/solve_corpus.py $(BUILD_DIR)/core-release/rubik --budget-ms 2000 --max-length 21
 
 fixtures:
 	python3 oracle/rubik_oracle.py fixtures > spec/fixtures/moves.txt
