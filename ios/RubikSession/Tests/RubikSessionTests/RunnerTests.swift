@@ -1,3 +1,4 @@
+import Foundation
 import RubikCore
 import Testing
 
@@ -114,4 +115,140 @@ private func scrambled(_ moves: String) throws -> String {
     await runner.settle()
     #expect(runner.state.screen == .review)
     #expect(runner.state.failure == "tables_unavailable")
+}
+
+// S1-16: cancel, retry and the stale-result guard with a solver whose answers we release by hand.
+
+private actor Gate {
+    private var open = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    func wait() async {
+        if open { return }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+    func release() {
+        open = true
+        waiters.forEach { $0.resume() }
+        waiters = []
+    }
+}
+
+/// Answers call n with `answers[n]` once `gates[n]` opens, ignoring cancellation, like a search
+/// that finishes just after it was cancelled.
+private final class ScriptedSolver: CubeSolver, @unchecked Sendable {
+    let gates: [Gate]
+    let answers: [(String, [String])]
+    private let lock = NSLock()
+    private var calls: [(facelets: String, budgetMs: Int)] = []
+
+    init(_ answers: [(String, [String])]) {
+        self.answers = answers
+        self.gates = answers.map { _ in Gate() }
+    }
+
+    var received: [(facelets: String, budgetMs: Int)] { lock.withLock { calls } }
+
+    func solve(_ facelets: String, budgetMs: Int) async -> (outcome: String, moves: [String]) {
+        let n = lock.withLock { calls.append((facelets, budgetMs)); return calls.count - 1 }
+        await gates[n].wait()
+        return answers[n]
+    }
+}
+
+@MainActor
+private func reachReview(_ runner: SessionRunner) async {
+    runner.send(.assembled)
+    await waitFor(runner) { $0.validation != nil }
+}
+
+@MainActor
+@Test func editingDuringASearchNeverShowsTheOldSolution() async throws {
+    let first = try scrambled("R")
+    let second = try scrambled("U")
+    let solver = ScriptedSolver([("ok", ["R'"]), ("ok", ["U'"])])
+    let runner = SessionRunner(solver: solver)
+
+    runner.send(.start(source: "editor", facelets: first))
+    await reachReview(runner)
+    runner.send(.confirm)
+    #expect(runner.state.screen == .solving)
+    let oldRequest = try #require(runner.state.solve?.requestID)
+
+    // Cancel, edit the cube, and solve the new state.
+    runner.send(.cancel)
+    runner.send(.backToEntry)
+    runner.send(.edit(facelets: second))
+    await reachReview(runner)
+    runner.send(.confirm)
+    let newRequest = try #require(runner.state.solve?.requestID)
+    #expect(newRequest != oldRequest)
+
+    // The old search answers while the new one is still running: ignored.
+    await solver.gates[0].release()
+    await waitFor(runner) { _ in runner.log.last == "stale_result" }
+    #expect(runner.log.last == "stale_result")
+    #expect(runner.state.screen == .solving)
+    #expect(runner.state.player == nil)
+
+    await solver.gates[1].release()
+    await runner.settle()
+    #expect(runner.state.screen == .player)
+    #expect(runner.state.player?.moves == ["U'"])
+    #expect(runner.state.player?.start == second)
+}
+
+@MainActor
+@Test func aResultAfterCancelIsIgnoredOnReview() async throws {
+    let start = try scrambled("F")
+    let solver = ScriptedSolver([("ok", ["F'"])])
+    let runner = SessionRunner(solver: solver)
+    runner.send(.start(source: "editor", facelets: start))
+    await reachReview(runner)
+    runner.send(.confirm)
+    runner.send(.cancel)
+    #expect(runner.state.screen == .review)
+    await solver.gates[0].release()
+    await runner.settle()
+    #expect(runner.state.screen == .review)
+    #expect(runner.state.player == nil)
+    #expect(runner.state.failure == nil)
+    #expect(runner.log.last == "stale_result")
+}
+
+@MainActor
+@Test func retryAfterRunningOutOfTimeUsesTheLongerBudget() async throws {
+    let start = try scrambled("L")
+    let solver = ScriptedSolver([("budget_exhausted", []), ("ok", ["L'"])])
+    let runner = SessionRunner(solver: solver)
+    runner.send(.start(source: "editor", facelets: start))
+    await reachReview(runner)
+    runner.send(.confirm)
+    await solver.gates[0].release()
+    await runner.settle()
+    #expect(runner.state.screen == .review)
+    #expect(runner.state.failure == "budget_exhausted")
+
+    runner.send(.retry)
+    #expect(runner.state.screen == .solving)
+    await solver.gates[1].release()
+    await runner.settle()
+    #expect(runner.state.screen == .player)
+    #expect(solver.received.map(\.budgetMs) == [2000, 8000])
+}
+
+@MainActor
+@Test func cancellingTheCoreSolveEndsTheSearch() async throws {
+    // FixedOutcomeSolver sleeps like a long search; cancel reaches it through task cancellation.
+    let runner = SessionRunner(solver: FixedOutcomeSolver(outcome: "ok", moves: ["R'"], delay: .seconds(30)))
+    let start = try scrambled("R")
+    runner.send(.start(source: "editor", facelets: start))
+    await reachReview(runner)
+    runner.send(.confirm)
+    let clock = ContinuousClock()
+    let began = clock.now
+    runner.send(.cancel)
+    await runner.settle()
+    #expect(clock.now - began < .seconds(5))
+    #expect(runner.state.screen == .review)
+    #expect(runner.state.player == nil)
 }

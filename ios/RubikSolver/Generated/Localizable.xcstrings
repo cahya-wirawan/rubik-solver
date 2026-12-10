@@ -2107,6 +2107,24 @@
         }
       }
     },
+    "solving.a11y": {
+      "comment": "VoiceOver label for the solving screen's cube while the search runs.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Würfel, der gelöst wird"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The cube being solved"
+          }
+        }
+      }
+    },
     "solving.cancel": {
       "comment": "Solving screen: button that stops the search.",
       "extractionState": "manual",
@@ -2121,6 +2139,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancel"
+          }
+        }
+      }
+    },
+    "solving.still": {
+      "comment": "Solving screen: shown once the search has taken longer than one second.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird noch berechnet …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still working…"
+          }
+        }
+      }
+    },
+    "solving.still.body": {
+      "comment": "Solving screen: explanation under 'Still working'. The search ends on its own within a few seconds.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwierige Stellungen brauchen ein paar Sekunden. Du kannst jederzeit abbrechen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hard positions take a few seconds. You can cancel at any time."
           }
         }
       }
