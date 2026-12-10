@@ -62,4 +62,5 @@ extension View {
 
 #Preview {
     AppShell()
+        .environment(AppModel(arguments: ["-in-memory-store"]))
 }

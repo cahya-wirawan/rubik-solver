@@ -33,6 +33,15 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Local persistence with Core Data (S1-11, #20, TDD §9):
+  - A new `RubikPersistence` Swift target stores `SolveRecord`s and the in-progress draft
+    (the session state as JSON). It also serves as the session runner's store.
+  - The schema is built in code and versioned: version 1 is recorded in the store's
+    metadata. Migration runs one version at a time with inferred mappings.
+  - Tests migrate a version-1 store to a dummy version 2 with all data intact, and refuse a
+    store written by a newer schema without damaging it.
+  - The app opens the store at launch (`-in-memory-store` for UI tests). If the store can't
+    be opened, the app keeps solving without saving.
 - Session controller as an explicit state machine (S1-10, #19, TDD §5.2):
   - `spec/session/session-spec.json` (version 1) defines the screens, events, effects and
     22 named transitions.
