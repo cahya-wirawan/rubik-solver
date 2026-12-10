@@ -33,6 +33,15 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Accessibility baseline (S1-20, #29, TDD §4):
+  - `AccessibilityUITests` runs XCTest's accessibility audit on every release 1 screen, at
+    the default and the largest text size. The skipped checks and the manual checks left
+    for S1-24 are listed in `docs/accessibility.md`.
+  - Fixes from the audit: Solved and Solving scroll instead of clipping at large text sizes,
+    keypad labels use the primary text colour, the face label drawn inside the editor's
+    centre sticker is gone (VoiceOver already names it), and the Settings explanations are
+    rows rather than section footers.
+
 - Settings › Cube (S1-19, #28, TDD §2.3, §4): **Symbols on stickers** (the glyph overlay, on
   by default, also offered on the first coach step) and the instruction style (Sentences or
   Notation). Palette chips, the grip reminder and the coach always show glyphs. UI tests

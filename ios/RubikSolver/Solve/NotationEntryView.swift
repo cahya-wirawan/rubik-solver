@@ -151,6 +151,7 @@ private struct MoveKeypad: View {
                             Button { append(move) } label: {
                                 Text(verbatim: move)
                                     .font(.body.monospaced().bold())
+                                    .foregroundStyle(Tokens.Colors.textPrimary)
                                     .frame(maxWidth: .infinity, minHeight: 44)
                             }
                             .buttonStyle(.bordered)

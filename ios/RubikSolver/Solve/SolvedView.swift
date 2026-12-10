@@ -11,6 +11,7 @@ struct SolvedView: View {
         let player = model.session.state.player
         let moves = player?.moves ?? []
         let saved = model.store != nil && model.store?.lastError == nil
+        ScrollView {
         VStack(spacing: Tokens.Spacing.unit * 5) {
             Image(systemName: "checkmark.seal.fill")
                 .font(.system(size: 64))
@@ -18,12 +19,16 @@ struct SolvedView: View {
                 .scaleEffect(celebrated || reduceMotion ? 1 : 0.4)
                 .rotationEffect(.degrees(celebrated || reduceMotion ? 0 : -30))
                 .accessibilityHidden(true)
-            Text(Strings.solvedTitle).font(.largeTitle.bold())
+            Text(Strings.solvedTitle).font(.largeTitle.bold()).multilineTextAlignment(.center)
             Text(Strings.solvedMoves(moves.count)).foregroundStyle(Tokens.Colors.textSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             Label { Text(saved ? Strings.solvedSaved : Strings.solvedNotsaved) } icon: {
                 Image(systemName: saved ? "internaldrive" : "exclamationmark.triangle")
             }
             .font(.footnote)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(saved ? Tokens.Colors.textSecondary : Tokens.Colors.error)
             .accessibilityIdentifier("solved.saved")
             if let player {
@@ -42,7 +47,9 @@ struct SolvedView: View {
             .accessibilityIdentifier("solved.new")
         }
         .padding(Tokens.Spacing.unit * 6)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
         .navigationBarBackButtonHidden()
         .sensoryFeedback(.success, trigger: celebrated)
         .onAppear {

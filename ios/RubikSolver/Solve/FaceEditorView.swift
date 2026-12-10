@@ -125,13 +125,6 @@ private struct LargeFace: View {
         let label = Text(Strings.editorStickerA11y(String(localized: face.faceName), row + 1, column + 1, colourName))
         if FaceEditing.isCenter(i) {
             StickerView(letter: letter, size: size)
-                .overlay(alignment: .bottom) {
-                    Text(face.faceName)
-                        .font(.caption2.bold())
-                        .foregroundStyle(face.sticker.glyphColor)
-                        .padding(.bottom, 4)
-                        .minimumScaleFactor(0.6)
-                }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(label)
                 .accessibilityHint(Text(Strings.editorStickerCenter))
