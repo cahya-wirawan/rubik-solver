@@ -19,35 +19,39 @@ final class AccessibilityUITests: XCTestCase {
         return app
     }
 
+    /// Every audit type except contrast. Contrast is a pixel heuristic that flags disabled
+    /// controls (exempt in WCAG 1.4.3) and accent-on-tint buttons that measure about 5:1, and
+    /// it is slow enough to time out on CI runners. Colour contrast is enforced on the tokens by
+    /// scripts/generate_tokens.py and checked by hand in S1-24.
+    private static let auditTypes: XCUIAccessibilityAuditType = XCUIAccessibilityAuditType.all.subtracting(.contrast)
+
     private func audit(_ app: XCUIApplication, _ screen: String, file: StaticString = #filePath, line: UInt = #line) {
-        do {
-            let navigationBar = app.navigationBars.firstMatch
-            try app.performAccessibilityAudit { issue in
-                let summary = "AUDIT \(screen): \(issue.compactDescription) — \(issue.element?.debugDescription.prefix(200) ?? "")"
-                // Contrast is a pixel heuristic that also flags disabled controls (exempt in
-                // WCAG 1.4.3) and accent-on-tint buttons that measure about 5:1. Colour
-                // contrast is enforced on the tokens by scripts/generate_tokens.py instead;
-                // the findings are still logged for the manual audit (S1-24).
-                if issue.auditType == .contrast {
-                    print(summary + " (logged, not failed)")
-                    return true
+        let navigationBar = app.navigationBars.firstMatch
+        // A slow CI simulator can make the audit time out (code -56); try once more.
+        for attempt in 1...2 {
+            do {
+                try app.performAccessibilityAudit(for: Self.auditTypes) { issue in
+                    // System navigation bar buttons don't grow with Dynamic Type; iOS shows
+                    // them in the Large Content Viewer instead.
+                    if issue.auditType == .dynamicType, let element = issue.element, navigationBar.exists,
+                       navigationBar.frame.contains(element.frame) {
+                        return true
+                    }
+                    // The system PasteButton is drawn out of process (a secure control), so the
+                    // audit sees an element it cannot inspect. It has a system label.
+                    if screen == "notation", issue.auditType == .elementDetection, issue.element == nil {
+                        return true
+                    }
+                    print("AUDIT \(screen): \(issue.compactDescription) — \(issue.element?.debugDescription.prefix(200) ?? "")")
+                    return false
                 }
-                // System navigation bar buttons don't grow with Dynamic Type; iOS shows them in
-                // the Large Content Viewer instead.
-                if issue.auditType == .dynamicType, let element = issue.element, navigationBar.exists,
-                   navigationBar.frame.contains(element.frame) {
-                    return true
-                }
-                // The system PasteButton is drawn out of process (a secure control), so the
-                // audit sees an element it cannot inspect. It has a system label.
-                if screen == "notation", issue.auditType == .elementDetection, issue.element == nil {
-                    return true
-                }
-                print(summary)
-                return false
+                return
+            } catch let error as NSError where error.code == -56 && attempt == 1 {
+                print("AUDIT \(screen): timed out, retrying")
+            } catch {
+                XCTFail("\(screen): \(error)", file: file, line: line)
+                return
             }
-        } catch {
-            XCTFail("\(screen): \(error)", file: file, line: line)
         }
     }
 
