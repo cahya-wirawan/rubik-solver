@@ -1,6 +1,6 @@
 {
   "spec": "rubik-session",
-  "spec_version": 1,
+  "spec_version": 2,
   "format": "Each vector starts from 'initial' merged over the fresh state {screen: home, revision: 0, draft: null, validation: null, solve: null, next_request_id: 1, failure: null, player: null}. Each step applies 'event' and expects the 'transition' ID, exactly the listed 'effects' in order, and either 'unchanged': true (state equals the state before the step) or 'state': the listed keys equal, compared as whole values. Facelets are opaque labels to the controller.",
   "vectors": [
     {
@@ -203,6 +203,17 @@
         {"event": {"type": "resume"}, "transition": "home.resume",
          "state": {"screen": "entry", "revision": 4, "draft": {"facelets": "A", "source": "editor"}}, "effects": []},
         {"event": {"type": "start", "source": "editor", "facelets": "B"}, "transition": "ignored", "unchanged": true, "effects": []}
+      ]
+    },
+    {
+      "name": "discard an unfinished draft from home",
+      "initial": {"revision": 4, "draft": {"facelets": "A", "source": "editor"}, "validation": {"valid": true, "failures": []}},
+      "steps": [
+        {"event": {"type": "reset"}, "transition": "home.discard",
+         "state": {"screen": "home", "revision": 5, "draft": null, "validation": null}, "effects": [{"type": "clear_draft"}]},
+        {"event": {"type": "reset"}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "validated", "revision": 4, "valid": true, "failures": []}, "transition": "stale_result", "unchanged": true, "effects": []},
+        {"event": {"type": "resume"}, "transition": "ignored", "unchanged": true, "effects": []}
       ]
     }
   ]

@@ -1,24 +1,140 @@
+import RubikPersistence
+import RubikSession
 import SwiftUI
 
-/// Solve home (TDD §2.3). S1-09 provides the destination; the entry actions, resume card,
-/// recent solves, and demo cube arrive in S1-12.
+/// Solve home (TDD §2.2, §2.3): an orbiting cube, the demo action, a resume card for an
+/// unfinished draft, and the last three solves. Entry actions are added with their screens
+/// (S1-13 face editor, S1-14 notation; scanning in release 2).
 struct SolveHomeView: View {
+    @Environment(AppModel.self) private var model
+    @State private var recent: [SolveRecord] = []
+
     var body: some View {
-        NavigationStack {
-            ScrollView {
+        let session = model.session
+        ScrollView {
+            VStack(alignment: .leading, spacing: Tokens.Spacing.unit * 6) {
+                OrbitingCubeView()
+                    .frame(height: 200)
+                    .frame(maxWidth: .infinity)
                 Text(Strings.solveIntro)
                     .font(.body)
                     .foregroundStyle(Tokens.Colors.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(Tokens.Spacing.unit * 4)
+
+                if let draft = session.state.draft {
+                    ResumeCard(draft: draft,
+                               resume: { session.send(.resume) },
+                               discard: { session.send(.reset) })
+                }
+
+                EntryActions(recentIsEmpty: recent.isEmpty) {
+                    session.send(.start(source: "demo", facelets: CubeMath.demoFacelets))
+                    session.send(.assembled)
+                }
+
+                if !recent.isEmpty {
+                    RecentSolves(records: recent)
+                }
             }
-            .background(Tokens.Colors.surface)
-            .navigationTitle(Text(Strings.solveTitle))
-            .settingsInHeader()
+            .padding(Tokens.Spacing.unit * 4)
+        }
+        .navigationTitle(Text(Strings.solveTitle))
+        .settingsInHeader()
+        .onAppear(perform: reload)
+    }
+
+    private func reload() {
+        recent = Array(((try? model.store?.records()) ?? []).prefix(3))
+    }
+}
+
+private struct EntryActions: View {
+    let recentIsEmpty: Bool
+    let demo: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.unit * 2) {
+            Button(action: demo) {
+                Label { Text(Strings.solveDemoTitle) } icon: { Image(systemName: "play.circle") }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("solve.demo")
+            if recentIsEmpty {
+                Text(Strings.solveDemoBody)
+                    .font(.footnote)
+                    .foregroundStyle(Tokens.Colors.textSecondary)
+            }
+        }
+    }
+}
+
+private struct ResumeCard: View {
+    let draft: Draft
+    let resume: () -> Void
+    let discard: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.unit * 3) {
+            Text(Strings.solveResumeTitle).font(.headline)
+            HStack(alignment: .top, spacing: Tokens.Spacing.unit * 3) {
+                CubeNetView(facelets: draft.facelets, stickerSize: 7, showGlyphs: false)
+                    .accessibilityHidden(true)
+                Text(SourceName.of(draft.source))
+                    .font(.subheadline)
+                    .foregroundStyle(Tokens.Colors.textSecondary)
+            }
+            HStack {
+                Button(action: resume) { Text(Strings.solveResumeAction).frame(minHeight: 44) }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("solve.resume")
+                Button(role: .destructive, action: discard) { Text(Strings.solveResumeDiscard).frame(minHeight: 44) }
+                    .accessibilityIdentifier("solve.discard")
+            }
+        }
+        .padding(Tokens.Spacing.unit * 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Tokens.Colors.textPrimary.opacity(0.05), in: RoundedRectangle(cornerRadius: Tokens.Radius.large))
+    }
+}
+
+private struct RecentSolves: View {
+    let records: [SolveRecord]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.unit * 2) {
+            Text(Strings.solveRecentTitle).font(.headline)
+            ForEach(records) { record in
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text(SourceName.of(record.source))
+                        Text(record.createdAt, format: .dateTime.day().month().hour().minute())
+                            .font(.footnote)
+                            .foregroundStyle(Tokens.Colors.textSecondary)
+                    }
+                    Spacer()
+                    Text(Strings.solveRecentMoves(record.moves.count))
+                        .foregroundStyle(Tokens.Colors.textSecondary)
+                }
+                .accessibilityElement(children: .combine)
+                .frame(minHeight: 44)
+            }
+        }
+    }
+}
+
+/// How a cube was entered, for lists.
+enum SourceName {
+    static func of(_ source: String) -> LocalizedStringResource {
+        switch source {
+        case "editor": return Strings.sourceEditor
+        case "notation": return Strings.sourceNotation
+        case "scan": return Strings.sourceScan
+        default: return Strings.sourceDemo
         }
     }
 }
 
 #Preview {
-    SolveHomeView()
+    NavigationStack { SolveHomeView() }
+        .environment(AppModel(arguments: ["-in-memory-store"]))
 }

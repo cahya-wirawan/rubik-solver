@@ -6,12 +6,56 @@ import Foundation
 enum Strings {
     static let version = 1
 
+    /// Name of the blue sticker colour.
+    static let colorBlue = LocalizedStringResource("color.blue", defaultValue: "Blue")
+    /// Name of the green sticker colour.
+    static let colorGreen = LocalizedStringResource("color.green", defaultValue: "Green")
+    /// Name of the orange sticker colour.
+    static let colorOrange = LocalizedStringResource("color.orange", defaultValue: "Orange")
+    /// Name of the red sticker colour.
+    static let colorRed = LocalizedStringResource("color.red", defaultValue: "Red")
+    /// Name of the white sticker colour, used next to glyphs and in VoiceOver.
+    static let colorWhite = LocalizedStringResource("color.white", defaultValue: "White")
+    /// Name of the yellow sticker colour.
+    static let colorYellow = LocalizedStringResource("color.yellow", defaultValue: "Yellow")
+    /// VoiceOver label of one face in a cube diagram: face name, then its nine colours in reading order.
+    static func cubeFaceA11y(_ a1: String, _ a2: String) -> LocalizedStringResource {
+        LocalizedStringResource("cube.face.a11y", defaultValue: "\(a1) face: \(a2)")
+    }
+    /// VoiceOver label of the decorative rotating cube on the Solve home screen.
+    static let cubeOrbitingA11y = LocalizedStringResource("cube.orbiting.a11y", defaultValue: "A Rubik's cube")
+    /// Name of the cube's back face.
+    static let faceB = LocalizedStringResource("face.b", defaultValue: "Back")
+    /// Name of the cube's bottom face.
+    static let faceD = LocalizedStringResource("face.d", defaultValue: "Bottom")
+    /// Name of the cube's front face.
+    static let faceF = LocalizedStringResource("face.f", defaultValue: "Front")
+    /// Name of the cube's left face.
+    static let faceL = LocalizedStringResource("face.l", defaultValue: "Left")
+    /// Name of the cube's right face.
+    static let faceR = LocalizedStringResource("face.r", defaultValue: "Right")
+    /// Name of the cube's top face.
+    static let faceU = LocalizedStringResource("face.u", defaultValue: "Top")
     /// History empty state: explains local-only storage (TDD §2.3).
     static let historyEmptyBody = LocalizedStringResource("history.empty.body", defaultValue: "Your solves are stored only on this device.")
     /// History empty state: heading.
     static let historyEmptyTitle = LocalizedStringResource("history.empty.title", defaultValue: "No solves yet")
     /// Navigation title of the History screen.
     static let historyTitle = LocalizedStringResource("history.title", defaultValue: "History")
+    /// Player: button that leaves the player and returns to the Solve home.
+    static let playerClose = LocalizedStringResource("player.close", defaultValue: "Close")
+    /// Player: button that shows the next move.
+    static let playerNext = LocalizedStringResource("player.next", defaultValue: "Next move")
+    /// Player: button that goes back one move.
+    static let playerPrevious = LocalizedStringResource("player.previous", defaultValue: "Previous move")
+    /// Player: progress. Arguments: current move number, number of moves.
+    static func playerProgress(_ a1: Int, _ a2: Int) -> LocalizedStringResource {
+        LocalizedStringResource("player.progress", defaultValue: "Move \(a1) of \(a2)")
+    }
+    /// Player: shown before the first move instead of the progress.
+    static let playerStart = LocalizedStringResource("player.start", defaultValue: "Ready: hold your cube as shown")
+    /// Player screen: navigation title.
+    static let playerTitle = LocalizedStringResource("player.title", defaultValue: "Solution")
     /// Settings section shown only in debug builds, with the M0 spike screens.
     static let settingsDeveloper = LocalizedStringResource("settings.developer", defaultValue: "Developer")
     /// Button that closes the Settings sheet.
@@ -26,10 +70,46 @@ enum Strings {
     static let settingsThemeSystem = LocalizedStringResource("settings.theme.system", defaultValue: "Automatic")
     /// Navigation title of the Settings screen, and the label of the button that opens it.
     static let settingsTitle = LocalizedStringResource("settings.title", defaultValue: "Settings")
+    /// Solve home: one line under the demo button.
+    static let solveDemoBody = LocalizedStringResource("solve.demo.body", defaultValue: "See how a solution is shown, step by step.")
+    /// Solve home: button that starts the demo (a fixed scrambled cube) so people without a cube can see the player.
+    static let solveDemoTitle = LocalizedStringResource("solve.demo.title", defaultValue: "Try a demo cube")
     /// Solve home: one sentence describing what the app does.
     static let solveIntro = LocalizedStringResource("solve.intro", defaultValue: "Enter your cube and get a solution you can follow move by move.")
+    /// A solve's length, e.g. in lists. Argument: number of moves.
+    static func solveRecentMoves(_ a1: Int) -> LocalizedStringResource {
+        LocalizedStringResource("solve.recent.moves", defaultValue: "\(a1) moves")
+    }
+    /// Solve home: heading above the last three solves.
+    static let solveRecentTitle = LocalizedStringResource("solve.recent.title", defaultValue: "Recent solves")
+    /// Solve home: button that continues the unfinished cube entry.
+    static let solveResumeAction = LocalizedStringResource("solve.resume.action", defaultValue: "Continue")
+    /// Solve home: button that throws away the unfinished cube entry.
+    static let solveResumeDiscard = LocalizedStringResource("solve.resume.discard", defaultValue: "Discard")
+    /// Solve home: heading of the card for an unfinished cube entry.
+    static let solveResumeTitle = LocalizedStringResource("solve.resume.title", defaultValue: "Unfinished cube")
     /// Navigation title of the Solve home screen.
     static let solveTitle = LocalizedStringResource("solve.title", defaultValue: "Solve")
+    /// Solved screen: summary. Argument: number of moves.
+    static func solvedMoves(_ a1: Int) -> LocalizedStringResource {
+        LocalizedStringResource("solved.moves", defaultValue: "Solved in \(a1) moves")
+    }
+    /// Solved screen: button that starts over.
+    static let solvedNew = LocalizedStringResource("solved.new", defaultValue: "New solve")
+    /// Solved screen: heading.
+    static let solvedTitle = LocalizedStringResource("solved.title", defaultValue: "Solved!")
+    /// Solving screen: button that stops the search.
+    static let solvingCancel = LocalizedStringResource("solving.cancel", defaultValue: "Cancel")
+    /// Solving screen: title while the solver works.
+    static let solvingTitle = LocalizedStringResource("solving.title", defaultValue: "Finding a solution…")
+    /// Where a cube came from: the built-in demo.
+    static let sourceDemo = LocalizedStringResource("source.demo", defaultValue: "Demo cube")
+    /// Where a cube came from: entered sticker by sticker.
+    static let sourceEditor = LocalizedStringResource("source.editor", defaultValue: "Entered colours")
+    /// Where a cube came from: typed as a scramble.
+    static let sourceNotation = LocalizedStringResource("source.notation", defaultValue: "Typed scramble")
+    /// Where a cube came from: scanned with the camera.
+    static let sourceScan = LocalizedStringResource("source.scan", defaultValue: "Scanned")
     /// Tab bar: the History destination (past solves).
     static let tabHistory = LocalizedStringResource("tab.history", defaultValue: "History")
     /// Tab bar: the Solve destination.

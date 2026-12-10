@@ -1,6 +1,6 @@
 {
   "spec": "rubik-session",
-  "version": 1,
+  "version": 2,
   "description": "Shared session controller specification (TDD §5.2, S1-10). The controller is a pure function (state, event) -> (state, effects, transition). It never interprets facelets: validation and solving are effects whose results come back as events tagged with the input revision and request ID. Swift and Kotlin implementations must pass spec/session/vectors.json.",
   "screens": ["home", "entry", "review", "solving", "player", "solved"],
   "state": {
@@ -52,6 +52,7 @@
   "transitions": [
     {"id": "home.start", "from": "home", "event": "start", "to": "entry", "effects": ["persist_draft"], "note": "revision + 1; draft = {facelets, source}; validation, failure, player cleared"},
     {"id": "home.resume", "from": "home", "event": "resume", "to": "entry", "effects": [], "precondition": "draft is not null"},
+    {"id": "home.discard", "from": "home", "event": "reset", "to": "home", "effects": ["clear_draft"], "precondition": "draft is not null", "note": "revision + 1; draft, validation, failure, player cleared"},
     {"id": "entry.edit", "from": "entry", "event": "edit", "to": "entry", "effects": ["persist_draft"], "note": "revision + 1; draft.facelets replaced; validation cleared"},
     {"id": "entry.assembled", "from": "entry", "event": "assembled", "to": "review", "effects": ["validate"], "note": "validation and failure cleared"},
     {"id": "review.validated", "from": "review", "event": "validated", "to": "review", "effects": [], "precondition": "revision is current", "note": "validation = {valid, failures}"},

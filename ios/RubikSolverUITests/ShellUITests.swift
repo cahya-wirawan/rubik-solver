@@ -10,7 +10,7 @@ final class ShellUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         // English UI. Not "-theme": the argument domain would override the app's own writes.
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-in-memory-store"]
         app.launch()
     }
 

@@ -1,0 +1,72 @@
+import SwiftUI
+
+/// The cube as an unfolded net (TDD §2.3): U above F; L, F, R, B in a row; D below F. Each
+/// face is one VoiceOver element that names its colours.
+struct CubeNetView: View {
+    let facelets: String
+    var stickerSize: CGFloat = 18
+    var showGlyphs = true
+    /// Facelet indices to mark, e.g. stickers named by a validation failure.
+    var highlighted: Set<Int> = []
+
+    private var gap: CGFloat { max(1, stickerSize * 0.08) }
+    private var faceSize: CGFloat { stickerSize * 3 + gap * 2 }
+    private var faceGap: CGFloat { stickerSize * 0.25 }
+
+    var body: some View {
+        Grid(horizontalSpacing: faceGap, verticalSpacing: faceGap) {
+            GridRow {
+                Color.clear.frame(width: faceSize, height: faceSize)
+                face(.u)
+            }
+            GridRow {
+                face(.l)
+                face(.f)
+                face(.r)
+                face(.b)
+            }
+            GridRow {
+                Color.clear.frame(width: faceSize, height: faceSize)
+                face(.d)
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private func face(_ face: FaceLetter) -> some View {
+        let letters = facelets.stickers(of: face)
+        return Grid(horizontalSpacing: gap, verticalSpacing: gap) {
+            ForEach(0..<3, id: \.self) { row in
+                GridRow {
+                    ForEach(0..<3, id: \.self) { column in
+                        let i = row * 3 + column
+                        StickerView(letter: letters[i], size: stickerSize, showGlyph: showGlyphs)
+                            .overlay {
+                                if highlighted.contains(face.index * 9 + i) {
+                                    RoundedRectangle(cornerRadius: stickerSize * Tokens.stickerCornerRatio)
+                                        .strokeBorder(Tokens.Colors.error, lineWidth: max(2, stickerSize * 0.12))
+                                }
+                            }
+                    }
+                }
+            }
+        }
+        .padding(gap)
+        .background(Tokens.Colors.cubeBody, in: RoundedRectangle(cornerRadius: stickerSize * 0.3))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(Strings.cubeFaceA11y(String(localized: face.faceName),
+                                                     Self.colourList(letters))))
+    }
+
+    static func colourList(_ letters: [Character]) -> String {
+        letters.map { letter in
+            FaceLetter(rawValue: letter).map { String(localized: $0.colorName) } ?? "?"
+        }
+        .formatted(.list(type: .and, width: .narrow))
+    }
+}
+
+#Preview {
+    CubeNetView(facelets: FaceLetter.solvedFacelets, stickerSize: 24)
+        .padding()
+}

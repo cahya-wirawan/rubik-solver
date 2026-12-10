@@ -69,6 +69,12 @@ public enum SessionController {
             s.screen = .entry
             return step("home.resume")
 
+        case (.home, .reset):
+            guard state.draft != nil else { return ignored }
+            s = cleared(state)
+            s.revision += 1
+            return step("home.discard", [.clearDraft])
+
         case let (.entry, .edit(facelets)):
             s.revision += 1
             s.draft?.facelets = facelets
