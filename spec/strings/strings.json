@@ -1,0 +1,78 @@
+{
+  "format": 1,
+  "version": 1,
+  "source": "UI strings (TDD §4, D-008). Single source for every user-visible string; scripts/generate_strings.py generates the iOS String Catalog and typed keys. English is the development language; every key needs every language. German uses the informal \"du\".",
+  "languages": ["en", "de"],
+  "strings": {
+    "tab.solve": {
+      "comment": "Tab bar: the Solve destination.",
+      "en": "Solve",
+      "de": "Lösen"
+    },
+    "tab.history": {
+      "comment": "Tab bar: the History destination (past solves).",
+      "en": "History",
+      "de": "Verlauf"
+    },
+    "solve.title": {
+      "comment": "Navigation title of the Solve home screen.",
+      "en": "Solve",
+      "de": "Lösen"
+    },
+    "solve.intro": {
+      "comment": "Solve home: one sentence describing what the app does.",
+      "en": "Enter your cube and get a solution you can follow move by move.",
+      "de": "Gib deinen Würfel ein und erhalte eine Lösung, der du Zug für Zug folgen kannst."
+    },
+    "history.title": {
+      "comment": "Navigation title of the History screen.",
+      "en": "History",
+      "de": "Verlauf"
+    },
+    "history.empty.title": {
+      "comment": "History empty state: heading.",
+      "en": "No solves yet",
+      "de": "Noch keine Lösungen"
+    },
+    "history.empty.body": {
+      "comment": "History empty state: explains local-only storage (TDD §2.3).",
+      "en": "Your solves are stored only on this device.",
+      "de": "Deine Lösungen werden nur auf diesem Gerät gespeichert."
+    },
+    "settings.title": {
+      "comment": "Navigation title of the Settings screen, and the label of the button that opens it.",
+      "en": "Settings",
+      "de": "Einstellungen"
+    },
+    "settings.done": {
+      "comment": "Button that closes the Settings sheet.",
+      "en": "Done",
+      "de": "Fertig"
+    },
+    "settings.theme": {
+      "comment": "Settings: label of the light/dark appearance choice.",
+      "en": "Appearance",
+      "de": "Erscheinungsbild"
+    },
+    "settings.theme.system": {
+      "comment": "Settings, appearance option: follow the system setting.",
+      "en": "Automatic",
+      "de": "Automatisch"
+    },
+    "settings.theme.light": {
+      "comment": "Settings, appearance option: always light.",
+      "en": "Light",
+      "de": "Hell"
+    },
+    "settings.theme.dark": {
+      "comment": "Settings, appearance option: always dark.",
+      "en": "Dark",
+      "de": "Dunkel"
+    },
+    "settings.developer": {
+      "comment": "Settings section shown only in debug builds, with the M0 spike screens.",
+      "en": "Developer",
+      "de": "Entwicklung"
+    }
+  }
+}

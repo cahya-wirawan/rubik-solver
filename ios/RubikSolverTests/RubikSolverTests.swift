@@ -1,4 +1,6 @@
+import Foundation
 import RubikCore
+import SwiftUI
 import Testing
 
 @testable import RubikSolver
@@ -7,8 +9,8 @@ import Testing
     #expect(!RubikCore.apiVersion.isEmpty)
 }
 
-@Test func sampleInputProducesStructuredFailuresFromTheCore() {
-    guard case .failures(let failures) = Outcome(facelets: ContentView.sample) else {
+@MainActor @Test func sampleInputProducesStructuredFailuresFromTheCore() {
+    guard case .failures(let failures) = Outcome(facelets: BridgeSpikeView.sample) else {
         Issue.record("expected failures from the core")
         return
     }
@@ -18,4 +20,29 @@ import Testing
 
 @Test func solvedInputIsValid() {
     #expect(Outcome(facelets: "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB") == .failures([]))
+}
+
+@Test func themePreferenceMapsToColorSchemes() {
+    #expect(ThemePreference.system.colorScheme == nil)
+    #expect(ThemePreference.light.colorScheme == .light)
+    #expect(ThemePreference.dark.colorScheme == .dark)
+    #expect(ThemePreference(rawValue: "dark") == .dark)
+}
+
+@Test func releaseOneShowsExactlySolveAndHistory() {
+    #expect(Destination.allCases == [.solve, .history])
+}
+
+@Test func stringsResolveInEnglishAndGerman() {
+    var german = Strings.tabHistory
+    german.locale = Locale(identifier: "de")
+    #expect(String(localized: german) == "Verlauf")
+    var english = Strings.tabHistory
+    english.locale = Locale(identifier: "en")
+    #expect(String(localized: english) == "History")
+}
+
+@Test func bundleDeclaresTheLaunchLanguages() {
+    let languages = Set(Bundle.main.localizations)  // the host app in hosted unit tests
+    #expect(languages.isSuperset(of: ["en", "de"]))
 }
