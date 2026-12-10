@@ -68,6 +68,24 @@ public struct NotationRejection: Equatable, Sendable {
     public let tokenIndex: Int
     /// The rejected token as written, for the error message.
     public let token: String
+    /// Byte offset and length of the token in the UTF-8 text, to mark it and to keep the
+    /// valid prefix before it.
+    public let byteOffset: Int
+    public let byteLength: Int
+
+    public init(reason: Reason, tokenIndex: Int, token: String, byteOffset: Int = 0, byteLength: Int = 0) {
+        self.reason = reason
+        self.tokenIndex = tokenIndex
+        self.token = token
+        self.byteOffset = byteOffset
+        self.byteLength = byteLength
+    }
+
+    /// The text before the rejected token.
+    public func validPrefix(of text: String) -> String {
+        let bytes = Array(text.utf8)
+        return String(decoding: bytes.prefix(min(byteOffset, bytes.count)), as: UTF8.self)
+    }
 }
 
 /// Result of parsing notation: the moves, or why the first bad token was rejected.
@@ -97,7 +115,8 @@ extension RubikCore {
             return .rejected(NotationRejection(
                 reason: NotationRejection.Reason(result.error),
                 tokenIndex: Int(result.error_token_index),
-                token: String(decoding: bytes[min(start, end)..<end], as: UTF8.self)))
+                token: String(decoding: bytes[min(start, end)..<end], as: UTF8.self),
+                byteOffset: min(start, bytes.count), byteLength: end - min(start, end)))
         }
         return .moves(try Move.list(&result.moves, count: Int(result.move_count)))
     }

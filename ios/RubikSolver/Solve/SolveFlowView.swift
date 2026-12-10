@@ -36,8 +36,16 @@ private struct EntryView: View {
     @AppStorage(CoachOverlay.seenKey) private var coachSeen = false
     @State private var showingCoach = false
 
+    @Environment(AppModel.self) private var model
+
     var body: some View {
-        FaceEditorView()
+        Group {
+            if model.session.state.draft?.source == "notation" {
+                NotationEntryView()
+            } else {
+                FaceEditorView()
+            }
+        }
             .onAppear { if !coachSeen { showingCoach = true } }
             .sheet(isPresented: $showingCoach, onDismiss: { coachSeen = true }) { CoachOverlay() }
     }

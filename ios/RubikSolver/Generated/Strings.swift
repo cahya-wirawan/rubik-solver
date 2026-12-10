@@ -102,6 +102,54 @@ enum Strings {
     static let historyEmptyTitle = LocalizedStringResource("history.empty.title", defaultValue: "No solves yet")
     /// Navigation title of the History screen.
     static let historyTitle = LocalizedStringResource("history.title", defaultValue: "History")
+    /// Notation entry: clears the text.
+    static let notationClear = LocalizedStringResource("notation.clear", defaultValue: "Clear")
+    /// Notation entry: number of moves read so far. Argument: count.
+    static func notationCount(_ a1: Int) -> LocalizedStringResource {
+        LocalizedStringResource("notation.count", defaultValue: "\(a1) moves")
+    }
+    /// Notation entry: label of the text field (also VoiceOver).
+    static let notationField = LocalizedStringResource("notation.field", defaultValue: "Moves")
+    /// VoiceOver label of the move keypad.
+    static let notationKeypadA11y = LocalizedStringResource("notation.keypad.a11y", defaultValue: "Move keypad")
+    /// Notation keypad: deletes the last move.
+    static let notationKeypadDelete = LocalizedStringResource("notation.keypad.delete", defaultValue: "Delete last move")
+    /// Notation entry: example shown in the empty field. Keep the notation as is.
+    static let notationPlaceholder = LocalizedStringResource("notation.placeholder", defaultValue: "For example R U R' U'")
+    /// Notation entry: heading above the cube preview.
+    static let notationPreview = LocalizedStringResource("notation.preview", defaultValue: "Your cube after these moves")
+    /// Notation entry: heading above the preview when a token is rejected; the preview stops before it.
+    static let notationPreviewPrefix = LocalizedStringResource("notation.preview.prefix", defaultValue: "Your cube up to the marked move")
+    /// Notation entry: rejection reason from a newer version. Argument: token.
+    static func notationReasonOther(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("notation.reason.other", defaultValue: "“\(a1)” can't be used here.")
+    }
+    /// Notation entry: rejection reason for a whole-cube rotation. Argument: token.
+    static func notationReasonRotation(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("notation.reason.rotation", defaultValue: "“\(a1)” turns the whole cube. Leave rotations out: the cube state does not change.")
+    }
+    /// Notation entry: rejection reason for a slice move. Argument: token.
+    static func notationReasonSlice(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("notation.reason.slice", defaultValue: "“\(a1)” is a middle-layer move. Only outer face turns are supported for now.")
+    }
+    /// Notation entry: rejection reason when there are more than 200 moves. Argument: the first extra token.
+    static func notationReasonToomany(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("notation.reason.toomany", defaultValue: "Too many moves: at most 200. “\(a1)” is one too many.")
+    }
+    /// Notation entry: rejection reason for a face letter with a bad suffix. Argument: token.
+    static func notationReasonTurn(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("notation.reason.turn", defaultValue: "“\(a1)” has an unknown turn. Write R, R' or R2.")
+    }
+    /// Notation entry: rejection reason. Argument: the rejected token as typed.
+    static func notationReasonUnknown(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("notation.reason.unknown", defaultValue: "“\(a1)” is not a move. Moves are U, D, R, L, F or B, optionally followed by ' or 2.")
+    }
+    /// Notation entry: rejection reason for a wide move. Argument: token.
+    static func notationReasonWide(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("notation.reason.wide", defaultValue: "“\(a1)” is a wide move. Only outer face turns are supported for now.")
+    }
+    /// Notation entry: navigation title.
+    static let notationTitle = LocalizedStringResource("notation.title", defaultValue: "Type a scramble")
     /// Player: button that leaves the player and returns to the Solve home.
     static let playerClose = LocalizedStringResource("player.close", defaultValue: "Close")
     /// Player: button that shows the next move.
@@ -138,6 +186,8 @@ enum Strings {
     static let solveDemoTitle = LocalizedStringResource("solve.demo.title", defaultValue: "Try a demo cube")
     /// Solve home: entry action that opens the face editor.
     static let solveEntryEditor = LocalizedStringResource("solve.entry.editor", defaultValue: "Enter colours")
+    /// Solve home: entry action that opens notation entry.
+    static let solveEntryNotation = LocalizedStringResource("solve.entry.notation", defaultValue: "Type a scramble")
     /// Solve home: one sentence describing what the app does.
     static let solveIntro = LocalizedStringResource("solve.intro", defaultValue: "Enter your cube and get a solution you can follow move by move.")
     /// A solve's length, e.g. in lists. Argument: number of moves.

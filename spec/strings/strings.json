@@ -393,6 +393,91 @@
       "comment": "Settings: button that shows the entry tips again next time.",
       "en": "Show entry tips again",
       "de": "Eingabetipps wieder zeigen"
+    },
+    "solve.entry.notation": {
+      "comment": "Solve home: entry action that opens notation entry.",
+      "en": "Type a scramble",
+      "de": "Verdrehung eintippen"
+    },
+    "notation.title": {
+      "comment": "Notation entry: navigation title.",
+      "en": "Type a scramble",
+      "de": "Verdrehung eintippen"
+    },
+    "notation.field": {
+      "comment": "Notation entry: label of the text field (also VoiceOver).",
+      "en": "Moves",
+      "de": "Züge"
+    },
+    "notation.placeholder": {
+      "comment": "Notation entry: example shown in the empty field. Keep the notation as is.",
+      "en": "For example R U R' U'",
+      "de": "Zum Beispiel R U R' U'"
+    },
+    "notation.count": {
+      "comment": "Notation entry: number of moves read so far. Argument: count.",
+      "en": "%lld moves",
+      "de": "%lld Züge"
+    },
+    "notation.preview": {
+      "comment": "Notation entry: heading above the cube preview.",
+      "en": "Your cube after these moves",
+      "de": "Dein Würfel nach diesen Zügen"
+    },
+    "notation.preview.prefix": {
+      "comment": "Notation entry: heading above the preview when a token is rejected; the preview stops before it.",
+      "en": "Your cube up to the marked move",
+      "de": "Dein Würfel bis zum markierten Zug"
+    },
+    "notation.reason.unknown": {
+      "comment": "Notation entry: rejection reason. Argument: the rejected token as typed.",
+      "en": "“%@” is not a move. Moves are U, D, R, L, F or B, optionally followed by ' or 2.",
+      "de": "„%@“ ist kein Zug. Züge sind U, D, R, L, F oder B, optional gefolgt von ' oder 2."
+    },
+    "notation.reason.turn": {
+      "comment": "Notation entry: rejection reason for a face letter with a bad suffix. Argument: token.",
+      "en": "“%@” has an unknown turn. Write R, R' or R2.",
+      "de": "„%@“ hat eine unbekannte Drehung. Schreibe R, R' oder R2."
+    },
+    "notation.reason.wide": {
+      "comment": "Notation entry: rejection reason for a wide move. Argument: token.",
+      "en": "“%@” is a wide move. Only outer face turns are supported for now.",
+      "de": "„%@“ ist ein breiter Zug. Bisher werden nur Außenseiten-Drehungen unterstützt."
+    },
+    "notation.reason.slice": {
+      "comment": "Notation entry: rejection reason for a slice move. Argument: token.",
+      "en": "“%@” is a middle-layer move. Only outer face turns are supported for now.",
+      "de": "„%@“ ist ein Mittelschicht-Zug. Bisher werden nur Außenseiten-Drehungen unterstützt."
+    },
+    "notation.reason.rotation": {
+      "comment": "Notation entry: rejection reason for a whole-cube rotation. Argument: token.",
+      "en": "“%@” turns the whole cube. Leave rotations out: the cube state does not change.",
+      "de": "„%@“ dreht den ganzen Würfel. Lass Drehungen weg: Der Zustand ändert sich nicht."
+    },
+    "notation.reason.toomany": {
+      "comment": "Notation entry: rejection reason when there are more than 200 moves. Argument: the first extra token.",
+      "en": "Too many moves: at most 200. “%@” is one too many.",
+      "de": "Zu viele Züge: höchstens 200. „%@“ ist einer zu viel."
+    },
+    "notation.reason.other": {
+      "comment": "Notation entry: rejection reason from a newer version. Argument: token.",
+      "en": "“%@” can't be used here.",
+      "de": "„%@“ kann hier nicht verwendet werden."
+    },
+    "notation.keypad.a11y": {
+      "comment": "VoiceOver label of the move keypad.",
+      "en": "Move keypad",
+      "de": "Zug-Tastatur"
+    },
+    "notation.keypad.delete": {
+      "comment": "Notation keypad: deletes the last move.",
+      "en": "Delete last move",
+      "de": "Letzten Zug löschen"
+    },
+    "notation.clear": {
+      "comment": "Notation entry: clears the text.",
+      "en": "Clear",
+      "de": "Leeren"
     }
   }
 }

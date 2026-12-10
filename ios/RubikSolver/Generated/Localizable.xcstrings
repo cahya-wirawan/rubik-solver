@@ -775,6 +775,294 @@
         }
       }
     },
+    "notation.clear": {
+      "comment": "Notation entry: clears the text.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leeren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
+          }
+        }
+      }
+    },
+    "notation.count": {
+      "comment": "Notation entry: number of moves read so far. Argument: count.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Züge"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld moves"
+          }
+        }
+      }
+    },
+    "notation.field": {
+      "comment": "Notation entry: label of the text field (also VoiceOver).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Züge"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moves"
+          }
+        }
+      }
+    },
+    "notation.keypad.a11y": {
+      "comment": "VoiceOver label of the move keypad.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zug-Tastatur"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move keypad"
+          }
+        }
+      }
+    },
+    "notation.keypad.delete": {
+      "comment": "Notation keypad: deletes the last move.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzten Zug löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete last move"
+          }
+        }
+      }
+    },
+    "notation.placeholder": {
+      "comment": "Notation entry: example shown in the empty field. Keep the notation as is.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Beispiel R U R' U'"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For example R U R' U'"
+          }
+        }
+      }
+    },
+    "notation.preview": {
+      "comment": "Notation entry: heading above the cube preview.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Würfel nach diesen Zügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your cube after these moves"
+          }
+        }
+      }
+    },
+    "notation.preview.prefix": {
+      "comment": "Notation entry: heading above the preview when a token is rejected; the preview stops before it.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Würfel bis zum markierten Zug"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your cube up to the marked move"
+          }
+        }
+      }
+    },
+    "notation.reason.other": {
+      "comment": "Notation entry: rejection reason from a newer version. Argument: token.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ kann hier nicht verwendet werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” can't be used here."
+          }
+        }
+      }
+    },
+    "notation.reason.rotation": {
+      "comment": "Notation entry: rejection reason for a whole-cube rotation. Argument: token.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ dreht den ganzen Würfel. Lass Drehungen weg: Der Zustand ändert sich nicht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” turns the whole cube. Leave rotations out: the cube state does not change."
+          }
+        }
+      }
+    },
+    "notation.reason.slice": {
+      "comment": "Notation entry: rejection reason for a slice move. Argument: token.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ ist ein Mittelschicht-Zug. Bisher werden nur Außenseiten-Drehungen unterstützt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is a middle-layer move. Only outer face turns are supported for now."
+          }
+        }
+      }
+    },
+    "notation.reason.toomany": {
+      "comment": "Notation entry: rejection reason when there are more than 200 moves. Argument: the first extra token.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu viele Züge: höchstens 200. „%@“ ist einer zu viel."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many moves: at most 200. “%@” is one too many."
+          }
+        }
+      }
+    },
+    "notation.reason.turn": {
+      "comment": "Notation entry: rejection reason for a face letter with a bad suffix. Argument: token.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ hat eine unbekannte Drehung. Schreibe R, R' oder R2."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” has an unknown turn. Write R, R' or R2."
+          }
+        }
+      }
+    },
+    "notation.reason.unknown": {
+      "comment": "Notation entry: rejection reason. Argument: the rejected token as typed.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ ist kein Zug. Züge sind U, D, R, L, F oder B, optional gefolgt von ' oder 2."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is not a move. Moves are U, D, R, L, F or B, optionally followed by ' or 2."
+          }
+        }
+      }
+    },
+    "notation.reason.wide": {
+      "comment": "Notation entry: rejection reason for a wide move. Argument: token.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ ist ein breiter Zug. Bisher werden nur Außenseiten-Drehungen unterstützt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is a wide move. Only outer face turns are supported for now."
+          }
+        }
+      }
+    },
+    "notation.title": {
+      "comment": "Notation entry: navigation title.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verdrehung eintippen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type a scramble"
+          }
+        }
+      }
+    },
     "player.close": {
       "comment": "Player: button that leaves the player and returns to the Solve home.",
       "extractionState": "manual",
@@ -1077,6 +1365,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enter colours"
+          }
+        }
+      }
+    },
+    "solve.entry.notation": {
+      "comment": "Solve home: entry action that opens notation entry.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verdrehung eintippen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type a scramble"
           }
         }
       }
