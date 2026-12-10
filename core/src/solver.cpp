@@ -8,33 +8,39 @@
 #include <utility>
 
 #include "solver_min2phase.h"
+#include "solver_table_check.h"
 
 namespace rubik {
 
 namespace {
 
 std::atomic<bool> g_fail_next_table_build{false};
+std::atomic<bool> g_corrupt_next_table_build{false};
 std::atomic<bool> g_corrupt_next_solution{false};
 
-// The shared tables, built on first use. A failed build is not cached, so a later call can
-// repair it by building again (TDD §7.3 prefers regeneration as repair). S1-06 adds format
-// version and checksum verification around build_tables().
-std::shared_ptr<const min2phase::Tables> acquire_tables() {
-    static std::mutex mutex;
-    static std::shared_ptr<const min2phase::Tables> tables;
-    const std::lock_guard<std::mutex> lock(mutex);
-    if (g_fail_next_table_build.exchange(false)) {
-        tables.reset();
+std::mutex g_tables_mutex;
+std::shared_ptr<const min2phase::Tables> g_tables;  // guarded by g_tables_mutex
+
+// Builds and verifies a fresh set of tables, or returns nullptr. Caller holds the mutex.
+std::shared_ptr<const min2phase::Tables> build_verified_tables() {
+    if (g_fail_next_table_build.exchange(false)) return nullptr;  // "missing" (testing)
+    std::unique_ptr<min2phase::Tables> built;
+    try {
+        built = min2phase::build_tables();
+    } catch (...) {
         return nullptr;
     }
-    if (!tables) {
-        try {
-            tables = min2phase::build_tables();
-        } catch (...) {
-            return nullptr;
-        }
-    }
-    return tables;
+    if (g_corrupt_next_table_build.exchange(false)) built->slice_flip_prun[17] ^= 0x10u;  // testing
+    if (!min2phase::verify_tables(*built)) return nullptr;
+    return std::shared_ptr<const min2phase::Tables>(std::move(built));
+}
+
+// The shared tables, built and verified on first use (S1-06, D-011). A build that fails
+// verification is not cached, so the next call repairs it by building again (TDD §7.3).
+std::shared_ptr<const min2phase::Tables> acquire_tables() {
+    const std::lock_guard<std::mutex> lock(g_tables_mutex);
+    if (!g_tables) g_tables = build_verified_tables();
+    return g_tables;
 }
 
 min2phase::Cubie to_min2phase(const CubieCube &c) {
@@ -133,6 +139,32 @@ bool prepare_solver_tables() {
     }
 }
 
+bool repair_solver_tables() {
+    try {
+        const std::lock_guard<std::mutex> lock(g_tables_mutex);
+        g_tables.reset();  // solves in progress keep their own reference
+        g_tables = build_verified_tables();
+        return g_tables != nullptr;
+    } catch (...) {
+        return false;
+    }
+}
+
+SolverTableInfo solver_table_info() {
+    SolverTableInfo info;
+    info.format_version = min2phase::kTableFormatVersion;
+    info.generator = min2phase::kTableGenerator;
+    info.expected_checksum = min2phase::kExpectedTableChecksum;
+    try {
+        std::unique_ptr<min2phase::Tables> built = min2phase::build_tables();
+        info.built = true;
+        info.checksum = min2phase::table_checksum(*built);
+        info.bounds_ok = min2phase::table_bounds_ok(*built);
+    } catch (...) {
+    }
+    return info;
+}
+
 const char *outcome_name(SolveOutcome outcome) {
     switch (outcome) {
         case SolveOutcome::ok: return "ok";
@@ -147,7 +179,17 @@ const char *outcome_name(SolveOutcome outcome) {
 
 namespace solver_testing {
 
-void fail_next_table_build() { g_fail_next_table_build.store(true); }
+void fail_next_table_build() {
+    const std::lock_guard<std::mutex> lock(g_tables_mutex);
+    g_tables.reset();
+    g_fail_next_table_build.store(true);
+}
+
+void corrupt_next_table_build() {
+    const std::lock_guard<std::mutex> lock(g_tables_mutex);
+    g_tables.reset();
+    g_corrupt_next_table_build.store(true);
+}
 void corrupt_next_solution() { g_corrupt_next_solution.store(true); }
 
 }  // namespace solver_testing

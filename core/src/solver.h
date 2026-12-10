@@ -27,6 +27,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstdint>
 #include <optional>
 #include <vector>
 
@@ -52,9 +53,25 @@ struct SolveResult {
 
 SolveResult solve(const SolveRequest &request);
 
-// Builds the shared solver tables now instead of on the first solve. Returns false if they
-// cannot be built (solve would then report tables_unavailable).
+// Builds and verifies the shared solver tables now instead of on the first solve. Returns
+// false if they cannot be built or fail verification (solve would then report
+// tables_unavailable). A failed build is not cached: the next call tries again.
 bool prepare_solver_tables();
+
+// The repair action behind "Solver data needs repair" (TDD §2.4): discards the shared tables
+// and builds and verifies them again. Returns true if the solver is usable afterwards.
+bool repair_solver_tables();
+
+// What a fresh table build produces, for diagnostics and for pinning the checksum (S1-06).
+struct SolverTableInfo {
+    int format_version = 0;
+    const char *generator = "";
+    uint64_t expected_checksum = 0;
+    bool built = false;      // build_tables completed its own consistency checks
+    uint64_t checksum = 0;   // of this build
+    bool bounds_ok = false;
+};
+SolverTableInfo solver_table_info();
 
 // "ok", "invalid_state", ... as in TDD §7.3.
 const char *outcome_name(SolveOutcome outcome);
@@ -65,9 +82,12 @@ bool is_valid_solvable(const CubieCube &cube);
 // Testing only: hooks that make the rare outcomes reachable from the core tests. Each affects
 // exactly one later call and is never used by the CLI or the apps.
 namespace solver_testing {
-// Drops the shared tables and makes the next table build fail, so the next solve (or
-// prepare_solver_tables) reports tables_unavailable. The build after that succeeds again.
+// Drops the shared tables and makes the next table build fail ("missing"), so the next solve
+// (or prepare_solver_tables) reports tables_unavailable. The build after that succeeds again.
 void fail_next_table_build();
+// Drops the shared tables and changes one value of the next build before it is verified
+// ("corrupt"), so verification rejects it and the next solve reports tables_unavailable.
+void corrupt_next_table_build();
 // Changes the next solution found before it is verified, so that solve reports internal_error.
 void corrupt_next_solution();
 }  // namespace solver_testing

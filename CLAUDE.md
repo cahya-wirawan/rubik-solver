@@ -104,7 +104,7 @@ CI plan: core tests with sanitizers + oracle comparison on every push (Linux OK)
 ## Constraints to respect
 
 - **Licensing:** no GPL-only solver code in the shipped binary. Kociemba's Python solver is a spec/fixture source only. min2phase (dual GPLv3/MIT) is a candidate — verify the licence at the pinned commit. Decision goes in `docs/DECISIONS.md` (task S0-03).
-- **Solver tables** carry format version, generator ID, bounds, and checksum; are verified before init; a corrupt/missing table yields a recoverable error, never a crash or network download.
+- **Solver tables** carry format version, generator ID, bounds, and checksum; are verified before init; a corrupt/missing table yields a recoverable error, never a crash or network download. D-011: they are generated in memory on first use and checked by `core/src/solver_table_check.cpp` against a pinned checksum; if you change table code, bump `kTableFormatVersion`/`kTableGenerator` and re-pin from a build that passes `make solver-corpus` (`build/core/rubik tables` prints it).
 - **Offline is the product:** nothing in solve/learn/practice flows may wait on a network.
 - **Never guess silently:** never auto-recolor or rotate grids to force a legal state; every state change is an explicit user action that creates a new revision.
 - **Colour is never the only channel:** stickers/chips also carry a glyph, name, or text.

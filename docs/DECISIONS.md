@@ -21,7 +21,7 @@ you (or a later port) can tell whether the reasons still hold.
 | [D-008](#d-008-launch-language) | Launch language | Decided | – | S0-08 |
 | [D-009](#d-009-declared-audience-and-age-rating) | Declared audience and age rating | Decided | – | S0-08 |
 | [D-010](#d-010-monetization) | Monetization | Decided | – | S0-08 |
-| [D-011](#d-011-solver-tables-bundled-or-generated) | Solver tables bundled or generated on first launch | Open | During S1-06 | S1-06 |
+| [D-011](#d-011-solver-tables-bundled-or-generated) | Solver tables bundled or generated on first launch | Decided | – | S1-06 |
 | [D-012](#d-012-android-port) | Android port: now, later, or never | Open | Gates after M1, M2, M3 | Plan §7 |
 | [D-013](#d-013-order-of-m4-to-m7) | Order of M4 to M7 | Open | Gate after M3 | Plan §3 |
 | [D-014](#d-014-smart-cube-model) | Which smart cube | Open | Before M7 | Plan §6 M7 |
@@ -432,8 +432,9 @@ decision is superseded.
 
 ## D-011 Solver tables bundled or generated on first launch
 
-- **Status:** Open
+- **Status:** Decided
 - **Decide by:** during S1-06
+- **Decided on:** 2026-12-10
 
 **Context.** TDD §7.3, §10.1. Bundling costs app size; generating costs first-launch time and
 must meet the 2 s cold-solve target. Either way the tables carry a format version, generator
@@ -448,6 +449,25 @@ generation time on the oldest iPhone, and cold-start memory.
 answer and there is no table asset to bundle, checksum, or repair. Confirm the build time on
 the oldest iPhone; a build-time checksum test of the generated tables would still catch a
 porting error.
+
+**Decision.** Generate the tables in memory on first use; ship no table asset. Every build is
+verified before use (`core/src/solver_table_check.{h,cpp}`): table format version 1,
+generator `min2phase_rust@56ce7d4f/cpp-port-1`, coordinate bounds, and an FNV-1a 64 checksum
+over every value (`0x9fd3402ffb1c4e8c`), computed element by element so it does not depend
+on padding, endianness, or compiler. A build that fails is discarded and reported as
+`tables_unavailable`; it is not cached, so the next solve, or `repair_solver_tables()` behind
+the "Repair now" action of TDD §2.4, builds again.
+
+**Evidence.** The C++ port's tables: about 0.56 MB, built in 17 ms (M2 Pro, Release); the
+Rust original built them in 26 ms on an iPhone 14 Pro (D-003). The checksum is pinned from a
+build whose 1,024 corpus solutions the oracle verified, and CI checks it on Linux x86-64 with
+GCC and Clang; local builds check it on Apple silicon.
+
+**Consequences.** No asset to package, extract, or memory-map, so TDD §5.3's page-size
+concern for memory-mapped assets does not arise for the solver. Changing the table code or
+layout means bumping the format version and generator, and re-pinning the checksum from a
+build that passes `make solver-corpus` (`rubik tables` prints it). Confirm the build time on
+an A13 iPhone with the S1-24 device pass (D-003).
 
 ## D-012 Android port
 
