@@ -6,6 +6,26 @@ import Foundation
 enum Strings {
     static let version = 1
 
+    /// Coach: last step's button.
+    static let coachDone = LocalizedStringResource("coach.done", defaultValue: "Start")
+    /// Coach: next step.
+    static let coachNext = LocalizedStringResource("coach.next", defaultValue: "Next")
+    /// Coach step 1 text.
+    static let coachOneBody = LocalizedStringResource("coach.one.body", defaultValue: "Choose which centre colour is on top and which faces you. Here that is white on top and green in front.")
+    /// Coach step 1 heading.
+    static let coachOneTitle = LocalizedStringResource("coach.one.title", defaultValue: "Pick a top and a front")
+    /// Coach: skip the remaining steps.
+    static let coachSkip = LocalizedStringResource("coach.skip", defaultValue: "Skip")
+    /// Coach step 3 text.
+    static let coachThreeBody = LocalizedStringResource("coach.three.body", defaultValue: "While you enter colours, only look. Turning a layer changes the cube you are describing.")
+    /// Coach step 3 heading.
+    static let coachThreeTitle = LocalizedStringResource("coach.three.title", defaultValue: "Don't turn any layer")
+    /// Entry coach overlay (TDD §2.2): navigation title.
+    static let coachTitle = LocalizedStringResource("coach.title", defaultValue: "Before you start")
+    /// Coach step 2 text.
+    static let coachTwoBody = LocalizedStringResource("coach.two.body", defaultValue: "Turn the whole cube to show each face, then come back to the same grip.")
+    /// Coach step 2 heading.
+    static let coachTwoTitle = LocalizedStringResource("coach.two.title", defaultValue: "Keep that grip")
     /// Name of the blue sticker colour.
     static let colorBlue = LocalizedStringResource("color.blue", defaultValue: "Blue")
     /// Name of the green sticker colour.
@@ -24,6 +44,46 @@ enum Strings {
     }
     /// VoiceOver label of the decorative rotating cube on the Solve home screen.
     static let cubeOrbitingA11y = LocalizedStringResource("cube.orbiting.a11y", defaultValue: "A Rubik's cube")
+    /// Face editor: button that leaves the editor; the draft is kept and can be resumed.
+    static let editorBack = LocalizedStringResource("editor.back", defaultValue: "Close")
+    /// Face editor: button that empties the current face (except its centre).
+    static let editorClear = LocalizedStringResource("editor.clear", defaultValue: "Clear face")
+    /// Face editor: button to finish entering and go to review. Enabled when every sticker is set.
+    static let editorDone = LocalizedStringResource("editor.done", defaultValue: "Review")
+    /// VoiceOver hint on a face of the mini net: selects it for editing.
+    static let editorFaceSelect = LocalizedStringResource("editor.face.select", defaultValue: "Edit this face")
+    /// Face editor: how to read the bottom face (TDD §6: front edge at the image top).
+    static let editorHintD = LocalizedStringResource("editor.hint.d", defaultValue: "Tilt the cube away from you: the front face is at the top of this picture.")
+    /// Face editor: how to hold the cube to read a side face: top face up.
+    static let editorHintSide = LocalizedStringResource("editor.hint.side", defaultValue: "Turn the whole cube so this face looks at you, top face still up.")
+    /// Face editor: how to hold the cube to read the top face (TDD §6: back edge at the image top).
+    static let editorHintU = LocalizedStringResource("editor.hint.u", defaultValue: "Tilt the cube towards you: the back face is at the top of this picture.")
+    /// VoiceOver label of a palette chip. Arguments: colour name, how many stickers have it (of 9).
+    static func editorPaletteA11y(_ a1: String, _ a2: Int) -> LocalizedStringResource {
+        LocalizedStringResource("editor.palette.a11y", defaultValue: "\(a1), \(a2) of 9")
+    }
+    /// Palette chip suffix when a colour is used more than nine times (TDD §2.3).
+    static let editorPaletteOver = LocalizedStringResource("editor.palette.over", defaultValue: "Too many")
+    /// Face editor: how many stickers are still empty. Argument: count.
+    static func editorRemaining(_ a1: Int) -> LocalizedStringResource {
+        LocalizedStringResource("editor.remaining", defaultValue: "\(a1) stickers left")
+    }
+    /// Face editor: button that turns the current face's colours a quarter turn clockwise, for a face entered in the wrong orientation.
+    static let editorRotate = LocalizedStringResource("editor.rotate", defaultValue: "Rotate face")
+    /// VoiceOver label of one sticker: face name, row, column, colour (TDD §4).
+    static func editorStickerA11y(_ a1: String, _ a2: Int, _ a3: Int, _ a4: String) -> LocalizedStringResource {
+        LocalizedStringResource("editor.sticker.a11y", defaultValue: "\(a1), row \(a2), column \(a3), \(a4)")
+    }
+    /// VoiceOver hint on a centre sticker: it cannot be changed.
+    static let editorStickerCenter = LocalizedStringResource("editor.sticker.center", defaultValue: "Centre, fixed")
+    /// VoiceOver/colour name for a sticker that has no colour yet.
+    static let editorStickerEmpty = LocalizedStringResource("editor.sticker.empty", defaultValue: "not set")
+    /// VoiceOver hint on an editable sticker. Argument: the selected palette colour.
+    static func editorStickerHint(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("editor.sticker.hint", defaultValue: "Sets it to \(a1)")
+    }
+    /// Face editor: navigation title.
+    static let editorTitle = LocalizedStringResource("editor.title", defaultValue: "Enter colours")
     /// Name of the cube's back face.
     static let faceB = LocalizedStringResource("face.b", defaultValue: "Back")
     /// Name of the cube's bottom face.
@@ -56,6 +116,8 @@ enum Strings {
     static let playerStart = LocalizedStringResource("player.start", defaultValue: "Ready: hold your cube as shown")
     /// Player screen: navigation title.
     static let playerTitle = LocalizedStringResource("player.title", defaultValue: "Solution")
+    /// Settings: button that shows the entry tips again next time.
+    static let settingsCoach = LocalizedStringResource("settings.coach", defaultValue: "Show entry tips again")
     /// Settings section shown only in debug builds, with the M0 spike screens.
     static let settingsDeveloper = LocalizedStringResource("settings.developer", defaultValue: "Developer")
     /// Button that closes the Settings sheet.
@@ -74,6 +136,8 @@ enum Strings {
     static let solveDemoBody = LocalizedStringResource("solve.demo.body", defaultValue: "See how a solution is shown, step by step.")
     /// Solve home: button that starts the demo (a fixed scrambled cube) so people without a cube can see the player.
     static let solveDemoTitle = LocalizedStringResource("solve.demo.title", defaultValue: "Try a demo cube")
+    /// Solve home: entry action that opens the face editor.
+    static let solveEntryEditor = LocalizedStringResource("solve.entry.editor", defaultValue: "Enter colours")
     /// Solve home: one sentence describing what the app does.
     static let solveIntro = LocalizedStringResource("solve.intro", defaultValue: "Enter your cube and get a solution you can follow move by move.")
     /// A solve's length, e.g. in lists. Argument: number of moves.

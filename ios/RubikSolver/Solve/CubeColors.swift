@@ -85,6 +85,8 @@ struct StickerView: View {
                 }
             }
             .frame(width: size, height: size)
+            // An unset sticker has a clear fill, which is not hit-testable on its own.
+            .contentShape(RoundedRectangle(cornerRadius: size * Tokens.stickerCornerRatio))
     }
 }
 

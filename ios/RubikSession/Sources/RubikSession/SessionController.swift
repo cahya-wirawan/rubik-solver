@@ -81,6 +81,16 @@ public enum SessionController {
             s.validation = nil
             return step("entry.edit", [.persistDraft])
 
+        case (.entry, .leave):
+            s.screen = .home
+            return step("entry.leave")
+
+        case (.review, .leave):
+            s.screen = .home
+            s.validation = nil
+            s.failure = nil
+            return step("review.leave")
+
         case (.entry, .assembled):
             guard let draft = state.draft else { return ignored }
             s.screen = .review

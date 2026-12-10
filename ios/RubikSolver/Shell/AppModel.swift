@@ -26,4 +26,7 @@ final class AppModel {
         self.storageError = failure
         self.session = SessionRunner(store: store)
     }
+
+    /// Back to Solve home from an entry screen; the draft stays and can be resumed.
+    func leaveEntry() { session.send(.leave) }
 }

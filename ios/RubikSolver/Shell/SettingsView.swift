@@ -3,6 +3,7 @@ import SwiftUI
 /// Settings (TDD §2.3). S1-09 provides the appearance choice; S1-19 adds the other settings.
 struct SettingsView: View {
     @AppStorage(ThemePreference.storageKey) private var theme: ThemePreference = .system
+    @AppStorage(CoachOverlay.seenKey) private var coachSeen = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -17,6 +18,12 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.inline)
                 .accessibilityIdentifier("settings.theme")
+
+                Section {
+                    Button(Strings.settingsCoach) { coachSeen = false }
+                        .disabled(!coachSeen)
+                        .accessibilityIdentifier("settings.coach")
+                }
 
                 #if DEBUG
                 Section {

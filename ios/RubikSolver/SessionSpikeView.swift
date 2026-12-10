@@ -31,6 +31,7 @@ struct SessionSpikeView: View {
                 button("my cube doesn't match", .mismatch)
                 button("done", .done)
                 button("reset", .reset)
+                button("leave", .leave)
             }
             Section("State") {
                 LabeledContent("Screen", value: runner.state.screen.rawValue)

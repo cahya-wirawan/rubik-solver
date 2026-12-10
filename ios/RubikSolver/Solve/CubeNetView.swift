@@ -8,6 +8,10 @@ struct CubeNetView: View {
     var showGlyphs = true
     /// Facelet indices to mark, e.g. stickers named by a validation failure.
     var highlighted: Set<Int> = []
+    /// Face drawn with a selection ring (face editor navigator).
+    var selectedFace: FaceLetter?
+    /// Makes each face a button (face editor navigator).
+    var onSelectFace: ((FaceLetter) -> Void)?
 
     private var gap: CGFloat { max(1, stickerSize * 0.08) }
     private var faceSize: CGFloat { stickerSize * 3 + gap * 2 }
@@ -53,9 +57,22 @@ struct CubeNetView: View {
         }
         .padding(gap)
         .background(Tokens.Colors.cubeBody, in: RoundedRectangle(cornerRadius: stickerSize * 0.3))
+        .overlay {
+            if selectedFace == face {
+                RoundedRectangle(cornerRadius: stickerSize * 0.4)
+                    .strokeBorder(Tokens.Colors.accent, lineWidth: 3)
+                    .padding(-4)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { onSelectFace?(face) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(Strings.cubeFaceA11y(String(localized: face.faceName),
                                                      Self.colourList(letters))))
+        .accessibilityAddTraits(onSelectFace == nil ? [] : (selectedFace == face ? [.isButton, .isSelected] : .isButton))
+        .accessibilityHint(onSelectFace == nil ? Text(verbatim: "") : Text(Strings.editorFaceSelect))
+        .accessibilityAction { onSelectFace?(face) }
+        .accessibilityIdentifier("net.face.\(face.rawValue)")
     }
 
     static func colourList(_ letters: [Character]) -> String {
