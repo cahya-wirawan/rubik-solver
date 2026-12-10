@@ -85,7 +85,9 @@ def catalog(source):
 
 
 def _swift_literal(text):
-    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    escaped = (text.replace("\\", "\\\\").replace('"', '\\"')
+               .replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t"))
+    return '"' + escaped + '"'
 
 
 SWIFT_TYPES = {"@": "String", "lld": "Int", "ld": "Int", "d": "Int", "f": "Double"}

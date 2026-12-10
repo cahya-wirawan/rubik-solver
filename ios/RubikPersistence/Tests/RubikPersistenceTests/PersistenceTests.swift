@@ -148,3 +148,21 @@ private func draftState() -> SessionState {
     #expect(PersistenceSchema.model(version: PersistenceSchema.current) != nil)
     #expect(PersistenceSchema.model(version: PersistenceSchema.current + 1) == nil)
 }
+
+// S1-18: views reload History when the records change.
+@MainActor
+@Test func recordsRevisionCountsEveryChange() throws {
+    let store = try SolveStore(url: nil)
+    #expect(store.recordsRevision == 0)
+    let record = SolveRecord(source: "editor", initialFacelets: "x", moves: ["R"])
+    try store.add(record)
+    try store.add(SolveRecord(source: "demo", initialFacelets: "y", moves: ["U"]))
+    #expect(store.recordsRevision == 2)
+    try store.deleteRecord(id: record.id)
+    #expect(store.recordsRevision == 3)
+    #expect(try store.records().count == 1)
+    try store.deleteAll()
+    #expect(store.recordsRevision == 4)
+    #expect(try store.records().isEmpty)
+    #expect(try store.loadDraft() == nil)
+}

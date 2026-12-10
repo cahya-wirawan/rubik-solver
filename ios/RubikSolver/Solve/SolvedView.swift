@@ -1,19 +1,40 @@
 import SwiftUI
 
-/// Solved (TDD §2.3). S1-12 version: the badge, move count and New solve. S1-18 adds save
-/// confirmation and sharing.
+/// Solved (TDD §2.3): a brief celebration (a static badge with Reduce Motion), the move count,
+/// save confirmation, Share and New solve. Learn this method arrives with the Learn tab.
 struct SolvedView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var celebrated = false
 
     var body: some View {
-        let moves = model.session.state.player?.moves.count ?? 0
+        let player = model.session.state.player
+        let moves = player?.moves ?? []
+        let saved = model.store != nil && model.store?.lastError == nil
         VStack(spacing: Tokens.Spacing.unit * 5) {
             Image(systemName: "checkmark.seal.fill")
                 .font(.system(size: 64))
                 .foregroundStyle(Tokens.Colors.success)
+                .scaleEffect(celebrated || reduceMotion ? 1 : 0.4)
+                .rotationEffect(.degrees(celebrated || reduceMotion ? 0 : -30))
                 .accessibilityHidden(true)
             Text(Strings.solvedTitle).font(.largeTitle.bold())
-            Text(Strings.solvedMoves(moves)).foregroundStyle(Tokens.Colors.textSecondary)
+            Text(Strings.solvedMoves(moves.count)).foregroundStyle(Tokens.Colors.textSecondary)
+            Label { Text(saved ? Strings.solvedSaved : Strings.solvedNotsaved) } icon: {
+                Image(systemName: saved ? "internaldrive" : "exclamationmark.triangle")
+            }
+            .font(.footnote)
+            .foregroundStyle(saved ? Tokens.Colors.textSecondary : Tokens.Colors.error)
+            .accessibilityIdentifier("solved.saved")
+            if let player {
+                ShareLink(item: String(localized: Strings.solvedShareText(player.start, moves.count,
+                                                                          moves.joined(separator: " ")))) {
+                    Label { Text(Strings.solvedShare) } icon: { Image(systemName: "square.and.arrow.up") }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("solved.share")
+            }
             Button { model.session.send(.done) } label: {
                 Text(Strings.solvedNew).frame(maxWidth: .infinity, minHeight: 44)
             }
@@ -22,5 +43,11 @@ struct SolvedView: View {
         }
         .padding(Tokens.Spacing.unit * 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .navigationBarBackButtonHidden()
+        .sensoryFeedback(.success, trigger: celebrated)
+        .onAppear {
+            // Under 1.5 s and never blocks input (TDD §3).
+            withAnimation(reduceMotion ? nil : .spring(duration: 0.8, bounce: 0.5)) { celebrated = true }
+        }
     }
 }

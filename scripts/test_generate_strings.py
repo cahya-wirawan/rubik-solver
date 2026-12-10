@@ -64,6 +64,14 @@ class Validation(unittest.TestCase):
         self.assertIn('static func xCount(_ a1: String, _ a2: Int) -> LocalizedStringResource {', swift)
         self.assertIn('LocalizedStringResource("x.count", defaultValue: "\\(a1) has \\"\\(a2)\\" moves")', swift)
 
+    def test_newlines_are_escaped_in_swift_literals(self):
+        s = copy.deepcopy(self.source)
+        s["strings"]["x.lines"] = {"comment": "c", "en": "one\ntwo", "de": "eins\nzwei"}
+        s["strings"]["x.format"] = {"comment": "c", "en": "%@\n%@", "de": "%@\n%@"}
+        swift = g.swift_source(s)
+        self.assertIn('defaultValue: "one\\ntwo")', swift)
+        self.assertIn('defaultValue: "\\(a1)\\n\\(a2)")', swift)
+
     def test_swift_names(self):
         self.assertEqual(g.swift_name("history.empty.title"), "historyEmptyTitle")
 

@@ -32,10 +32,7 @@ struct SolveHomeView: View {
                                  UserDefaults.standard.removeObject(forKey: NotationEntryView.textKey)
                                  session.send(.start(source: "notation", facelets: FaceLetter.solvedFacelets))
                              },
-                             demo: {
-                                 session.send(.start(source: "demo", facelets: CubeMath.demoFacelets))
-                                 session.send(.assembled)
-                             })
+                             demo: { model.startDemo() })
 
                 if !recent.isEmpty {
                     RecentSolves(records: recent)
@@ -46,6 +43,7 @@ struct SolveHomeView: View {
         .navigationTitle(Text(Strings.solveTitle))
         .settingsInHeader()
         .onAppear(perform: reload)
+        .onChange(of: model.store?.recordsRevision) { reload() }
     }
 
     private func reload() {

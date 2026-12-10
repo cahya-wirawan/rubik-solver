@@ -1171,6 +1171,24 @@
         }
       }
     },
+    "history.delete": {
+      "comment": "History: swipe action that deletes one solve.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      }
+    },
     "history.empty.body": {
       "comment": "History empty state: explains local-only storage (TDD §2.3).",
       "extractionState": "manual",
@@ -1207,6 +1225,24 @@
         }
       }
     },
+    "history.row": {
+      "comment": "History row for VoiceOver. Arguments: source (e.g. Entered colours), date, method, number of moves as text.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@, %@, %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@, %@, %@"
+          }
+        }
+      }
+    },
     "history.title": {
       "comment": "Navigation title of the History screen.",
       "extractionState": "manual",
@@ -1221,6 +1257,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "History"
+          }
+        }
+      }
+    },
+    "method.kociemba": {
+      "comment": "Solving method shown in History: the computer's two-phase solver.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Computerlösung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Computer solve"
           }
         }
       }
@@ -2107,6 +2161,42 @@
         }
       }
     },
+    "replay.finished": {
+      "comment": "History replay: shown after the last move.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gelöst"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solved"
+          }
+        }
+      }
+    },
+    "replay.title": {
+      "comment": "History replay screen: navigation title.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiedergabe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay"
+          }
+        }
+      }
+    },
     "review.checking": {
       "comment": "Review: shown while the cube is being checked.",
       "extractionState": "manual",
@@ -2211,6 +2301,114 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show entry tips again"
+          }
+        }
+      }
+    },
+    "settings.data": {
+      "comment": "Settings: section about stored data.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data"
+          }
+        }
+      }
+    },
+    "settings.data.footer": {
+      "comment": "Settings: explanation under the data section.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lösungen werden nur auf diesem iPhone gespeichert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solves are stored only on this iPhone."
+          }
+        }
+      }
+    },
+    "settings.deleteall": {
+      "comment": "Settings: button that deletes every stored solve and the unfinished cube.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Daten löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete all data"
+          }
+        }
+      }
+    },
+    "settings.deleteall.action": {
+      "comment": "Settings: destructive confirmation button.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles löschen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete all"
+          }
+        }
+      }
+    },
+    "settings.deleteall.confirm": {
+      "comment": "Settings: confirmation question before deleting all data.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Lösungen und den unfertigen Würfel löschen? Das lässt sich nicht rückgängig machen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete all solves and the unfinished cube? This can't be undone."
+          }
+        }
+      }
+    },
+    "settings.deleteall.done": {
+      "comment": "Settings: shown after all data was deleted.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Daten gelöscht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All data deleted"
           }
         }
       }
@@ -2571,6 +2769,78 @@
           "stringUnit": {
             "state": "translated",
             "value": "New solve"
+          }
+        }
+      }
+    },
+    "solved.notsaved": {
+      "comment": "Solved screen: the solve could not be saved because storage is unavailable.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gespeichert: Speicher nicht verfügbar"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not saved: storage is unavailable"
+          }
+        }
+      }
+    },
+    "solved.saved": {
+      "comment": "Solved screen: confirmation that the solve is in History.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Verlauf auf diesem iPhone gespeichert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved to History on this iPhone"
+          }
+        }
+      }
+    },
+    "solved.share": {
+      "comment": "Solved screen: button that shares the solution as text.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lösung teilen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share solution"
+          }
+        }
+      }
+    },
+    "solved.share.text": {
+      "comment": "Shared text. Arguments: cube state as 54 letters, number of moves, moves in notation. Keep the letters as they are.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Würfel: %@\nLösung in %lld Zügen: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cube: %@\nSolution in %lld moves: %@"
           }
         }
       }
