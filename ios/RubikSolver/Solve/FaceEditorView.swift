@@ -63,7 +63,7 @@ struct FaceEditorView: View {
             Button { session.send(.assembled) } label: {
                 Text(Strings.editorDone).frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
+            .prominentButton()
             .disabled(unset > 0)
             .padding(Tokens.Spacing.unit * 4)
             .background(.bar)

@@ -20,6 +20,24 @@ struct SolveHomeView: View {
                     .font(.body)
                     .foregroundStyle(Tokens.Colors.textSecondary)
 
+                if model.storageError != nil {
+                    // TDD §9: solving never depends on storage; say so instead of failing.
+                    VStack(alignment: .leading, spacing: Tokens.Spacing.unit) {
+                        Label { Text(Strings.homeStorageTitle).font(.headline) } icon: {
+                            Image(systemName: "externaldrive.badge.exclamationmark")
+                        }
+                        .foregroundStyle(Tokens.Colors.error)
+                        Text(Strings.homeStorageBody)
+                            .font(.footnote)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(Tokens.Spacing.unit * 3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Tokens.Colors.error.opacity(0.08), in: RoundedRectangle(cornerRadius: Tokens.Radius.medium))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("home.storage")
+                }
+
                 if let draft = session.state.draft {
                     ResumeCard(draft: draft,
                                resume: { session.send(.resume) },
@@ -66,7 +84,7 @@ private struct EntryActions: View {
                     Label { Text(Strings.solveEntryEditor) } icon: { Image(systemName: "square.grid.3x3.fill") }
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(.borderedProminent)
+                .prominentButton()
                 .accessibilityIdentifier("solve.entry.editor")
                 Button(action: typeScramble) {
                     Label { Text(Strings.solveEntryNotation) } icon: { Image(systemName: "keyboard") }
@@ -108,7 +126,7 @@ private struct ResumeCard: View {
             }
             HStack {
                 Button(action: resume) { Text(Strings.solveResumeAction).frame(minHeight: 44) }
-                    .buttonStyle(.borderedProminent)
+                    .prominentButton()
                     .accessibilityIdentifier("solve.resume")
                 Button(role: .destructive, action: discard) { Text(Strings.solveResumeDiscard).frame(minHeight: 44) }
                     .accessibilityIdentifier("solve.discard")

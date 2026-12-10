@@ -33,6 +33,20 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Remaining screens and states, app icon, store screenshots (S1-22, #31):
+  - `ScreenStatesUITests` reaches and captures every release 1 screen with its empty and
+    failure states, in light and dark (`docs/screens.md`).
+  - Solve home shows a banner when storage can't be opened. Debug `-ui-test-store-fail`
+    drills it.
+  - The app icon is drawn from the tokens by `scripts/make_app_icon.swift`
+    (`make app-icon`).
+  - `make store-screenshots` writes all captures from a 6.9-inch simulator.
+
+### Fixed
+
+- Primary buttons use `onAccent` text. SwiftUI's prominent style drew white on the dark
+  theme's light accent, about 2:1.
+
 - State restoration (S1-21, #30, TDD §5.2):
   - After backgrounding or process death, the app returns to the same screen and draft.
   - On launch the stored state is loaded and `restored` is sent: a solve restarts under a

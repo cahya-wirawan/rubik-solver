@@ -10,7 +10,7 @@ IOS_DESTINATION ?= platform=iOS Simulator,id=$(shell python3 scripts/pick_simula
 XCODEBUILD := xcodebuild -project ios/RubikSolver.xcodeproj -scheme RubikSolver \
 	-derivedDataPath $(BUILD_DIR)/ios CURRENT_PROJECT_VERSION=$(BUILD_NUMBER) CODE_SIGNING_ALLOWED=NO
 
-.PHONY: release-build archive upload help all core core-sanitize oracle oracle-compare solver-corpus fixtures tokens tokens-check strings strings-check swift-test ios ios-build ios-project clean
+.PHONY: release-build archive upload help all core core-sanitize oracle oracle-compare solver-corpus fixtures tokens tokens-check strings strings-check swift-test ios ios-build ios-project store-screenshots app-icon clean
 
 help:
 	@echo "make core           build the C++ core and run its tests"
@@ -26,6 +26,8 @@ help:
 	@echo "make swift-test     build and test the Swift package (core + wrapper) on macOS"
 	@echo "make ios            generate the Xcode project, build the app, run its tests on a simulator"
 	@echo "make ios-build      generate the Xcode project and build the app only"
+	@echo "make store-screenshots  every screen state in both themes on a 6.9-inch simulator, into build/store-screenshots"
+	@echo "make app-icon       redraw the app icon from the tokens (scripts/make_app_icon.swift)"
 	@echo "make release-build  build the Release configuration for devices, unsigned (compile check)"
 	@echo "make archive        signed Release archive (needs ios/Config/Signing.local.xcconfig)"
 	@echo "make upload         export the archive and upload it to App Store Connect"
@@ -89,6 +91,19 @@ ios-build: ios-project
 
 ios: ios-project
 	$(XCODEBUILD) -destination '$(IOS_DESTINATION)' test
+
+# App Store screenshots: the screen-state UI test on the largest iPhone simulator. Pick the
+# ones to upload from build/store-screenshots (6.9-inch, 1320x2868).
+STORE_DEVICE ?= iPhone 17 Pro Max
+store-screenshots: ios-project
+	rm -rf $(BUILD_DIR)/store-screenshots
+	TEST_RUNNER_SCREENSHOTS_DIR=$(abspath $(BUILD_DIR))/store-screenshots \
+		$(XCODEBUILD) -destination 'platform=iOS Simulator,name=$(STORE_DEVICE)' test \
+		-only-testing:RubikSolverUITests/ScreenStatesUITests
+	@ls $(BUILD_DIR)/store-screenshots | wc -l
+
+app-icon:
+	swift scripts/make_app_icon.swift ios/RubikSolver/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 
 release-build: ios-project
 	xcodebuild -project ios/RubikSolver.xcodeproj -scheme RubikSolver -configuration Release \
