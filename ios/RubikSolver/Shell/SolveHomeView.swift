@@ -26,10 +26,12 @@ struct SolveHomeView: View {
                                discard: { session.send(.reset) })
                 }
 
-                EntryActions(recentIsEmpty: recent.isEmpty) {
-                    session.send(.start(source: "demo", facelets: CubeMath.demoFacelets))
-                    session.send(.assembled)
-                }
+                EntryActions(recentIsEmpty: recent.isEmpty, hasDraft: session.state.draft != nil,
+                             enterColours: { session.send(.start(source: "editor", facelets: FaceEditing.blank)) },
+                             demo: {
+                                 session.send(.start(source: "demo", facelets: CubeMath.demoFacelets))
+                                 session.send(.assembled)
+                             })
 
                 if !recent.isEmpty {
                     RecentSolves(records: recent)
@@ -49,15 +51,27 @@ struct SolveHomeView: View {
 
 private struct EntryActions: View {
     let recentIsEmpty: Bool
+    /// A start replaces the unfinished draft, so it is offered only when there is none.
+    let hasDraft: Bool
+    let enterColours: () -> Void
     let demo: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.unit * 2) {
+            if !hasDraft {
+                Button(action: enterColours) {
+                    Label { Text(Strings.solveEntryEditor) } icon: { Image(systemName: "square.grid.3x3.fill") }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("solve.entry.editor")
+            }
             Button(action: demo) {
                 Label { Text(Strings.solveDemoTitle) } icon: { Image(systemName: "play.circle") }
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.bordered)
+            .disabled(hasDraft)
             .accessibilityIdentifier("solve.demo")
             if recentIsEmpty {
                 Text(Strings.solveDemoBody)

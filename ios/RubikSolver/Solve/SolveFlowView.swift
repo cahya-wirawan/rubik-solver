@@ -12,7 +12,7 @@ struct SolveFlowView: View {
             Group {
                 switch session.state.screen {
                 case .home: SolveHomeView()
-                case .entry: EntryPlaceholderView()
+                case .entry: EntryView()
                 case .review: ReviewPlaceholderView()
                 case .solving: SolvingView()
                 case .player: PlayerView()
@@ -30,12 +30,16 @@ struct SolveFlowView: View {
     }
 }
 
-/// Until the face editor (S1-13) and notation entry (S1-14) land, an entry draft can only be
-/// discarded. Not reachable from the home screen in this build.
-private struct EntryPlaceholderView: View {
-    @Environment(AppModel.self) private var model
+/// The entry screen for the draft's source, with the first-run coach (TDD §2.2) the first
+/// time any entry flow opens.
+private struct EntryView: View {
+    @AppStorage(CoachOverlay.seenKey) private var coachSeen = false
+    @State private var showingCoach = false
+
     var body: some View {
-        ProgressView().onAppear { model.session.send(.assembled) }
+        FaceEditorView()
+            .onAppear { if !coachSeen { showingCoach = true } }
+            .sheet(isPresented: $showingCoach, onDismiss: { coachSeen = true }) { CoachOverlay() }
     }
 }
 

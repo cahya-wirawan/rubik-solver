@@ -1,9 +1,9 @@
 // State, events and effects of the session controller (TDD §5.2), as defined by
-// spec/session/session-spec.json version 2 (2 adds home.discard). JSON field names follow the spec (snake_case), so
+// spec/session/session-spec.json version 3 (2 adds home.discard, 3 adds leave). JSON field names follow the spec (snake_case), so
 // the conformance vectors decode directly and a Kotlin port can share them.
 
 /// Version of spec/session/session-spec.json this implementation follows.
-public let sessionSpecVersion = 2
+public let sessionSpecVersion = 3
 
 public enum Screen: String, Codable, Sendable {
     case home, entry, review, solving, player, solved
@@ -123,6 +123,7 @@ public enum SessionEvent: Equatable, Sendable {
     case mismatch
     case done
     case reset
+    case leave
 }
 
 public enum SessionEffect: Equatable, Sendable {
@@ -172,6 +173,7 @@ extension SessionEvent: Codable {
         case "mismatch": self = .mismatch
         case "done": self = .done
         case "reset": self = .reset
+        case "leave": self = .leave
         case let other:
             throw DecodingError.dataCorruptedError(forKey: AnyKey("type"), in: c,
                                                    debugDescription: "unknown event \(other)")
@@ -201,6 +203,7 @@ extension SessionEvent: Codable {
         case .mismatch: try put("type", "mismatch")
         case .done: try put("type", "done")
         case .reset: try put("type", "reset")
+        case .leave: try put("type", "leave")
         }
     }
 }

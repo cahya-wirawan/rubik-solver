@@ -33,6 +33,19 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Face editor (S1-13, #22, TDD §2.3):
+  - **Enter colours** on Solve home opens one large face at a time, with 76 pt stickers.
+    The centre is fixed and labelled.
+  - The palette chips show a glyph, the colour name and a count out of 9. A count above nine
+    is flagged as you type.
+  - The mini net is the face navigator. There are rotate-face and clear-face controls, and a
+    hint on how to hold the cube for each face.
+  - VoiceOver reads each sticker as "{face}, row {r}, column {c}, {colour}", and rows are
+    navigable.
+  - Every change is a persisted session edit; Close keeps the draft for the resume card.
+  - The three-step entry coach appears the first time; Settings › Show entry tips again
+    replays it.
+  - Session spec version 3 adds `leave` (`entry.leave`, `review.leave`).
 - Solve home, first run and demo cube (S1-12, #21, TDD §2.2–2.3):
   - The Solve tab follows the session controller's screen.
   - Home has a slowly orbiting 3D cube (still under Reduce Motion), **Try a demo cube**

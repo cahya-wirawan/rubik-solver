@@ -1,6 +1,6 @@
 {
   "spec": "rubik-session",
-  "spec_version": 2,
+  "spec_version": 3,
   "format": "Each vector starts from 'initial' merged over the fresh state {screen: home, revision: 0, draft: null, validation: null, solve: null, next_request_id: 1, failure: null, player: null}. Each step applies 'event' and expects the 'transition' ID, exactly the listed 'effects' in order, and either 'unchanged': true (state equals the state before the step) or 'state': the listed keys equal, compared as whole values. Facelets are opaque labels to the controller.",
   "vectors": [
     {
@@ -214,6 +214,26 @@
         {"event": {"type": "reset"}, "transition": "ignored", "unchanged": true, "effects": []},
         {"event": {"type": "validated", "revision": 4, "valid": true, "failures": []}, "transition": "stale_result", "unchanged": true, "effects": []},
         {"event": {"type": "resume"}, "transition": "ignored", "unchanged": true, "effects": []}
+      ]
+    },
+    {
+      "name": "leave entry or review for home, then resume the same draft",
+      "steps": [
+        {"event": {"type": "start", "source": "editor", "facelets": "A"}, "transition": "home.start",
+         "state": {"revision": 1}, "effects": [{"type": "persist_draft"}]},
+        {"event": {"type": "leave"}, "transition": "entry.leave",
+         "state": {"screen": "home", "revision": 1, "draft": {"facelets": "A", "source": "editor"}}, "effects": []},
+        {"event": {"type": "leave"}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "resume"}, "transition": "home.resume",
+         "state": {"screen": "entry", "revision": 1}, "effects": []},
+        {"event": {"type": "assembled"}, "transition": "entry.assembled",
+         "state": {"screen": "review"}, "effects": [{"type": "validate", "revision": 1, "facelets": "A"}]},
+        {"event": {"type": "validated", "revision": 1, "valid": false, "failures": ["color_count"]}, "transition": "review.validated",
+         "state": {"validation": {"valid": false, "failures": ["color_count"]}}, "effects": []},
+        {"event": {"type": "leave"}, "transition": "review.leave",
+         "state": {"screen": "home", "validation": null, "failure": null, "draft": {"facelets": "A", "source": "editor"}}, "effects": []},
+        {"event": {"type": "resume"}, "transition": "home.resume",
+         "state": {"screen": "entry"}, "effects": []}
       ]
     }
   ]
