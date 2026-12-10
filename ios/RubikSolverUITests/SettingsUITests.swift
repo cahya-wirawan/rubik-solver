@@ -24,8 +24,15 @@ final class SettingsUITests: XCTestCase {
     private func setGlyphs(_ on: Bool) {
         let toggle = app.switches["settings.glyphs"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
-        if (toggle.value as? String == "1") != on { toggle.switches.firstMatch.tap() }
-        XCTAssertEqual(toggle.value as? String, on ? "1" : "0")
+        let wanted = on ? "1" : "0"
+        // A tap can be lost on a slow CI simulator: tap the switch itself and wait for the
+        // value, a few times.
+        for _ in 0..<3 where toggle.value as? String != wanted {
+            toggle.switches.firstMatch.tap()
+            let changed = expectation(for: NSPredicate(format: "value == %@", wanted), evaluatedWith: toggle)
+            _ = XCTWaiter.wait(for: [changed], timeout: 3)
+        }
+        XCTAssertEqual(toggle.value as? String, wanted)
     }
 
     private func setStyle(_ name: String) {
