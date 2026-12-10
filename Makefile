@@ -89,8 +89,10 @@ ios-project: ios/Config/Version.xcconfig
 ios-build: ios-project
 	$(XCODEBUILD) -destination 'generic/platform=iOS Simulator' build
 
+# RESULT_BUNDLE=path keeps the result bundle (screenshots of ScreenStatesUITests); CI uploads it.
 ios: ios-project
-	$(XCODEBUILD) -destination '$(IOS_DESTINATION)' test
+	$(if $(RESULT_BUNDLE),rm -rf $(RESULT_BUNDLE))
+	$(XCODEBUILD) -destination '$(IOS_DESTINATION)' $(if $(RESULT_BUNDLE),-resultBundlePath $(RESULT_BUNDLE)) test
 
 # App Store screenshots: the screen-state UI test on the largest iPhone simulator. Pick the
 # ones to upload from build/store-screenshots (6.9-inch, 1320x2868).

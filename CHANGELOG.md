@@ -33,6 +33,12 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Main-flow UI test and CI screenshots (S1-23, #32): `MainFlowUITests` types a scramble with
+  the keypad, solves it, follows every move to Solved, and finds the solve in History. CI
+  runs it and the both-theme screen-state captures with every PR, and uploads the result
+  bundle, screenshots included, as the `ios-tests-xcresult` artifact (kept 14 days).
+  `make ios RESULT_BUNDLE=path` keeps the bundle locally.
+
 - Remaining screens and states, app icon, store screenshots (S1-22, #31):
   - `ScreenStatesUITests` reaches and captures every release 1 screen with its empty and
     failure states, in light and dark (`docs/screens.md`).
