@@ -19,49 +19,59 @@ final class AccessibilityUITests: XCTestCase {
         return app
     }
 
+    /// Every audit type except contrast. Contrast is a pixel heuristic that flags disabled
+    /// controls (exempt in WCAG 1.4.3) and accent-on-tint buttons that measure about 5:1, and
+    /// it is slow enough to time out on CI runners. Colour contrast is enforced on the tokens by
+    /// scripts/generate_tokens.py and checked by hand in S1-24.
+    private static let auditTypes: XCUIAccessibilityAuditType = XCUIAccessibilityAuditType.all.subtracting(.contrast)
+
     private func audit(_ app: XCUIApplication, _ screen: String, file: StaticString = #filePath, line: UInt = #line) {
-        do {
-            let navigationBar = app.navigationBars.firstMatch
-            try app.performAccessibilityAudit { issue in
-                let summary = "AUDIT \(screen): \(issue.compactDescription) — \(issue.element?.debugDescription.prefix(200) ?? "")"
-                // Contrast is a pixel heuristic that also flags disabled controls (exempt in
-                // WCAG 1.4.3) and accent-on-tint buttons that measure about 5:1. Colour
-                // contrast is enforced on the tokens by scripts/generate_tokens.py instead;
-                // the findings are still logged for the manual audit (S1-24).
-                if issue.auditType == .contrast {
-                    print(summary + " (logged, not failed)")
-                    return true
+        let navigationBar = app.navigationBars.firstMatch
+        // A slow CI simulator can make the audit time out (code -56); try once more.
+        for attempt in 1...2 {
+            do {
+                try app.performAccessibilityAudit(for: Self.auditTypes) { issue in
+                    // System navigation bar buttons don't grow with Dynamic Type; iOS shows
+                    // them in the Large Content Viewer instead.
+                    if issue.auditType == .dynamicType, let element = issue.element, navigationBar.exists,
+                       navigationBar.frame.contains(element.frame) {
+                        return true
+                    }
+                    // The system PasteButton is drawn out of process (a secure control), so the
+                    // audit sees an element it cannot inspect. It has a system label.
+                    if screen == "notation", issue.auditType == .elementDetection, issue.element == nil {
+                        return true
+                    }
+                    print("AUDIT \(screen): \(issue.compactDescription) — \(issue.element?.debugDescription.prefix(200) ?? "")")
+                    return false
                 }
-                // System navigation bar buttons don't grow with Dynamic Type; iOS shows them in
-                // the Large Content Viewer instead.
-                if issue.auditType == .dynamicType, let element = issue.element, navigationBar.exists,
-                   navigationBar.frame.contains(element.frame) {
-                    return true
-                }
-                // The system PasteButton is drawn out of process (a secure control), so the
-                // audit sees an element it cannot inspect. It has a system label.
-                if screen == "notation", issue.auditType == .elementDetection, issue.element == nil {
-                    return true
-                }
-                print(summary)
-                return false
+                return
+            } catch let error as NSError where error.code == -56 && attempt == 1 {
+                print("AUDIT \(screen): timed out, retrying")
+            } catch {
+                XCTFail("\(screen): \(error)", file: file, line: line)
+                return
             }
-        } catch {
-            XCTFail("\(screen): \(error)", file: file, line: line)
         }
+    }
+
+    /// Waits for the element (slow CI simulators settle late), then taps it.
+    private func tapWhenReady(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 15), "\(element)", file: file, line: line)
+        element.tap()
     }
 
     private func walk(largestText: Bool) {
         var app = launch([], largestText: largestText)
         audit(app, "home")
 
-        app.buttons["solve.entry.editor"].tap()
+        tapWhenReady(app.buttons["solve.entry.editor"])
         XCTAssertTrue(app.buttons["editor.done"].waitForExistence(timeout: 10))
         audit(app, "editor")
-        app.buttons["editor.close"].tap()
-        app.buttons["solve.discard"].tap()
+        tapWhenReady(app.buttons["editor.close"])
+        tapWhenReady(app.buttons["solve.discard"])
 
-        app.buttons["solve.entry.notation"].tap()
+        tapWhenReady(app.buttons["solve.entry.notation"])
         XCTAssertTrue(app.buttons["notation.done"].waitForExistence(timeout: 10))
         audit(app, "notation")
         app.terminate()
@@ -69,27 +79,27 @@ final class AccessibilityUITests: XCTestCase {
         app = launch(["-ui-test-draft", cube], largestText: largestText)
         XCTAssertTrue(app.buttons["review.solve"].waitForExistence(timeout: 10))
         audit(app, "review")
-        app.buttons["review.solve"].tap()
+        tapWhenReady(app.buttons["review.solve"])
         XCTAssertTrue(app.buttons["player.next"].waitForExistence(timeout: 10))
         audit(app, "player")
-        app.buttons["player.glossary"].tap()
+        tapWhenReady(app.buttons["player.glossary"])
         XCTAssertTrue(app.buttons["glossary.done"].waitForExistence(timeout: 5))
         audit(app, "glossary")
-        app.buttons["glossary.done"].tap()
+        tapWhenReady(app.buttons["glossary.done"])
         for _ in 0..<3 { app.buttons["player.next"].tap() }
         XCTAssertTrue(app.buttons["solved.new"].waitForExistence(timeout: 5))
         audit(app, "solved")
-        app.buttons["solved.new"].tap()
+        tapWhenReady(app.buttons["solved.new"])
 
-        app.tabBars.buttons.element(boundBy: 1).tap()
+        tapWhenReady(app.tabBars.buttons.element(boundBy: 1))
         XCTAssertTrue(app.buttons["history.row"].firstMatch.waitForExistence(timeout: 5))
         audit(app, "history")
-        app.buttons["history.row"].firstMatch.tap()
+        tapWhenReady(app.buttons["history.row"].firstMatch)
         XCTAssertTrue(app.buttons["player.next"].waitForExistence(timeout: 5))
         audit(app, "replay")
-        app.navigationBars.buttons.firstMatch.tap()
+        tapWhenReady(app.navigationBars.buttons.firstMatch)
 
-        app.buttons["settings.open"].firstMatch.tap()
+        tapWhenReady(app.buttons["settings.open"].firstMatch)
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         audit(app, "settings")
         app.terminate()
@@ -100,7 +110,7 @@ final class AccessibilityUITests: XCTestCase {
         app.terminate()
 
         app = launch(["-ui-test-draft", cube, "-solver-fault", "ok", "-solver-delay-ms", "60000"], largestText: largestText)
-        app.buttons["review.solve"].tap()
+        tapWhenReady(app.buttons["review.solve"])
         XCTAssertTrue(app.staticTexts["solving.still"].waitForExistence(timeout: 5))
         audit(app, "solving")
     }

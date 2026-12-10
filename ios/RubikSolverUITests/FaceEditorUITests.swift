@@ -21,11 +21,17 @@ final class FaceEditorUITests: XCTestCase {
         XCTAssertFalse(app.buttons["editor.done"].isEnabled)
 
         for (face, offset) in zip(["U", "R", "F", "D", "L", "B"], stride(from: 0, to: 54, by: 9)) {
-            app.buttons["net.face.\(face)"].tap()
+            // Select the face; on a slow CI simulator the first tap can land before the
+            // navigator is ready, so tap again until the face's stickers show.
+            let first = app.buttons["editor.sticker.\(offset)"]
+            for _ in 0..<3 where !first.exists {
+                app.buttons["net.face.\(face)"].tap()
+                _ = first.waitForExistence(timeout: 5)
+            }
             app.buttons["editor.palette.\(face)"].tap()
             for i in 0..<9 where i != 4 {
                 let sticker = app.buttons["editor.sticker.\(offset + i)"]
-                XCTAssertTrue(sticker.waitForExistence(timeout: 5), "sticker \(offset + i)")
+                XCTAssertTrue(sticker.waitForExistence(timeout: 10), "sticker \(offset + i)")
                 XCTAssertGreaterThanOrEqual(sticker.frame.width, 44)
                 XCTAssertGreaterThanOrEqual(sticker.frame.height, 44)
                 sticker.tap()
