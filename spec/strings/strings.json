@@ -478,6 +478,156 @@
       "comment": "Notation entry: clears the text.",
       "en": "Clear",
       "de": "Leeren"
+    },
+    "review.title": {
+      "comment": "Review screen: navigation title.",
+      "en": "Check your cube",
+      "de": "Prüfe deinen Würfel"
+    },
+    "review.checking": {
+      "comment": "Review: shown while the cube is being checked.",
+      "en": "Checking…",
+      "de": "Wird geprüft …"
+    },
+    "review.valid": {
+      "comment": "Review: the cube is valid and can be solved.",
+      "en": "This cube can be solved.",
+      "de": "Dieser Würfel ist lösbar."
+    },
+    "review.solve": {
+      "comment": "Review: primary button that starts the solver.",
+      "en": "Solve",
+      "de": "Lösen"
+    },
+    "review.edit": {
+      "comment": "Review: secondary button back to entering colours or moves.",
+      "en": "Edit",
+      "de": "Bearbeiten"
+    },
+    "failure.count.title": {
+      "comment": "TDD §2.4 failure title when a colour appears too often. Argument: colour name.",
+      "en": "Too many %@ stickers",
+      "de": "Zu viele Aufkleber in %@"
+    },
+    "failure.count.body": {
+      "comment": "TDD §2.4 explanation for a wrong sticker count. Argument: colour name.",
+      "en": "Each colour appears nine times. The faces with extra %@ are highlighted.",
+      "de": "Jede Farbe kommt neunmal vor. Die Seiten mit zu viel %@ sind markiert."
+    },
+    "failure.count.action": {
+      "comment": "TDD §2.4 primary action for a wrong sticker count.",
+      "en": "Review highlighted faces",
+      "de": "Markierte Seiten prüfen"
+    },
+    "failure.incomplete.title": {
+      "comment": "Failure title when stickers are missing or unknown (cannot happen from the editor; shown for imported states).",
+      "en": "This cube isn't complete",
+      "de": "Dieser Würfel ist unvollständig"
+    },
+    "failure.incomplete.body": {
+      "comment": "Explanation for missing or unknown stickers, or a wrong centre.",
+      "en": "Some stickers are missing or not colours of this cube.",
+      "de": "Einige Aufkleber fehlen oder haben keine Farbe dieses Würfels."
+    },
+    "failure.piece.title": {
+      "comment": "TDD §2.4 failure title for an unknown or duplicate piece or a reflected corner.",
+      "en": "This piece can't exist",
+      "de": "Dieses Teil kann es nicht geben"
+    },
+    "failure.piece.body": {
+      "comment": "TDD §2.4 explanation for an impossible piece.",
+      "en": "The highlighted corner or edge has a colour combination no cube has.",
+      "de": "Die markierte Ecke oder Kante hat eine Farbkombination, die kein Würfel hat."
+    },
+    "failure.piece.action": {
+      "comment": "TDD §2.4 primary action for an impossible piece.",
+      "en": "Fix this piece",
+      "de": "Dieses Teil korrigieren"
+    },
+    "failure.unsolvable.title": {
+      "comment": "TDD §2.4 failure title for a twist, flip or parity failure.",
+      "en": "This cube can't be solved by turning",
+      "de": "Dieser Würfel lässt sich durch Drehen nicht lösen"
+    },
+    "failure.unsolvable.body": {
+      "comment": "TDD §2.4 explanation for a twist, flip or parity failure.",
+      "en": "A sticker may have been read wrongly, or a piece on the cube has been twisted or reassembled.",
+      "de": "Vielleicht wurde ein Aufkleber falsch erfasst, oder ein Teil des Würfels wurde verdreht oder neu zusammengesetzt."
+    },
+    "failure.unsolvable.action": {
+      "comment": "Primary action for a twist, flip or parity failure in release 1 (guided fixes come later): check the colours again.",
+      "en": "Check the colours",
+      "de": "Farben prüfen"
+    },
+    "failure.budget.title": {
+      "comment": "TDD §2.4 title when the solver ran out of time.",
+      "en": "Still searching",
+      "de": "Suche dauert noch"
+    },
+    "failure.budget.body": {
+      "comment": "TDD §2.4 explanation when the solver ran out of time.",
+      "en": "This one is taking longer than usual.",
+      "de": "Dieser dauert länger als üblich."
+    },
+    "failure.budget.action": {
+      "comment": "TDD §2.4 primary action when the solver ran out of time.",
+      "en": "Retry with more time",
+      "de": "Mit mehr Zeit erneut versuchen"
+    },
+    "failure.budget.cancel": {
+      "comment": "TDD §2.4 secondary action when the solver ran out of time.",
+      "en": "Cancel",
+      "de": "Abbrechen"
+    },
+    "failure.tables.title": {
+      "comment": "TDD §2.4 title when the solver's data failed its check.",
+      "en": "Solver data needs repair",
+      "de": "Löserdaten müssen repariert werden"
+    },
+    "failure.tables.body": {
+      "comment": "TDD §2.4 explanation when the solver's data failed its check.",
+      "en": "The solver's data file failed its check.",
+      "de": "Die Datendatei des Lösers hat ihre Prüfung nicht bestanden."
+    },
+    "failure.tables.action": {
+      "comment": "TDD §2.4 primary action: rebuild and re-verify the solver data on the device.",
+      "en": "Repair now",
+      "de": "Jetzt reparieren"
+    },
+    "failure.tables.help": {
+      "comment": "TDD §2.4 secondary action: show help.",
+      "en": "Help",
+      "de": "Hilfe"
+    },
+    "failure.tables.helptext": {
+      "comment": "Help text for the solver-data failure.",
+      "en": "The solver builds its data on this device and checks it before use. Repair builds it again. If that keeps failing, restart the app; your solves stay on the device.",
+      "de": "Der Löser erzeugt seine Daten auf diesem Gerät und prüft sie vor der Nutzung. „Reparieren“ erzeugt sie neu. Wenn das wiederholt scheitert, starte die App neu; deine Lösungen bleiben auf dem Gerät."
+    },
+    "failure.internal.title": {
+      "comment": "TDD §2.4 title for an internal error.",
+      "en": "Something went wrong",
+      "de": "Etwas ist schiefgelaufen"
+    },
+    "failure.internal.body": {
+      "comment": "TDD §2.4 explanation for an internal error.",
+      "en": "The solution failed its safety check and was discarded. Your cube state is kept.",
+      "de": "Die Lösung hat ihre Sicherheitsprüfung nicht bestanden und wurde verworfen. Dein Würfel bleibt erhalten."
+    },
+    "failure.internal.action": {
+      "comment": "TDD §2.4 primary action for an internal error.",
+      "en": "Try again",
+      "de": "Erneut versuchen"
+    },
+    "failure.internal.copy": {
+      "comment": "TDD §2.4 secondary action: copies a diagnostic ID to the clipboard.",
+      "en": "Copy diagnostic ID",
+      "de": "Diagnose-ID kopieren"
+    },
+    "failure.internal.copied": {
+      "comment": "Confirmation after copying the diagnostic ID. Argument: the ID.",
+      "en": "Copied %@",
+      "de": "%@ kopiert"
     }
   }
 }

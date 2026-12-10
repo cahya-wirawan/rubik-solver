@@ -13,7 +13,7 @@ struct SolveFlowView: View {
                 switch session.state.screen {
                 case .home: SolveHomeView()
                 case .entry: EntryView()
-                case .review: ReviewPlaceholderView()
+                case .review: ReviewView()
                 case .solving: SolvingView()
                 case .player: PlayerView()
                 case .solved: SolvedView()
@@ -48,18 +48,5 @@ private struct EntryView: View {
         }
             .onAppear { if !coachSeen { showingCoach = true } }
             .sheet(isPresented: $showingCoach, onDismiss: { coachSeen = true }) { CoachOverlay() }
-    }
-}
-
-/// Until review (S1-15) lands: shows the cube and lets a valid one be solved.
-private struct ReviewPlaceholderView: View {
-    @Environment(AppModel.self) private var model
-    var body: some View {
-        let state = model.session.state
-        VStack(spacing: Tokens.Spacing.unit * 4) {
-            if let draft = state.draft { CubeNetView(facelets: draft.facelets) }
-            if state.validation == nil { ProgressView() }
-        }
-        .padding()
     }
 }

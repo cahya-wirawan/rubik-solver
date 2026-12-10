@@ -103,3 +103,15 @@ private func scrambled(_ moves: String) throws -> String {
     #expect(runner.state.failure == nil)
     #expect(runner.log.last == "stale_result")
 }
+
+@MainActor
+@Test func anInjectedSolverOutcomeReachesTheController() async throws {
+    let runner = SessionRunner(solver: FixedOutcomeSolver(outcome: "tables_unavailable"))
+    runner.send(.start(source: "editor", facelets: solved))
+    runner.send(.assembled)
+    await waitFor(runner) { $0.validation != nil }
+    runner.send(.confirm)
+    await runner.settle()
+    #expect(runner.state.screen == .review)
+    #expect(runner.state.failure == "tables_unavailable")
+}
