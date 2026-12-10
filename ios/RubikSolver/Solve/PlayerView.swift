@@ -107,7 +107,7 @@ struct PlayerView: View {
 }
 
 /// "White on top, green in front", with glyph chips; emphasized after a pause (TDD §8).
-private struct GripReminder: View {
+struct GripReminder: View {
     let start: String
     let emphasized: Bool
 
@@ -138,7 +138,7 @@ private struct GripReminder: View {
 
 /// The move as arrow, sentence and notation (TDD §8). The sentence style shows both; the
 /// notation style shows the token, and VoiceOver reads the sentence in either style.
-private struct CurrentMove: View {
+struct CurrentMove: View {
     let instruction: MoveInstruction
     let style: InstructionStyle
 
@@ -174,7 +174,7 @@ private struct CurrentMove: View {
 
 /// One tick per move; dragging or VoiceOver adjust seeks (TDD §8). Left to right in every
 /// locale, since it is the direction of time.
-private struct Scrubber: View {
+struct Scrubber: View {
     let position: Int
     let count: Int
     let seek: (Int) -> Void
@@ -203,7 +203,7 @@ private struct Scrubber: View {
     }
 }
 
-private struct Transport: View {
+struct Transport: View {
     let position: Int
     let back: () -> Void
     let forward: () -> Void

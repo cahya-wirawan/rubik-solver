@@ -152,12 +152,20 @@ enum Strings {
     static let failureUnsolvableBody = LocalizedStringResource("failure.unsolvable.body", defaultValue: "A sticker may have been read wrongly, or a piece on the cube has been twisted or reassembled.")
     /// TDD §2.4 failure title for a twist, flip or parity failure.
     static let failureUnsolvableTitle = LocalizedStringResource("failure.unsolvable.title", defaultValue: "This cube can't be solved by turning")
+    /// History: swipe action that deletes one solve.
+    static let historyDelete = LocalizedStringResource("history.delete", defaultValue: "Delete")
     /// History empty state: explains local-only storage (TDD §2.3).
     static let historyEmptyBody = LocalizedStringResource("history.empty.body", defaultValue: "Your solves are stored only on this device.")
     /// History empty state: heading.
     static let historyEmptyTitle = LocalizedStringResource("history.empty.title", defaultValue: "No solves yet")
+    /// History row for VoiceOver. Arguments: source (e.g. Entered colours), date, method, number of moves as text.
+    static func historyRow(_ a1: String, _ a2: String, _ a3: String, _ a4: String) -> LocalizedStringResource {
+        LocalizedStringResource("history.row", defaultValue: "\(a1), \(a2), \(a3), \(a4)")
+    }
     /// Navigation title of the History screen.
     static let historyTitle = LocalizedStringResource("history.title", defaultValue: "History")
+    /// Solving method shown in History: the computer's two-phase solver.
+    static let methodKociemba = LocalizedStringResource("method.kociemba", defaultValue: "Computer solve")
     /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the back face's centre. Never translate notation letters.
     static func moveBackClockwise(_ a1: String) -> LocalizedStringResource {
         LocalizedStringResource("move.back.clockwise", defaultValue: "Turn the back face (\(a1)) clockwise, as seen from the front")
@@ -312,6 +320,10 @@ enum Strings {
     static let playerStyleSentences = LocalizedStringResource("player.style.sentences", defaultValue: "Sentences")
     /// Player screen: navigation title.
     static let playerTitle = LocalizedStringResource("player.title", defaultValue: "Solution")
+    /// History replay: shown after the last move.
+    static let replayFinished = LocalizedStringResource("replay.finished", defaultValue: "Solved")
+    /// History replay screen: navigation title.
+    static let replayTitle = LocalizedStringResource("replay.title", defaultValue: "Replay")
     /// Review: shown while the cube is being checked.
     static let reviewChecking = LocalizedStringResource("review.checking", defaultValue: "Checking…")
     /// Review: secondary button back to entering colours or moves.
@@ -324,6 +336,18 @@ enum Strings {
     static let reviewValid = LocalizedStringResource("review.valid", defaultValue: "This cube can be solved.")
     /// Settings: button that shows the entry tips again next time.
     static let settingsCoach = LocalizedStringResource("settings.coach", defaultValue: "Show entry tips again")
+    /// Settings: section about stored data.
+    static let settingsData = LocalizedStringResource("settings.data", defaultValue: "Data")
+    /// Settings: explanation under the data section.
+    static let settingsDataFooter = LocalizedStringResource("settings.data.footer", defaultValue: "Solves are stored only on this iPhone.")
+    /// Settings: button that deletes every stored solve and the unfinished cube.
+    static let settingsDeleteall = LocalizedStringResource("settings.deleteall", defaultValue: "Delete all data")
+    /// Settings: destructive confirmation button.
+    static let settingsDeleteallAction = LocalizedStringResource("settings.deleteall.action", defaultValue: "Delete all")
+    /// Settings: confirmation question before deleting all data.
+    static let settingsDeleteallConfirm = LocalizedStringResource("settings.deleteall.confirm", defaultValue: "Delete all solves and the unfinished cube? This can't be undone.")
+    /// Settings: shown after all data was deleted.
+    static let settingsDeleteallDone = LocalizedStringResource("settings.deleteall.done", defaultValue: "All data deleted")
     /// Settings section shown only in debug builds, with the M0 spike screens.
     static let settingsDeveloper = LocalizedStringResource("settings.developer", defaultValue: "Developer")
     /// Button that closes the Settings sheet.
@@ -368,6 +392,16 @@ enum Strings {
     }
     /// Solved screen: button that starts over.
     static let solvedNew = LocalizedStringResource("solved.new", defaultValue: "New solve")
+    /// Solved screen: the solve could not be saved because storage is unavailable.
+    static let solvedNotsaved = LocalizedStringResource("solved.notsaved", defaultValue: "Not saved: storage is unavailable")
+    /// Solved screen: confirmation that the solve is in History.
+    static let solvedSaved = LocalizedStringResource("solved.saved", defaultValue: "Saved to History on this iPhone")
+    /// Solved screen: button that shares the solution as text.
+    static let solvedShare = LocalizedStringResource("solved.share", defaultValue: "Share solution")
+    /// Shared text. Arguments: cube state as 54 letters, number of moves, moves in notation. Keep the letters as they are.
+    static func solvedShareText(_ a1: String, _ a2: Int, _ a3: String) -> LocalizedStringResource {
+        LocalizedStringResource("solved.share.text", defaultValue: "Cube: \(a1)\nSolution in \(a2) moves: \(a3)")
+    }
     /// Solved screen: heading.
     static let solvedTitle = LocalizedStringResource("solved.title", defaultValue: "Solved!")
     /// VoiceOver label for the solving screen's cube while the search runs.

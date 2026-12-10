@@ -1,5 +1,6 @@
 import CoreData
 import Foundation
+import Observation
 import RubikSession
 
 /// A completed solve (TDD §9).
@@ -47,8 +48,11 @@ public enum PersistenceError: Error, Equatable {
 /// Local persistence with Core Data: solve records and the in-progress draft (TDD §5.2, §9).
 /// Doubles as the session runner's `SessionStore`.
 @MainActor
+@Observable
 public final class SolveStore: SessionStore {
-    public let container: NSPersistentContainer
+    @ObservationIgnored public let container: NSPersistentContainer
+    /// Bumped on every change to the records, so views can reload.
+    public private(set) var recordsRevision = 0
     private var context: NSManagedObjectContext { container.viewContext }
 
     /// The default on-disk location: Application Support/RubikSolver/Solves.sqlite.
@@ -140,6 +144,7 @@ public final class SolveStore: SessionStore {
         o.setValue(record.penalty, forKey: "penalty")
         o.setValue(record.computeTimeMs.map { Int64($0) }, forKey: "computeTimeMs")
         try context.save()
+        recordsRevision += 1
     }
 
     /// All records, newest first.
@@ -168,6 +173,7 @@ public final class SolveStore: SessionStore {
         request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
         for o in try context.fetch(request) { context.delete(o) }
         try context.save()
+        recordsRevision += 1
     }
 
     /// Deletes every record and the draft (Settings › Delete all data).
@@ -176,6 +182,7 @@ public final class SolveStore: SessionStore {
             for o in try context.fetch(NSFetchRequest<NSManagedObject>(entityName: entity)) { context.delete(o) }
         }
         try context.save()
+        recordsRevision += 1
     }
 
     // MARK: Draft

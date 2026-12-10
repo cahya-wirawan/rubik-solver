@@ -11,10 +11,11 @@ enum Destination: String, CaseIterable {
 /// the Solve and History headers. The appearance setting applies to the whole window live.
 struct AppShell: View {
     @AppStorage(ThemePreference.storageKey) private var theme: ThemePreference = .system
-    @State private var selection: Destination = .solve
+    @Environment(AppModel.self) private var model
 
     var body: some View {
-        TabView(selection: $selection) {
+        @Bindable var model = model
+        TabView(selection: $model.destination) {
             Tab(value: Destination.solve) {
                 SolveFlowView()
             } label: {

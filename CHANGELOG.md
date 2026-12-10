@@ -33,6 +33,23 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Solved screen, History and delete-all (S1-18, #27, TDD §2.3, §9):
+  - Solved has a short celebration (a static badge with Reduce Motion) and a success haptic.
+    It confirms the solve was saved (or says it wasn't), and offers **Share solution** as
+    text with no identifiers.
+  - History lists saved solves with source, date, method and move count. Tap to replay,
+    swipe to delete. Replay uses the player's parts without touching the unfinished draft.
+    The empty state offers the demo cube.
+  - Settings › Data › **Delete all data**, with confirmation, removes every record and the
+    draft.
+  - `SolveStore` is `@Observable`, with a `recordsRevision` counter.
+  - Debug `-ui-test-store NAME [-ui-test-reset-store]` keeps a store across relaunches, so
+    a UI test can show that a saved solve replays after a restart.
+
+### Fixed
+
+- The strings generator now escapes newlines and tabs in Swift literals.
+
 - 2D net player (S1-17, #26, TDD §4, §8):
   - Each move shows as an arrow, a sentence naming the face and its colour ("Turn the right
     face (Red) up"), and notation. A Sentences/Notation style is kept in `player.style`, and

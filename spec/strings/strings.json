@@ -389,6 +389,81 @@
       "en": "Done",
       "de": "Fertig"
     },
+    "history.delete": {
+      "comment": "History: swipe action that deletes one solve.",
+      "en": "Delete",
+      "de": "Löschen"
+    },
+    "history.row": {
+      "comment": "History row for VoiceOver. Arguments: source (e.g. Entered colours), date, method, number of moves as text.",
+      "en": "%@, %@, %@, %@",
+      "de": "%@, %@, %@, %@"
+    },
+    "method.kociemba": {
+      "comment": "Solving method shown in History: the computer's two-phase solver.",
+      "en": "Computer solve",
+      "de": "Computerlösung"
+    },
+    "replay.title": {
+      "comment": "History replay screen: navigation title.",
+      "en": "Replay",
+      "de": "Wiedergabe"
+    },
+    "replay.finished": {
+      "comment": "History replay: shown after the last move.",
+      "en": "Solved",
+      "de": "Gelöst"
+    },
+    "solved.saved": {
+      "comment": "Solved screen: confirmation that the solve is in History.",
+      "en": "Saved to History on this iPhone",
+      "de": "Im Verlauf auf diesem iPhone gespeichert"
+    },
+    "solved.notsaved": {
+      "comment": "Solved screen: the solve could not be saved because storage is unavailable.",
+      "en": "Not saved: storage is unavailable",
+      "de": "Nicht gespeichert: Speicher nicht verfügbar"
+    },
+    "solved.share": {
+      "comment": "Solved screen: button that shares the solution as text.",
+      "en": "Share solution",
+      "de": "Lösung teilen"
+    },
+    "solved.share.text": {
+      "comment": "Shared text. Arguments: cube state as 54 letters, number of moves, moves in notation. Keep the letters as they are.",
+      "en": "Cube: %@\nSolution in %lld moves: %@",
+      "de": "Würfel: %@\nLösung in %lld Zügen: %@"
+    },
+    "settings.data": {
+      "comment": "Settings: section about stored data.",
+      "en": "Data",
+      "de": "Daten"
+    },
+    "settings.data.footer": {
+      "comment": "Settings: explanation under the data section.",
+      "en": "Solves are stored only on this iPhone.",
+      "de": "Lösungen werden nur auf diesem iPhone gespeichert."
+    },
+    "settings.deleteall": {
+      "comment": "Settings: button that deletes every stored solve and the unfinished cube.",
+      "en": "Delete all data",
+      "de": "Alle Daten löschen"
+    },
+    "settings.deleteall.confirm": {
+      "comment": "Settings: confirmation question before deleting all data.",
+      "en": "Delete all solves and the unfinished cube? This can't be undone.",
+      "de": "Alle Lösungen und den unfertigen Würfel löschen? Das lässt sich nicht rückgängig machen."
+    },
+    "settings.deleteall.action": {
+      "comment": "Settings: destructive confirmation button.",
+      "en": "Delete all",
+      "de": "Alles löschen"
+    },
+    "settings.deleteall.done": {
+      "comment": "Settings: shown after all data was deleted.",
+      "en": "All data deleted",
+      "de": "Alle Daten gelöscht"
+    },
     "solved.title": {
       "comment": "Solved screen: heading.",
       "en": "Solved!",

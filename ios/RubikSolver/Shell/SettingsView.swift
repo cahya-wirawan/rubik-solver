@@ -5,6 +5,9 @@ struct SettingsView: View {
     @AppStorage(ThemePreference.storageKey) private var theme: ThemePreference = .system
     @AppStorage(CoachOverlay.seenKey) private var coachSeen = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) private var model
+    @State private var confirmingDeleteAll = false
+    @State private var deletedAll = false
 
     var body: some View {
         NavigationStack {
@@ -23,6 +26,25 @@ struct SettingsView: View {
                     Button(Strings.settingsCoach) { coachSeen = false }
                         .disabled(!coachSeen)
                         .accessibilityIdentifier("settings.coach")
+                }
+
+                Section {
+                    Button(role: .destructive) { confirmingDeleteAll = true } label: {
+                        Text(deletedAll ? Strings.settingsDeleteallDone : Strings.settingsDeleteall)
+                    }
+                    .disabled(model.store == nil || deletedAll)
+                    .accessibilityIdentifier("settings.deleteall")
+                    .confirmationDialog(Text(Strings.settingsDeleteallConfirm), isPresented: $confirmingDeleteAll,
+                                        titleVisibility: .visible) {
+                        Button(role: .destructive) {
+                            deletedAll = (try? model.deleteAllData()) != nil
+                        } label: { Text(Strings.settingsDeleteallAction) }
+                            .accessibilityIdentifier("settings.deleteall.confirm")
+                    }
+                } header: {
+                    Text(Strings.settingsData)
+                } footer: {
+                    Text(Strings.settingsDataFooter)
                 }
 
                 #if DEBUG
@@ -53,5 +75,5 @@ struct SettingsView: View {
 }
 
 #Preview {
-    SettingsView()
+    SettingsView().environment(AppModel(arguments: ["-in-memory-store"]))
 }

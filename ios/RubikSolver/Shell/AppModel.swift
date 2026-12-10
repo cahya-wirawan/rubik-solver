@@ -18,7 +18,7 @@ final class AppModel {
         var store: SolveStore?
         var failure: String?
         do {
-            store = try SolveStore(url: arguments.contains("-in-memory-store") ? nil : SolveStore.defaultURL())
+            store = try SolveStore(url: arguments.contains("-in-memory-store") ? nil : Self.storeURL(arguments: arguments))
         } catch {
             failure = String(describing: error)
         }
@@ -44,6 +44,43 @@ final class AppModel {
         }
         #endif
         return CoreCubeSolver()
+    }
+
+    /// The tab shown (TDD §2.1); History's empty state can switch to Solve for the demo.
+    var destination: Destination = .solve
+
+    /// Starts the demo cube (TDD §2.2) on the Solve tab.
+    func startDemo() {
+        destination = .solve
+        session.send(.start(source: "demo", facelets: CubeMath.demoFacelets))
+        session.send(.assembled)
+    }
+
+    /// Settings › Delete all data (TDD §9): every record and the draft, in memory too.
+    func deleteAllData() throws {
+        try store?.deleteAll()
+        switch session.state.screen {
+        case .solved: session.send(.done)
+        case .home where session.state.draft == nil: break
+        default: session.send(.reset)
+        }
+    }
+
+    /// The store's file. Debug builds take `-ui-test-store NAME` for a store in the temporary
+    /// directory that survives relaunches, and `-ui-test-reset-store` to start it empty.
+    private static func storeURL(arguments: [String]) throws -> URL {
+        #if DEBUG
+        if let name = UserDefaults.standard.string(forKey: "ui-test-store") {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).sqlite")
+            if arguments.contains("-ui-test-reset-store") {
+                for suffix in ["", "-wal", "-shm"] {
+                    try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + suffix))
+                }
+            }
+            return url
+        }
+        #endif
+        return try SolveStore.defaultURL()
     }
 
     /// Back to Solve home from an entry screen; the draft stays and can be resumed.
