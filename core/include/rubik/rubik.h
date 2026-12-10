@@ -24,7 +24,7 @@ extern "C" {
 #endif
 
 #define RUBIK_API_VERSION_MAJOR 0
-#define RUBIK_API_VERSION_MINOR 2
+#define RUBIK_API_VERSION_MINOR 3
 #define RUBIK_API_VERSION_PATCH 0
 
 /* API version of the linked library as MAJOR * 10000 + MINOR * 100 + PATCH. */
@@ -57,12 +57,16 @@ enum {
     RUBIK_FAILURE_UNKNOWN_STICKER = 2, /* positions = facelets not in "URFDLB". */
     RUBIK_FAILURE_WRONG_CENTER = 3,    /* positions = the centre; symbol = letter expected there. */
     RUBIK_FAILURE_COLOR_COUNT = 4,     /* symbol = colour, count = how many; positions if over 9. */
-    /* Steps 2-4, reserved for S1-03. */
-    RUBIK_FAILURE_UNKNOWN_PIECE = 5,
-    RUBIK_FAILURE_DUPLICATE_PIECE = 6,
-    RUBIK_FAILURE_EDGE_FLIP = 7,
-    RUBIK_FAILURE_CORNER_TWIST = 8,
-    RUBIK_FAILURE_PARITY = 9
+    /* Step 2: pieces. One failure per position or duplicated piece. */
+    RUBIK_FAILURE_UNKNOWN_PIECE = 5,   /* positions = the facelets of a corner or edge whose colours
+                                          fit no piece (includes reflected corners). */
+    RUBIK_FAILURE_DUPLICATE_PIECE = 6, /* positions = facelets of every position holding the same
+                                          piece; count = how many copies. */
+    /* Step 3: orientation sums. Global: no single sticker can be blamed, so no positions. */
+    RUBIK_FAILURE_EDGE_FLIP = 7,       /* The edge flips add up to an odd number. */
+    RUBIK_FAILURE_CORNER_TWIST = 8,    /* count = corner twist sum mod 3 (1 or 2). */
+    /* Step 4: permutation parity. Global, no positions. */
+    RUBIK_FAILURE_PARITY = 9           /* Corner and edge permutation parities differ. */
 };
 
 /* One failure. Positions are facelet indices 0-53 in URFDLB order (TDD §6). */
@@ -74,21 +78,40 @@ typedef struct {
     uint8_t positions[RUBIK_FACELET_COUNT];
 } rubik_failure;
 
+#define RUBIK_CORNER_COUNT 8
+#define RUBIK_EDGE_COUNT 12
+
+/* Cubie state (TDD §6): position i holds piece cp[i] with orientation co[i] (0-2), and edge
+ * piece ep[i] with orientation eo[i] (0-1). Positions and pieces are numbered
+ * URF UFL ULB UBR DFR DLF DBL DRB and UR UF UL UB DR DF DL DB FR FL BL BR. */
 typedef struct {
-    uint32_t failure_count; /* 0 means no failure was found by the checks that ran. */
+    uint8_t cp[RUBIK_CORNER_COUNT];
+    uint8_t co[RUBIK_CORNER_COUNT];
+    uint8_t ep[RUBIK_EDGE_COUNT];
+    uint8_t eo[RUBIK_EDGE_COUNT];
+} rubik_cubies;
+
+typedef struct {
+    uint32_t failure_count; /* 0 means the state is valid; then `cubies` holds it. */
     uint32_t truncated;     /* 1 if more than RUBIK_MAX_FAILURES failures were found. */
     rubik_failure failures[RUBIK_MAX_FAILURES];
+    rubik_cubies cubies;    /* Filled only when failure_count is 0; zero otherwise. */
 } rubik_validation;
 
 /*
  * Check `length` bytes of `facelets` (54 ASCII face letters, URFDLB order) and fill `out`.
  *
- * Returns RUBIK_STATUS_OK with failure_count > 0 when the input is invalid.
+ * Runs the four steps of TDD §6 in order and stops after the first step that finds a
+ * failure, so later failure kinds are only reported once earlier steps pass:
+ *   1. length, alphabet, centres, nine stickers per colour;
+ *   2. every corner and edge is a real piece (no unknown colours, no reflected corners) and
+ *      appears exactly once;
+ *   3. edge flips sum to an even number and corner twists to a multiple of three;
+ *   4. corner and edge permutations have equal parity.
+ * Within a step, all failures are reported (up to RUBIK_MAX_FAILURES).
  *
- * SPIKE (S0-05): only step 1 of TDD §6 is implemented (length, alphabet, centres, colour
- * counts). If step 1 finds no failure the function returns RUBIK_STATUS_NOT_IMPLEMENTED,
- * because the piece, orientation, and parity checks arrive in S1-03. It never reports an
- * unchecked state as valid.
+ * Returns RUBIK_STATUS_OK in both cases: failure_count > 0 when the input is invalid, and
+ * failure_count == 0 with `cubies` filled when it is a legal, solvable state.
  *
  * Thread-safe; does not retain `facelets` after returning.
  */

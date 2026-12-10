@@ -11,6 +11,7 @@ import rubik_oracle as o
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE_FILE = ROOT / "spec" / "fixtures" / "moves.txt"
 CUBIE_FIXTURE_FILE = ROOT / "spec" / "fixtures" / "cubies.txt"
+VALIDATION_FIXTURE_FILE = ROOT / "spec" / "fixtures" / "validation.txt"
 
 # --- Independent source: Kociemba's cubie-level definitions --------------------------------
 #
@@ -141,6 +142,26 @@ class Cubies(unittest.TestCase):
         committed = CUBIE_FIXTURE_FILE.read_text(encoding="utf-8").splitlines()
         self.assertEqual(committed, o.cubie_fixture_lines(),
                          "spec/fixtures/cubies.txt is stale; regenerate it with `make fixtures`")
+
+
+class ValidationFixtures(unittest.TestCase):
+    def test_committed_validation_fixture_file_matches_oracle(self):
+        committed = VALIDATION_FIXTURE_FILE.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(committed, o.validation_fixture_lines(),
+                         "spec/fixtures/validation.txt is stale; regenerate it with `make fixtures`")
+
+    def test_every_tdd_failure_class_has_a_case(self):
+        kinds = {k for _, _, ks in o.validation_cases() for k in ks.split(",") if k}
+        self.assertEqual(kinds, {"wrong_length", "unknown_sticker", "wrong_center", "color_count",
+                                 "unknown_piece", "duplicate_piece", "edge_flip", "corner_twist",
+                                 "parity"})
+
+    def test_edits_keep_nine_of_each_colour_where_intended(self):
+        for name, facelets, kinds in o.validation_cases():
+            if "color_count" in kinds or "wrong_length" in kinds:
+                continue
+            with self.subTest(name=name):
+                self.assertTrue(all(facelets.count(c) == 9 for c in o.FACES))
 
 
 class Geometry(unittest.TestCase):

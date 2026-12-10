@@ -45,10 +45,20 @@ private let solved = "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"
     #expect(failures.first?.positions == [0, 1])
 }
 
-@Test func stepOneCleanStateIsNotReportedValid() {
-    #expect(throws: RubikCoreError.notImplemented) {
-        try RubikCore.validate(solved)
-    }
+@Test func solvedStateIsValid() throws {
+    #expect(try RubikCore.validate(solved).isEmpty)
+}
+
+@Test func pieceAndParityFailuresCrossTheBridge() throws {
+    var reflected = Array(solved)
+    reflected.swapAt(9, 20)  // URF corner mirrored
+    #expect(try RubikCore.validate(String(reflected)) ==
+        [ValidationFailure(kind: .unknownPiece, symbol: nil, count: 0, positions: [8, 9, 20])])
+
+    var swapped = Array(solved)
+    swapped.swapAt(5, 7)  // UR and UF edges exchanged
+    swapped.swapAt(10, 19)
+    #expect(try RubikCore.validate(String(swapped)).map(\.kind) == [.parity])
 }
 
 @Test func unknownKindsAreKeptNotDropped() {

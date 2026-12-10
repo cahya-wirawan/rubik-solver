@@ -136,6 +136,38 @@ std::optional<CubieCube> to_cubies(const Facelets &facelets) {
     return c;
 }
 
+namespace {
+
+template <size_t N>
+int permutation_parity(const std::array<uint8_t, N> &perm) {
+    int inversions = 0;
+    for (size_t i = 0; i < N; ++i) {
+        for (size_t j = i + 1; j < N; ++j) inversions += perm[i] > perm[j] ? 1 : 0;
+    }
+    return inversions % 2;
+}
+
+}  // namespace
+
+int corner_parity(const CubieCube &cube) { return permutation_parity(cube.cp); }
+int edge_parity(const CubieCube &cube) { return permutation_parity(cube.ep); }
+
+int twist_sum(const CubieCube &cube) {
+    int sum = 0;
+    for (uint8_t o : cube.co) sum += o;
+    return sum % 3;
+}
+
+int flip_sum(const CubieCube &cube) {
+    int sum = 0;
+    for (uint8_t o : cube.eo) sum += o;
+    return sum % 2;
+}
+
+bool is_solvable(const CubieCube &cube) {
+    return twist_sum(cube) == 0 && flip_sum(cube) == 0 && corner_parity(cube) == edge_parity(cube);
+}
+
 std::optional<Facelets> facelets_from_string(std::string_view text) {
     if (text.size() != kFaceletCount) return std::nullopt;
     Facelets f{};

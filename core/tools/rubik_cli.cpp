@@ -16,7 +16,7 @@ static int usage() {
                  "\n"
                  "commands:\n"
                  "  version              print the core API version\n"
-                 "  validate FACELETS    check 54 facelets in URFDLB order; exit 0 if no failure\n"
+                 "  validate FACELETS    check 54 facelets in URFDLB order (TDD §6); exit 0 if valid\n"
                  "  cubies FACELETS      print cp co ep eo of 54 facelets (? = fits no piece)\n"
                  "  apply MOVES [FROM]   apply moves (tokens U R2 F' ...) to FROM (default solved)\n"
                  "  apply-batch          read <facelets>TAB<moves> lines on stdin, print the results\n");
@@ -41,10 +41,6 @@ static const char *kind_name(rubik_failure_kind kind) {
 static int validate(const std::string &facelets) {
     rubik_validation v;
     const rubik_status status = rubik_validate(facelets.data(), facelets.size(), &v);
-    if (status == RUBIK_STATUS_NOT_IMPLEMENTED) {
-        std::printf("step 1 passed; piece, orientation and parity checks are not implemented yet\n");
-        return 3;
-    }
     if (status != RUBIK_STATUS_OK) {
         std::fprintf(stderr, "error: status %d\n", static_cast<int>(status));
         return 2;
@@ -61,6 +57,7 @@ static int validate(const std::string &facelets) {
         std::printf("\n");
     }
     if (v.truncated) std::printf("(more failures not shown)\n");
+    if (v.failure_count == 0) std::printf("valid\n");
     return v.failure_count ? 1 : 0;
 }
 

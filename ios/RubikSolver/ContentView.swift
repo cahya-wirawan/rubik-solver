@@ -45,14 +45,11 @@ struct ContentView: View {
 
 enum Outcome: Equatable {
     case failures([ValidationFailure])
-    case passedImplementedChecks
     case error(String)
 
     init(facelets: String) {
         do {
             self = .failures(try RubikCore.validate(facelets))
-        } catch RubikCoreError.notImplemented {
-            self = .passedImplementedChecks
         } catch {
             self = .error(String(describing: error))
         }
@@ -65,7 +62,7 @@ private struct OutcomeView: View {
     var body: some View {
         switch outcome {
         case .failures(let failures) where failures.isEmpty:
-            Text("No failures found")
+            Label("Valid cube state", systemImage: "checkmark.circle")
         case .failures(let failures):
             ForEach(Array(failures.enumerated()), id: \.offset) { _, failure in
                 VStack(alignment: .leading, spacing: 4) {
@@ -79,9 +76,6 @@ private struct OutcomeView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
-        case .passedImplementedChecks:
-            Label("Step 1 passed. Piece, orientation and parity checks are not implemented yet.",
-                  systemImage: "info.circle")
         case .error(let message):
             Label("Core error: \(message)", systemImage: "xmark.octagon")
                 .foregroundStyle(.red)
@@ -100,8 +94,8 @@ extension ValidationFailure {
         case .colorCount: return "\(face) appears \(count) times, expected 9"
         case .unknownPiece: return "A piece that does not exist"
         case .duplicatePiece: return "A piece appears twice"
-        case .edgeFlip: return "One edge is flipped"
-        case .cornerTwist: return "One corner is twisted"
+        case .edgeFlip: return "Edge flips do not add up (one edge flipped)"
+        case .cornerTwist: return "Corner twists do not add up (one corner twisted)"
         case .parity: return "Two pieces are swapped"
         case .unrecognized(let raw): return "Unrecognized failure \(raw)"
         }
