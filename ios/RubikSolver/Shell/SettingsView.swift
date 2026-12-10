@@ -35,6 +35,7 @@ struct SettingsView: View {
                     .accessibilityIdentifier("settings.style")
                     Text(Strings.settingsGlyphsFooter)
                         .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(Tokens.Colors.textSecondary)
                 } header: {
                     Text(Strings.settingsCube)
@@ -54,7 +55,10 @@ struct SettingsView: View {
                     .accessibilityIdentifier("settings.deleteall")
                     Text(Strings.settingsDataFooter)
                         .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(Tokens.Colors.textSecondary)
+                    NavigationLink { LicencesView() } label: { Text(Strings.settingsLicences) }
+                        .accessibilityIdentifier("settings.licences")
                     .confirmationDialog(Text(Strings.settingsDeleteallConfirm), isPresented: $confirmingDeleteAll,
                                         titleVisibility: .visible) {
                         Button(role: .destructive) {
@@ -65,6 +69,7 @@ struct SettingsView: View {
                 } header: {
                     Text(Strings.settingsData)
                 }
+
 
                 #if DEBUG
                 Section {

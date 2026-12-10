@@ -65,13 +65,15 @@ checked. Relative links in this template are written for the copied location in
 ## 6. Privacy, licences, and size
 
 - [ ] Privacy manifest declares a reason for every required-reason API used by the app and its
-      dependencies (system uptime, user defaults, file timestamps).
+      dependencies (system uptime, user defaults, file timestamps). `make privacy-check` (also in
+      CI) compares the manifest with the sources.
 - [ ] Declared permissions match actual use.
 - [ ] No image buffers, cube identifiers, or raw BLE packets in logs (TDD §9).
 - [ ] Dependencies pinned; their redistribution terms checked; licence screen generated from the
       pinned set.
 - [ ] App Store privacy details ("nutrition label") match actual data use.
-- [ ] Download size ≤ 75 MB per device, compressed (TDD §10.1).
+- [ ] Download size ≤ 75 MB per device, compressed (TDD §10.1). `make size-check` gives a
+      zip estimate; confirm in App Store Connect's size report for the uploaded build.
 
 ## 7. Versioning
 

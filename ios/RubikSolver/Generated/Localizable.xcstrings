@@ -1297,6 +1297,24 @@
         }
       }
     },
+    "licences.intro": {
+      "comment": "Licence screen: explanation above the list.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese App enthält die folgende Open-Source-Software. Jede Lizenz wird vollständig angezeigt, wie es ihre Autoren verlangen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This app includes the following open-source software. Each licence is shown in full, as its authors require."
+          }
+        }
+      }
+    },
     "method.kociemba": {
       "comment": "Solving method shown in History: the computer's two-phase solver.",
       "extractionState": "manual",
@@ -2535,6 +2553,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Each colour has its own symbol, so you never need to tell colours apart. Colour pickers always show symbols and names."
+          }
+        }
+      }
+    },
+    "settings.licences": {
+      "comment": "Settings: link to the open-source licence texts.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open-Source-Lizenzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open-source licences"
           }
         }
       }

@@ -33,6 +33,15 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Release preparation for M1 (S1-26, #35, partial):
+  - **Settings › Data › Open-source licences** shows every bundled `licenses/*.txt` in full.
+  - `make privacy-check` (also in CI) checks that the privacy manifest declares exactly the
+    required-reason APIs the sources use.
+  - `make size-check` measures a Release device build. On 2026-12-10 it was 0.7 MB
+    compressed, against the 75 MB budget.
+  - `docs/m1-submission.md` covers the manual pass (S1-24), the TestFlight beta (S1-25) and
+    the App Store metadata draft, which need the paid enrolment and people.
+
 - Main-flow UI test and CI screenshots (S1-23, #32): `MainFlowUITests` types a scramble with
   the keypad, solves it, follows every move to Solved, and finds the solve in History. CI
   runs it and the both-theme screen-state captures with every PR, and uploads the result

@@ -64,6 +64,16 @@
       "en": "Solving still works. Restart the app to try again. If this keeps happening, free up some space on your iPhone.",
       "de": "Lösen funktioniert weiterhin. Starte die App neu, um es noch einmal zu versuchen. Wenn das öfter passiert, schaffe etwas Platz auf deinem iPhone."
     },
+    "settings.licences": {
+      "comment": "Settings: link to the open-source licence texts.",
+      "en": "Open-source licences",
+      "de": "Open-Source-Lizenzen"
+    },
+    "licences.intro": {
+      "comment": "Licence screen: explanation above the list.",
+      "en": "This app includes the following open-source software. Each licence is shown in full, as its authors require.",
+      "de": "Diese App enthält die folgende Open-Source-Software. Jede Lizenz wird vollständig angezeigt, wie es ihre Autoren verlangen."
+    },
     "settings.title": {
       "comment": "Navigation title of the Settings screen, and the label of the button that opens it.",
       "en": "Settings",

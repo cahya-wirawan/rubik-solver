@@ -10,7 +10,7 @@ IOS_DESTINATION ?= platform=iOS Simulator,id=$(shell python3 scripts/pick_simula
 XCODEBUILD := xcodebuild -project ios/RubikSolver.xcodeproj -scheme RubikSolver \
 	-derivedDataPath $(BUILD_DIR)/ios CURRENT_PROJECT_VERSION=$(BUILD_NUMBER) CODE_SIGNING_ALLOWED=NO
 
-.PHONY: release-build archive upload help all core core-sanitize oracle oracle-compare solver-corpus fixtures tokens tokens-check strings strings-check swift-test ios ios-build ios-project store-screenshots app-icon clean
+.PHONY: release-build archive upload help all core core-sanitize oracle oracle-compare solver-corpus fixtures tokens tokens-check strings strings-check swift-test ios ios-build ios-project store-screenshots app-icon size-check privacy-check clean
 
 help:
 	@echo "make core           build the C++ core and run its tests"
@@ -28,6 +28,8 @@ help:
 	@echo "make ios-build      generate the Xcode project and build the app only"
 	@echo "make store-screenshots  every screen state in both themes on a 6.9-inch simulator, into build/store-screenshots"
 	@echo "make app-icon       redraw the app icon from the tokens (scripts/make_app_icon.swift)"
+	@echo "make size-check     Release device build, then its size against the 75 MB budget (TDD §10)"
+	@echo "make privacy-check  the privacy manifest declares exactly the required-reason APIs in use"
 	@echo "make release-build  build the Release configuration for devices, unsigned (compile check)"
 	@echo "make archive        signed Release archive (needs ios/Config/Signing.local.xcconfig)"
 	@echo "make upload         export the archive and upload it to App Store Connect"
@@ -106,6 +108,12 @@ store-screenshots: ios-project
 
 app-icon:
 	swift scripts/make_app_icon.swift ios/RubikSolver/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+
+size-check: release-build
+	python3 scripts/size_check.py $(BUILD_DIR)/ios-release/Build/Products/Release-iphoneos/RubikSolver.app
+
+privacy-check:
+	python3 scripts/check_privacy_manifest.py
 
 release-build: ios-project
 	xcodebuild -project ios/RubikSolver.xcodeproj -scheme RubikSolver -configuration Release \
