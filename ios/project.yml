@@ -43,6 +43,18 @@ targets:
           UIInterfaceOrientationLandscapeRight
         ENABLE_PREVIEWS: YES
 
+  RubikSolverUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [RubikSolverUITests]
+    dependencies:
+      - target: RubikSolver
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).RubikSolverUITests
+        TEST_TARGET_NAME: RubikSolver
+
   RubikSolverTests:
     type: bundle.unit-test
     platform: iOS
@@ -65,3 +77,4 @@ schemes:
     test:
       targets:
         - RubikSolverTests
+        - RubikSolverUITests

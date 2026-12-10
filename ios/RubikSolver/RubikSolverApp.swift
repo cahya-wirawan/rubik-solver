@@ -19,7 +19,7 @@ struct RubikSolverApp: App {
         } else if arguments.contains("-preview-renderer") {
             NavigationStack { RendererSpikeView(autoplay: arguments.contains("-renderer-autoplay")) }
         } else {
-            ContentView()
+            AppShell()
         }
     }
 }

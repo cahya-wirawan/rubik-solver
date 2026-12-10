@@ -33,6 +33,14 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- App shell (S1-09, #18): Solve and History tabs, Settings as a sheet from both headers with a
+  live appearance switch (Automatic, Light, Dark) that persists, and the M0 spike screens
+  under Settings › Developer in Debug builds. UI strings now come from
+  `spec/strings/strings.json` (English and German) through `scripts/generate_strings.py`,
+  which writes a String Catalog and typed `Strings` keys (`make strings`, checked in CI).
+  New UI test target with navigation and appearance tests. The privacy manifest declares
+  UserDefaults (CA92.1).
+
 - Move notation, grammar version 1 (S1-04, #13): `rubik_parse_moves` parses
   whitespace-separated `[URFDLB](2|')?` tokens, reads typographic primes as `'`, caps input at
   200 tokens, and rejects wide, slice, and rotation tokens (and bad turns or unknown tokens)
