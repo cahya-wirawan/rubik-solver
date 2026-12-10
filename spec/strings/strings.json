@@ -73,6 +73,186 @@
       "comment": "Settings section shown only in debug builds, with the M0 spike screens.",
       "en": "Developer",
       "de": "Entwicklung"
+    },
+    "color.white": {
+      "comment": "Name of the white sticker colour, used next to glyphs and in VoiceOver.",
+      "en": "White",
+      "de": "Weiß"
+    },
+    "color.yellow": {
+      "comment": "Name of the yellow sticker colour.",
+      "en": "Yellow",
+      "de": "Gelb"
+    },
+    "color.red": {
+      "comment": "Name of the red sticker colour.",
+      "en": "Red",
+      "de": "Rot"
+    },
+    "color.orange": {
+      "comment": "Name of the orange sticker colour.",
+      "en": "Orange",
+      "de": "Orange"
+    },
+    "color.blue": {
+      "comment": "Name of the blue sticker colour.",
+      "en": "Blue",
+      "de": "Blau"
+    },
+    "color.green": {
+      "comment": "Name of the green sticker colour.",
+      "en": "Green",
+      "de": "Grün"
+    },
+    "face.u": {
+      "comment": "Name of the cube's top face.",
+      "en": "Top",
+      "de": "Oben"
+    },
+    "face.r": {
+      "comment": "Name of the cube's right face.",
+      "en": "Right",
+      "de": "Rechts"
+    },
+    "face.f": {
+      "comment": "Name of the cube's front face.",
+      "en": "Front",
+      "de": "Vorne"
+    },
+    "face.d": {
+      "comment": "Name of the cube's bottom face.",
+      "en": "Bottom",
+      "de": "Unten"
+    },
+    "face.l": {
+      "comment": "Name of the cube's left face.",
+      "en": "Left",
+      "de": "Links"
+    },
+    "face.b": {
+      "comment": "Name of the cube's back face.",
+      "en": "Back",
+      "de": "Hinten"
+    },
+    "cube.face.a11y": {
+      "comment": "VoiceOver label of one face in a cube diagram: face name, then its nine colours in reading order.",
+      "en": "%@ face: %@",
+      "de": "Seite %@: %@"
+    },
+    "cube.orbiting.a11y": {
+      "comment": "VoiceOver label of the decorative rotating cube on the Solve home screen.",
+      "en": "A Rubik's cube",
+      "de": "Ein Zauberwürfel"
+    },
+    "solve.demo.title": {
+      "comment": "Solve home: button that starts the demo (a fixed scrambled cube) so people without a cube can see the player.",
+      "en": "Try a demo cube",
+      "de": "Demo-Würfel ausprobieren"
+    },
+    "solve.demo.body": {
+      "comment": "Solve home: one line under the demo button.",
+      "en": "See how a solution is shown, step by step.",
+      "de": "Sieh dir an, wie eine Lösung Schritt für Schritt gezeigt wird."
+    },
+    "solve.resume.title": {
+      "comment": "Solve home: heading of the card for an unfinished cube entry.",
+      "en": "Unfinished cube",
+      "de": "Nicht fertiger Würfel"
+    },
+    "solve.resume.action": {
+      "comment": "Solve home: button that continues the unfinished cube entry.",
+      "en": "Continue",
+      "de": "Fortsetzen"
+    },
+    "solve.resume.discard": {
+      "comment": "Solve home: button that throws away the unfinished cube entry.",
+      "en": "Discard",
+      "de": "Verwerfen"
+    },
+    "solve.recent.title": {
+      "comment": "Solve home: heading above the last three solves.",
+      "en": "Recent solves",
+      "de": "Letzte Lösungen"
+    },
+    "solve.recent.moves": {
+      "comment": "A solve's length, e.g. in lists. Argument: number of moves.",
+      "en": "%lld moves",
+      "de": "%lld Züge"
+    },
+    "source.editor": {
+      "comment": "Where a cube came from: entered sticker by sticker.",
+      "en": "Entered colours",
+      "de": "Farben eingegeben"
+    },
+    "source.notation": {
+      "comment": "Where a cube came from: typed as a scramble.",
+      "en": "Typed scramble",
+      "de": "Verdrehung eingetippt"
+    },
+    "source.demo": {
+      "comment": "Where a cube came from: the built-in demo.",
+      "en": "Demo cube",
+      "de": "Demo-Würfel"
+    },
+    "source.scan": {
+      "comment": "Where a cube came from: scanned with the camera.",
+      "en": "Scanned",
+      "de": "Gescannt"
+    },
+    "solving.title": {
+      "comment": "Solving screen: title while the solver works.",
+      "en": "Finding a solution…",
+      "de": "Lösung wird gesucht …"
+    },
+    "solving.cancel": {
+      "comment": "Solving screen: button that stops the search.",
+      "en": "Cancel",
+      "de": "Abbrechen"
+    },
+    "player.title": {
+      "comment": "Player screen: navigation title.",
+      "en": "Solution",
+      "de": "Lösung"
+    },
+    "player.next": {
+      "comment": "Player: button that shows the next move.",
+      "en": "Next move",
+      "de": "Nächster Zug"
+    },
+    "player.previous": {
+      "comment": "Player: button that goes back one move.",
+      "en": "Previous move",
+      "de": "Vorheriger Zug"
+    },
+    "player.progress": {
+      "comment": "Player: progress. Arguments: current move number, number of moves.",
+      "en": "Move %lld of %lld",
+      "de": "Zug %lld von %lld"
+    },
+    "player.start": {
+      "comment": "Player: shown before the first move instead of the progress.",
+      "en": "Ready: hold your cube as shown",
+      "de": "Bereit: Halte deinen Würfel wie gezeigt"
+    },
+    "player.close": {
+      "comment": "Player: button that leaves the player and returns to the Solve home.",
+      "en": "Close",
+      "de": "Schließen"
+    },
+    "solved.title": {
+      "comment": "Solved screen: heading.",
+      "en": "Solved!",
+      "de": "Gelöst!"
+    },
+    "solved.moves": {
+      "comment": "Solved screen: summary. Argument: number of moves.",
+      "en": "Solved in %lld moves",
+      "de": "In %lld Zügen gelöst"
+    },
+    "solved.new": {
+      "comment": "Solved screen: button that starts over.",
+      "en": "New solve",
+      "de": "Neu lösen"
     }
   }
 }

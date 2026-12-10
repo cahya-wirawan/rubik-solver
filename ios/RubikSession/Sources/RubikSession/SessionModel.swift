@@ -1,9 +1,9 @@
 // State, events and effects of the session controller (TDD §5.2), as defined by
-// spec/session/session-spec.json version 1. JSON field names follow the spec (snake_case), so
+// spec/session/session-spec.json version 2 (2 adds home.discard). JSON field names follow the spec (snake_case), so
 // the conformance vectors decode directly and a Kotlin port can share them.
 
 /// Version of spec/session/session-spec.json this implementation follows.
-public let sessionSpecVersion = 1
+public let sessionSpecVersion = 2
 
 public enum Screen: String, Codable, Sendable {
     case home, entry, review, solving, player, solved

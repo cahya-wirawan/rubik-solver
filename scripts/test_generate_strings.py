@@ -49,6 +49,21 @@ class Validation(unittest.TestCase):
     def test_missing_comment(self):
         self.broken(lambda s: s["strings"]["tab.solve"].pop("comment"))
 
+    def test_positional_specifiers_only_in_translations(self):
+        def mutate(s):
+            s["strings"]["x.count"] = {"comment": "c", "en": "%1$lld of %2$lld", "de": "%2$lld von %1$lld"}
+        self.broken(mutate)
+        ok = copy.deepcopy(self.source)
+        ok["strings"]["x.count"] = {"comment": "c", "en": "%lld of %lld", "de": "%2$lld von %1$lld"}
+        g.validate(ok)
+
+    def test_format_strings_become_typed_functions(self):
+        s = copy.deepcopy(self.source)
+        s["strings"]["x.count"] = {"comment": "c", "en": "%@ has \"%lld\" moves", "de": "%@ hat %lld Züge"}
+        swift = g.swift_source(s)
+        self.assertIn('static func xCount(_ a1: String, _ a2: Int) -> LocalizedStringResource {', swift)
+        self.assertIn('LocalizedStringResource("x.count", defaultValue: "\\(a1) has \\"\\(a2)\\" moves")', swift)
+
     def test_swift_names(self):
         self.assertEqual(g.swift_name("history.empty.title"), "historyEmptyTitle")
 

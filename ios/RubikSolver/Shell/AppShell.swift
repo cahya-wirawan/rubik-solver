@@ -16,7 +16,7 @@ struct AppShell: View {
     var body: some View {
         TabView(selection: $selection) {
             Tab(value: Destination.solve) {
-                SolveHomeView()
+                SolveFlowView()
             } label: {
                 Label(Strings.tabSolve, systemImage: "cube")
             }

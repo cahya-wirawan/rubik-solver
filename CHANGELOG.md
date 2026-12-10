@@ -33,6 +33,16 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Solve home, first run and demo cube (S1-12, #21, TDD §2.2–2.3):
+  - The Solve tab follows the session controller's screen.
+  - Home has a slowly orbiting 3D cube (still under Reduce Motion), **Try a demo cube**
+    (one tap to the player), a resume card for an unfinished draft (continue or discard),
+    and the last three solves.
+  - First versions of the solving, player and solved screens, and a 2D cube net where
+    every sticker has a glyph and VoiceOver names each face's colours.
+  - Session spec version 2 adds `home.discard`.
+  - The string generator emits typed functions for format strings (e.g.
+    `Strings.playerProgress(_:_:)`); English must not use positional specifiers.
 - Local persistence with Core Data (S1-11, #20, TDD §9):
   - A new `RubikPersistence` Swift target stores `SolveRecord`s and the in-progress draft
     (the session state as JSON). It also serves as the session runner's store.
