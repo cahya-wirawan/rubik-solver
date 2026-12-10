@@ -33,6 +33,14 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- C API 0.5.0 and async Swift wrapper for moves and solving (S1-08, #17):
+  - New C calls: `rubik_apply_moves`, `rubik_solve` (with a `rubik_cancel_token` handle), and
+    `rubik_prepare_solver` (prepare or repair the tables). New status
+    `RUBIK_STATUS_INVALID_STATE`.
+  - Swift: `RubikCore.parseMoves`, `applyMoves`, `solve` (async, on a background queue; task
+    cancellation stops the search) and `prepareSolver`.
+  - Wrapper tests cover every status code and solve outcome.
+  - The bridge spike screen can scramble and solve.
 - Solver corpus and nightly benchmark (S1-07, #16): `spec/fixtures/solver-corpus.txt`, generated
   by the oracle, holds 1,000 uniformly sampled legal states plus near-solved, hard and
   target-state groups (TDD §12). `make solver-corpus` solves it with the Release CLI, replays

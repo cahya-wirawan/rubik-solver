@@ -24,7 +24,7 @@ extern "C" {
 #endif
 
 #define RUBIK_API_VERSION_MAJOR 0
-#define RUBIK_API_VERSION_MINOR 4
+#define RUBIK_API_VERSION_MINOR 5
 #define RUBIK_API_VERSION_PATCH 0
 
 /* API version of the linked library as MAJOR * 10000 + MINOR * 100 + PATCH. */
@@ -42,7 +42,9 @@ enum {
     RUBIK_STATUS_INVALID_ARGUMENT = 1, /* A required pointer was NULL. The result is untouched. */
     RUBIK_STATUS_NOT_IMPLEMENTED = 2, /* The operation is not complete yet (see its comment). */
     RUBIK_STATUS_INTERNAL_ERROR = 3,  /* Unexpected failure inside the core. Treat as a bug. */
-    RUBIK_STATUS_UNSUPPORTED_VERSION = 4 /* A grammar or format version this library lacks. */
+    RUBIK_STATUS_UNSUPPORTED_VERSION = 4, /* A grammar or format version this library lacks. */
+    RUBIK_STATUS_INVALID_STATE = 5    /* The facelets are not a legal, solvable cube; call
+                                         rubik_validate to learn why. The result is untouched. */
 };
 
 /* ---- Validation (TDD §5.1, §6) ------------------------------------------------------ */
@@ -174,6 +176,85 @@ typedef struct {
  */
 rubik_status rubik_parse_moves(const char *text, size_t length, int32_t grammar_version,
                                rubik_parse_result *out);
+
+/*
+ * Apply `move_count` moves to the cube `facelets` (`length` bytes, 54 face letters) and write
+ * the 54 facelets of the result to `out_facelets` (not NUL-terminated).
+ *
+ * RUBIK_STATUS_INVALID_STATE if `facelets` is not a legal, solvable cube;
+ * RUBIK_STATUS_INVALID_ARGUMENT if a pointer is NULL (moves may be NULL when move_count is 0)
+ * or a move has a face outside 0-5 or quarter_turns outside 1-3. Thread-safe.
+ */
+rubik_status rubik_apply_moves(const char *facelets, size_t length, const rubik_move *moves,
+                               uint32_t move_count, char out_facelets[RUBIK_FACELET_COUNT]);
+
+/* ---- Solving (TDD §5.1, §7.3) ------------------------------------------------------- */
+
+/*
+ * Cancellation token for a running solve. A handle: create it, pass it to rubik_solve, and
+ * call rubik_cancel_token_cancel from any thread to stop that solve early. Destroy it once
+ * rubik_solve has returned and no thread will cancel it any more. A token stays cancelled.
+ */
+typedef struct rubik_cancel_token rubik_cancel_token;
+
+/* A new, uncancelled token, or NULL if out of memory. */
+rubik_cancel_token *rubik_cancel_token_create(void);
+/* Thread-safe; may be called while rubik_solve runs, and more than once. NULL is ignored. */
+void rubik_cancel_token_cancel(rubik_cancel_token *token);
+/* Frees the token. NULL is ignored. */
+void rubik_cancel_token_destroy(rubik_cancel_token *token);
+
+/* How a solve ended (TDD §7.3). Values are stable; new outcomes are only added. */
+typedef int32_t rubik_solve_outcome;
+enum {
+    RUBIK_SOLVE_OK = 0,                 /* moves hold a verified solution (none if already there). */
+    RUBIK_SOLVE_INVALID_STATE = 1,      /* The start or target is not a legal, solvable cube. */
+    RUBIK_SOLVE_BUDGET_EXHAUSTED = 2,   /* No solution within the time budget. Retryable. */
+    RUBIK_SOLVE_CANCELLED = 3,          /* The token was cancelled. */
+    RUBIK_SOLVE_TABLES_UNAVAILABLE = 4, /* Solver tables missing or corrupt. Retryable; see
+                                           rubik_prepare_solver to repair them. */
+    RUBIK_SOLVE_INTERNAL_ERROR = 5      /* A solution failed replay verification, or a bug. */
+};
+
+#define RUBIK_MAX_SOLUTION_MOVES 25 /* Upper bound of max_length. */
+
+typedef struct {
+    const char *facelets;  /* Start state, 54 face letters. Read only during the call. */
+    size_t facelets_length;
+    const char *target;    /* Target state, or NULL (with target_length 0) for solved. To reach
+                              target P from start A the core solves P^-1 * A. */
+    size_t target_length;
+    uint32_t budget_ms;    /* Search time budget on the monotonic clock. */
+    int32_t max_length;    /* Longest acceptable solution in HTM, 0-RUBIK_MAX_SOLUTION_MOVES. */
+    rubik_cancel_token *cancel; /* May be NULL. */
+} rubik_solve_request;
+
+typedef struct {
+    rubik_solve_outcome outcome;
+    uint32_t move_count;   /* Moves of the solution; 0 unless outcome is RUBIK_SOLVE_OK. */
+    rubik_move moves[RUBIK_MAX_SOLUTION_MOVES];
+} rubik_solve_result;
+
+/*
+ * Solve `request` and fill `out`. Kociemba two-phase search (min2phase port, D-003). Every
+ * solution is replayed from the start state and must reach the target exactly; if it does
+ * not, the outcome is RUBIK_SOLVE_INTERNAL_ERROR and no moves are returned.
+ *
+ * Returns RUBIK_STATUS_OK whenever `out` holds an outcome, including invalid states; and
+ * RUBIK_STATUS_INVALID_ARGUMENT if a pointer is NULL or max_length is out of range.
+ * Blocks the calling thread for up to about budget_ms; call it off the main thread. Builds
+ * the solver tables on first use (see rubik_prepare_solver). Thread-safe; several solves may
+ * run at once. Does not retain anything from `request` after returning.
+ */
+rubik_status rubik_solve(const rubik_solve_request *request, rubik_solve_result *out);
+
+/*
+ * Build and verify the solver tables now (they are otherwise built by the first solve), or,
+ * if `repair` is non-zero, discard them and build them again: the "Solver data needs repair"
+ * action (TDD §2.4). Sets *ready to 1 if the solver is usable afterwards, else 0.
+ * RUBIK_STATUS_INVALID_ARGUMENT if `ready` is NULL. Thread-safe; blocks while building.
+ */
+rubik_status rubik_prepare_solver(int32_t repair, int32_t *ready);
 
 #ifdef __cplusplus
 } /* extern "C" */

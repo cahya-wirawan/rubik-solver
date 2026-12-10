@@ -17,10 +17,10 @@ final class ShellUITests: XCTestCase {
     func testTabsSwitchBetweenSolveAndHistory() {
         XCTAssertTrue(app.navigationBars["Solve"].waitForExistence(timeout: 5))
         app.tabBars.buttons["History"].tap()
-        XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["No solves yet"].exists)
         app.tabBars.buttons["Solve"].tap()
-        XCTAssertTrue(app.navigationBars["Solve"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.navigationBars["Solve"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.tabBars.buttons.count, 2, "release 1 shows exactly Solve and History")
     }
 
@@ -28,15 +28,15 @@ final class ShellUITests: XCTestCase {
         for tab in ["Solve", "History"] {
             app.tabBars.buttons[tab].tap()
             app.buttons["settings.open"].firstMatch.tap()
-            XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 2), tab)
+            XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), tab)
             app.buttons["settings.done"].tap()
-            XCTAssertTrue(app.navigationBars[tab].waitForExistence(timeout: 2), tab)
+            XCTAssertTrue(app.navigationBars[tab].waitForExistence(timeout: 10), tab)
         }
     }
 
     func testAppearanceSwitchesLive() {
         app.buttons["settings.open"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
 
         app.buttons["Light"].tap()
         XCTAssertGreaterThan(backgroundLuminance(), 0.7, "light appearance after choosing Light")

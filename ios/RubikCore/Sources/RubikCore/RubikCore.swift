@@ -18,24 +18,37 @@ public enum RubikCore {
                 rubik_validate(chars.baseAddress, chars.count, &result)  // NULL is allowed when count is 0
             }
         }
-        switch status {
-        case Int32(RUBIK_STATUS_OK):
-            return ValidationFailure.list(from: &result)
-        case Int32(RUBIK_STATUS_NOT_IMPLEMENTED):
-            throw RubikCoreError.notImplemented
-        case Int32(RUBIK_STATUS_INVALID_ARGUMENT):
-            throw RubikCoreError.invalidArgument
-        default:
-            throw RubikCoreError.internalError(status: status)
-        }
+        try RubikCoreError.check(status)
+        return ValidationFailure.list(from: &result)
     }
 }
 
-/// Failures of a core call itself, as opposed to findings about the cube.
+/// Failures of a core call itself (its `rubik_status`), as opposed to findings about the cube.
 public enum RubikCoreError: Error, Equatable, Sendable {
+    /// A pointer or value the core rejects, e.g. a move with 4 quarter turns.
     case invalidArgument
     case notImplemented
-    case internalError(status: Int32)
+    /// Unexpected failure inside the core; treat as a bug.
+    case internalError
+    /// A grammar or format version the linked core does not support.
+    case unsupportedVersion
+    /// The facelets are not a legal, solvable cube; `RubikCore.validate` says why.
+    case invalidState
+    /// A status added to the core after this wrapper was written.
+    case unrecognizedStatus(Int32)
+
+    /// Throws the error for a non-OK status. Every `rubik_status` maps here (S1-08).
+    static func check(_ status: rubik_status) throws {
+        switch status {
+        case Int32(RUBIK_STATUS_OK): return
+        case Int32(RUBIK_STATUS_INVALID_ARGUMENT): throw RubikCoreError.invalidArgument
+        case Int32(RUBIK_STATUS_NOT_IMPLEMENTED): throw RubikCoreError.notImplemented
+        case Int32(RUBIK_STATUS_INTERNAL_ERROR): throw RubikCoreError.internalError
+        case Int32(RUBIK_STATUS_UNSUPPORTED_VERSION): throw RubikCoreError.unsupportedVersion
+        case Int32(RUBIK_STATUS_INVALID_STATE): throw RubikCoreError.invalidState
+        default: throw RubikCoreError.unrecognizedStatus(status)
+        }
+    }
 }
 
 /// One structured finding from validation. Positions are facelet indices 0–53.
