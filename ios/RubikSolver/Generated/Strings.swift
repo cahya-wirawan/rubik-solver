@@ -278,8 +278,14 @@ enum Strings {
     static let solvedNew = LocalizedStringResource("solved.new", defaultValue: "New solve")
     /// Solved screen: heading.
     static let solvedTitle = LocalizedStringResource("solved.title", defaultValue: "Solved!")
+    /// VoiceOver label for the solving screen's cube while the search runs.
+    static let solvingA11y = LocalizedStringResource("solving.a11y", defaultValue: "The cube being solved")
     /// Solving screen: button that stops the search.
     static let solvingCancel = LocalizedStringResource("solving.cancel", defaultValue: "Cancel")
+    /// Solving screen: shown once the search has taken longer than one second.
+    static let solvingStill = LocalizedStringResource("solving.still", defaultValue: "Still working…")
+    /// Solving screen: explanation under 'Still working'. The search ends on its own within a few seconds.
+    static let solvingStillBody = LocalizedStringResource("solving.still.body", defaultValue: "Hard positions take a few seconds. You can cancel at any time.")
     /// Solving screen: title while the solver works.
     static let solvingTitle = LocalizedStringResource("solving.title", defaultValue: "Finding a solution…")
     /// Where a cube came from: the built-in demo.

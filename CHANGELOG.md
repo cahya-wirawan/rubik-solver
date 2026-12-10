@@ -33,6 +33,12 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Solving state (S1-16, #25, TDD §2.3): the cube pulses while the search runs (a plain spinner with
+  Reduce Motion), "Still working" appears and is announced after 1 s, and Cancel returns
+  to review. Runner tests show that a result for a cancelled or superseded request is
+  dropped, even if it arrives while a newer search is still running, and that retrying after
+  a timeout uses the longer budget. Debug `-solver-delay-ms N` delays the fault solver.
+
 - Review and failure messages (S1-15, #24, TDD §2.3–2.4):
   - Review shows the six faces with the core's validation result. A valid cube offers
     **Solve**; an invalid one shows the §2.4 title, explanation and action, and highlights

@@ -37,8 +37,10 @@ final class AppModel {
     /// The core solver; Debug builds take `-solver-fault OUTCOME` to drill the §2.4 messages.
     private static func solver(arguments: [String]) -> CubeSolver {
         #if DEBUG
-        if let outcome = UserDefaults.standard.string(forKey: "solver-fault") {
-            return FixedOutcomeSolver(outcome: outcome)
+        let defaults = UserDefaults.standard
+        if let outcome = defaults.string(forKey: "solver-fault") {
+            // `-solver-delay-ms N` holds the result back, to drill the solving screen.
+            return FixedOutcomeSolver(outcome: outcome, delay: .milliseconds(defaults.integer(forKey: "solver-delay-ms")))
         }
         #endif
         return CoreCubeSolver()

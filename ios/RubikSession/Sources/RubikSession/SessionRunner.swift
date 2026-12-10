@@ -30,16 +30,22 @@ public struct CoreCubeSolver: CubeSolver {
     }
 }
 
-/// Always ends with `outcome` (no moves unless "ok" with `moves`); for tests and fault drills.
+/// Always ends with `outcome` (no moves unless "ok" with `moves`) after `delay`; for tests and
+/// fault drills. Cancelling during the delay ends with "cancelled", as the core does.
 public struct FixedOutcomeSolver: CubeSolver {
     public let outcome: String
     public let moves: [String]
-    public init(outcome: String, moves: [String] = []) {
+    public let delay: Duration
+    public init(outcome: String, moves: [String] = [], delay: Duration = .zero) {
         self.outcome = outcome
         self.moves = moves
+        self.delay = delay
     }
     public func solve(_ facelets: String, budgetMs: Int) async -> (outcome: String, moves: [String]) {
-        (outcome, moves)
+        if delay > .zero {
+            do { try await Task.sleep(for: delay) } catch { return ("cancelled", []) }
+        }
+        return (outcome, moves)
     }
 }
 
