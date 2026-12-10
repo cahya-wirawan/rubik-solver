@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FIXTURE_FILE = ROOT / "spec" / "fixtures" / "moves.txt"
 CUBIE_FIXTURE_FILE = ROOT / "spec" / "fixtures" / "cubies.txt"
 VALIDATION_FIXTURE_FILE = ROOT / "spec" / "fixtures" / "validation.txt"
+CORPUS_FILE = ROOT / "spec" / "fixtures" / "solver-corpus.txt"
 
 # --- Independent source: Kociemba's cubie-level definitions --------------------------------
 #
@@ -142,6 +143,69 @@ class Cubies(unittest.TestCase):
         committed = CUBIE_FIXTURE_FILE.read_text(encoding="utf-8").splitlines()
         self.assertEqual(committed, o.cubie_fixture_lines(),
                          "spec/fixtures/cubies.txt is stale; regenerate it with `make fixtures`")
+
+
+def is_legal(facelets):
+    """Legal by TDD §6 steps 2-4, read through the oracle's own cubie reading."""
+    cp, co, ep, eo = o.cubies(facelets)
+    if None in cp + ep or sorted(cp) != o._I8 or sorted(ep) != o._I12:
+        return False
+    return sum(co) % 3 == 0 and sum(eo) % 2 == 0 and o._parity(cp) == o._parity(ep)
+
+
+class SolverCorpus(unittest.TestCase):
+    def test_facelets_from_cubies_inverts_cubies(self):
+        rng = random.Random(7)
+        for _ in range(200):
+            f = o.apply_moves(o.SOLVED, " ".join(rng.choice(o.ALL_MOVES) for _ in range(25)))
+            self.assertEqual(o.facelets_from_cubies(*o.cubies(f)), f)
+        for _ in range(200):
+            c = o.random_legal_cubies(rng)
+            self.assertEqual(o.cubies(o.facelets_from_cubies(*c)), tuple(map(list, c)))
+
+    def test_facelets_from_cubies_matches_kociemba_mapping(self):
+        rng = random.Random(8)
+        for _ in range(100):
+            c = o.random_legal_cubies(rng)
+            self.assertEqual(o.facelets_from_cubies(*c), kociemba_facelets(*c))
+
+    def test_parity(self):
+        self.assertEqual(o._parity(list(range(8))), 0)
+        self.assertEqual(o._parity([1, 0, 2, 3]), 1)
+        self.assertEqual(o._parity([1, 2, 0, 3]), 0)
+        self.assertEqual(o._parity([1, 2, 3, 0]), 1)
+
+    def test_random_states_are_legal_and_spread(self):
+        rng = random.Random(9)
+        states = [o.random_legal_cubies(rng) for _ in range(3000)]
+        for cp, co, ep, eo in states[:300]:
+            self.assertTrue(is_legal(o.facelets_from_cubies(cp, co, ep, eo)))
+        # Both parities and every corner twist value occur; the URF slot sees every corner.
+        self.assertEqual({o._parity(cp) for cp, _, _, _ in states}, {0, 1})
+        self.assertEqual({co[0] for _, co, _, _ in states}, {0, 1, 2})
+        counts = [sum(1 for cp, _, _, _ in states if cp[0] == piece) for piece in range(8)]
+        self.assertTrue(all(250 < n < 500 for n in counts), counts)
+
+    def test_committed_corpus_matches_oracle(self):
+        committed = CORPUS_FILE.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(committed, o.corpus_lines(),
+                         "spec/fixtures/solver-corpus.txt is stale; regenerate it with `make fixtures`")
+
+    def test_corpus_states_are_legal_and_grouped(self):
+        rows = [line.split("\t") for line in o.corpus_lines() if not line.startswith("#")]
+        groups = {}
+        for group, label, facelets, target in rows:
+            groups[group] = groups.get(group, 0) + 1
+            self.assertTrue(is_legal(facelets), label)
+            if target:
+                self.assertTrue(is_legal(target), label)
+        self.assertEqual(groups["uniform"], 1000)
+        self.assertGreaterEqual(groups["hard"], 10)
+        self.assertGreaterEqual(groups["target"], 10)
+        self.assertIn("solved", [r[1] for r in rows if r[0] == "near"])
+        self.assertEqual(len({r[1] for r in rows}), len(rows), "labels are unique")
+        uniform = [r[2] for r in rows if r[0] == "uniform"]
+        self.assertEqual(len(set(uniform)), len(uniform))
 
 
 class ValidationFixtures(unittest.TestCase):

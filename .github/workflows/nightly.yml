@@ -1,0 +1,49 @@
+# Nightly solver corpus (Implementation Plan §4.3, S1-07; TDD §12).
+# Release build of the core CLI solves spec/fixtures/solver-corpus.txt, the oracle replays every
+# solution, and the job summary reports p50, p95, p99 and timeouts per group. Fails on any
+# failure, replay mismatch, or more than 0.1% timeouts on the uniform states.
+name: Nightly solver corpus
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  corpus:
+    name: Solver corpus (Linux, ${{ matrix.compiler }}, Release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: gcc
+            cxx: g++
+          - compiler: clang
+            cxx: clang++
+    env:
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain versions
+        run: cmake --version && $CXX --version && python3 --version && nproc
+      - name: Corpus is current
+        run: python3 -m unittest discover -s oracle -k SolverCorpus
+      - name: Solve the corpus and replay every solution
+        run: >
+          make solver-corpus
+          SOLVER_CORPUS_ARGS="--markdown corpus-${{ matrix.compiler }}.md --json corpus-${{ matrix.compiler }}.json"
+      - name: Job summary
+        if: always()
+        run: cat corpus-${{ matrix.compiler }}.md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: solver-corpus-${{ matrix.compiler }}
+          path: corpus-${{ matrix.compiler }}.*
+          if-no-files-found: ignore

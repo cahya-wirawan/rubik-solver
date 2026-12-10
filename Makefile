@@ -17,8 +17,8 @@ help:
 	@echo "make core-sanitize  same, with AddressSanitizer and UBSan"
 	@echo "make oracle         run the independent move oracle's tests"
 	@echo "make oracle-compare build the core and compare its moves with the oracle (200 random states)"
-	@echo "make solver-corpus  Release CLI: solve the 1,024-state corpus, replay with the oracle, print timings"
-	@echo "make fixtures       regenerate spec/fixtures/{moves,cubies,validation}.txt from the oracle"
+	@echo "make solver-corpus  Release CLI: solve spec/fixtures/solver-corpus.txt, replay with the oracle, report per group"
+	@echo "make fixtures       regenerate spec/fixtures/{moves,cubies,validation,solver-corpus}.txt from the oracle"
 	@echo "make tokens         regenerate ios/RubikSolver/Generated/Tokens.swift from spec/tokens"
 	@echo "make tokens-check   validate tokens (contrast rules) and check the generated Swift is current"
 	@echo "make strings        regenerate the String Catalog and Strings.swift from spec/strings"
@@ -54,12 +54,13 @@ oracle-compare: core
 solver-corpus:
 	cmake -S core -B $(BUILD_DIR)/core-release -DCMAKE_BUILD_TYPE=Release -DRUBIK_BUILD_TESTS=OFF
 	cmake --build $(BUILD_DIR)/core-release -j --target rubik
-	python3 scripts/solve_corpus.py $(BUILD_DIR)/core-release/rubik --budget-ms 2000 --max-length 21
+	python3 scripts/solve_corpus.py $(BUILD_DIR)/core-release/rubik --budget-ms 2000 --max-length 21 $(SOLVER_CORPUS_ARGS)
 
 fixtures:
 	python3 oracle/rubik_oracle.py fixtures > spec/fixtures/moves.txt
 	python3 oracle/rubik_oracle.py cubie-fixtures > spec/fixtures/cubies.txt
 	python3 oracle/rubik_oracle.py validation-fixtures > spec/fixtures/validation.txt
+	python3 oracle/rubik_oracle.py corpus > spec/fixtures/solver-corpus.txt
 
 tokens:
 	python3 scripts/generate_tokens.py
