@@ -33,6 +33,14 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Notation entry (S1-14, #23, TDD §2.3):
+  - **Type a scramble** on Solve home opens a text field with paste and a keypad of the 18
+    moves plus delete-last-move.
+  - Every change goes through the core parser. A malformed token is underlined, with a
+    reason that names it (unknown, bad turn, wide, slice, rotation, too many).
+  - The preview net holds the state after the last valid prefix, and each valid change is a
+    session edit.
+  - The Swift `NotationRejection` exposes the token's byte offset and `validPrefix(of:)`.
 - Face editor (S1-13, #22, TDD §2.3):
   - **Enter colours** on Solve home opens one large face at a time, with 76 pt stickers.
     The centre is fixed and labelled.

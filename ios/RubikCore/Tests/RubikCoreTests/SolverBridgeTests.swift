@@ -69,9 +69,14 @@ func everyFailureStatusMapsToItsError(status: Int, error: RubikCoreError) {
 
 @Test func rejectionNamesTheToken() throws {
     #expect(try RubikCore.parseMoves("R Uw2 F") ==
-        .rejected(NotationRejection(reason: .wideMove, tokenIndex: 1, token: "Uw2")))
+        .rejected(NotationRejection(reason: .wideMove, tokenIndex: 1, token: "Uw2", byteOffset: 2, byteLength: 3)))
     #expect(try RubikCore.parseMoves("x′") ==
-        .rejected(NotationRejection(reason: .rotation, tokenIndex: 0, token: "x′")))
+        .rejected(NotationRejection(reason: .rotation, tokenIndex: 0, token: "x′", byteOffset: 0, byteLength: 4)))
+    guard case .rejected(let r) = try RubikCore.parseMoves("R′ U2  M F") else {
+        Issue.record("expected a rejection")
+        return
+    }
+    #expect(r.validPrefix(of: "R′ U2  M F") == "R′ U2  ")
 }
 
 @Test func unsupportedGrammarVersionThrows() {

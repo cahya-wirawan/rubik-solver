@@ -28,6 +28,10 @@ struct SolveHomeView: View {
 
                 EntryActions(recentIsEmpty: recent.isEmpty, hasDraft: session.state.draft != nil,
                              enterColours: { session.send(.start(source: "editor", facelets: FaceEditing.blank)) },
+                             typeScramble: {
+                                 UserDefaults.standard.removeObject(forKey: NotationEntryView.textKey)
+                                 session.send(.start(source: "notation", facelets: FaceLetter.solvedFacelets))
+                             },
                              demo: {
                                  session.send(.start(source: "demo", facelets: CubeMath.demoFacelets))
                                  session.send(.assembled)
@@ -54,6 +58,7 @@ private struct EntryActions: View {
     /// A start replaces the unfinished draft, so it is offered only when there is none.
     let hasDraft: Bool
     let enterColours: () -> Void
+    let typeScramble: () -> Void
     let demo: () -> Void
 
     var body: some View {
@@ -65,6 +70,12 @@ private struct EntryActions: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("solve.entry.editor")
+                Button(action: typeScramble) {
+                    Label { Text(Strings.solveEntryNotation) } icon: { Image(systemName: "keyboard") }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("solve.entry.notation")
             }
             Button(action: demo) {
                 Label { Text(Strings.solveDemoTitle) } icon: { Image(systemName: "play.circle") }
