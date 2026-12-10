@@ -63,11 +63,15 @@ SolveResult solve_unchecked(const SolveRequest &request) {
     if (request.target && !is_valid_solvable(*request.target)) return outcome_only(SolveOutcome::invalid_state);
     if (cancelled(request)) return outcome_only(SolveOutcome::cancelled);
 
+    // Already at the target: ok with zero moves (TDD §7.3), whatever the budget, without a
+    // search or the tables.
+    const CubieCube goal = request.target ? *request.target : CubieCube::solved();
+    if (request.start == goal) return SolveResult{SolveOutcome::ok, {}};
+
     const std::shared_ptr<const min2phase::Tables> tables = acquire_tables();
     if (!tables) return outcome_only(SolveOutcome::tables_unavailable);
 
     // P⁻¹·A: the start expressed relative to the target (TDD §7.3).
-    const CubieCube goal = request.target ? *request.target : CubieCube::solved();
     const CubieCube relative = multiply(inverse(goal), request.start);
 
     min2phase::SearchLimits limits;

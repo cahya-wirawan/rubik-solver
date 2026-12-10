@@ -200,6 +200,23 @@ TEST_CASE("solver: zero budget gives budget_exhausted") {
     CHECK(result.moves.empty());
 }
 
+TEST_CASE("solver: a state already at its target is ok with zero moves, even with zero budget") {
+    SolveRequest r = request(CubieCube::solved());
+    r.budget = std::chrono::steady_clock::duration::zero();
+    SolveResult result = rubik::solve(r);
+    CHECK_EQ(result.outcome, SolveOutcome::ok);
+    CHECK(result.moves.empty());
+
+    std::mt19937 rng(5);
+    const CubieCube state = random_scramble(rng, 30);
+    r = request(state);
+    r.target = state;
+    r.budget = std::chrono::steady_clock::duration::zero();
+    result = rubik::solve(r);
+    CHECK_EQ(result.outcome, SolveOutcome::ok);
+    CHECK(result.moves.empty());
+}
+
 TEST_CASE("solver: an unreachable length limit runs out of budget") {
     // The superflip needs 20 moves, so no solution of at most 12 exists; the search runs until
     // the deadline (or, never in practice, ends without a result: also budget_exhausted).
