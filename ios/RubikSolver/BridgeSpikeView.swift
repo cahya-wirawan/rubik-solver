@@ -2,14 +2,19 @@ import RubikCore
 import SwiftUI
 
 /// S0-05 bridge spike: sends facelets through the C interface and shows the structured
-/// failures the core returns. Developer tool, reachable from Settings in debug builds only;
-/// its strings are deliberately not in the string file.
+/// failures the core returns. Since S1-08 it also scrambles with notation and solves the
+/// result asynchronously, so the core operations can be shown on a device. Developer tool,
+/// reachable from Settings in debug builds only; its strings are deliberately not in the
+/// string file.
 struct BridgeSpikeView: View {
     /// Solved cube with the first U sticker painted R: ten R stickers, eight U.
     static let sample = "RUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"
 
     @State private var facelets = BridgeSpikeView.sample
     @State private var outcome: Outcome?
+    @State private var scramble = "R U2 F' L D B2 R' U F2 D' L2 B U' R2 F D L'"
+    @State private var solveReport: String?
+    @State private var solveTask: Task<Void, Never>?
 
     var body: some View {
         Form {
@@ -27,6 +32,23 @@ struct BridgeSpikeView: View {
                     OutcomeView(outcome: outcome)
                 }
             }
+            Section("Scramble and solve") {
+                TextField("Moves", text: $scramble, axis: .vertical)
+                    .font(.body.monospaced())
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("scramble")
+                if solveTask == nil {
+                    Button("Scramble and solve", action: scrambleAndSolve)
+                        .accessibilityIdentifier("solve")
+                } else {
+                    Button("Cancel", role: .cancel) { solveTask?.cancel() }
+                }
+                if let solveReport {
+                    Text(solveReport)
+                        .font(.footnote.monospaced())
+                        .accessibilityIdentifier("solveReport")
+                }
+            }
             Section {
                 LabeledContent("Core API", value: RubikCore.apiVersion)
             }
@@ -37,6 +59,39 @@ struct BridgeSpikeView: View {
 
     private func validate() {
         outcome = Outcome(facelets: facelets)
+    }
+
+    private func scrambleAndSolve() {
+        let solved = "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"
+        do {
+            switch try RubikCore.parseMoves(scramble) {
+            case .rejected(let r):
+                solveReport = "Rejected token \(r.tokenIndex + 1) \"\(r.token)\": \(r.reason)"
+                return
+            case .moves(let moves):
+                facelets = try RubikCore.applyMoves(moves, to: solved)
+                validate()
+            }
+        } catch {
+            solveReport = "Core error: \(error)"
+            return
+        }
+        let start = facelets
+        solveReport = "Solving…"
+        solveTask = Task {
+            let began = ContinuousClock.now
+            do {
+                let result = try await RubikCore.solve(start)
+                let elapsed = ContinuousClock.now - began
+                let moves = result.moves.map(\.description).joined(separator: " ")
+                let replayed = result.outcome == .ok ? try RubikCore.applyMoves(result.moves, to: start) == solved : false
+                solveReport = "\(result.outcome) in \(elapsed.formatted(.units(allowed: [.milliseconds])))\n" +
+                    "\(result.moves.count) moves: \(moves)\nreplays to solved: \(replayed)"
+            } catch {
+                solveReport = "Core error: \(error)"
+            }
+            solveTask = nil
+        }
     }
 }
 
