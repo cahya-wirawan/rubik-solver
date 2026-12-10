@@ -33,6 +33,14 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- State restoration (S1-21, #30, TDD §5.2):
+  - After backgrounding or process death, the app returns to the same screen and draft.
+  - On launch the stored state is loaded and `restored` is sent: a solve restarts under a
+    new request ID, and review validates again.
+  - The whole state is stored when the app leaves the foreground. A draft written by a
+    newer session spec is not restored.
+  - Session spec version 4 adds `review.restored`.
+
 - Accessibility baseline (S1-20, #29, TDD §4):
   - `AccessibilityUITests` runs XCTest's accessibility audit on every release 1 screen, at
     the default and the largest text size. The skipped checks and the manual checks left

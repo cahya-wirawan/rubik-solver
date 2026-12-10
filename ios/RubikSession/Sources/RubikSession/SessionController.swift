@@ -121,6 +121,11 @@ public enum SessionController {
             s.screen = .review
             return step("solving.cancel", [.cancelSolve(requestID: active.requestID)])
 
+        case (.review, .restored):
+            guard let draft = state.draft else { return ignored }
+            s.validation = nil
+            return step("review.restored", [.validate(revision: state.revision, facelets: draft.facelets)])
+
         case (.solving, .restored):
             guard let active = state.solve, let draft = state.draft else { return ignored }
             s.solve = SolveRequestTag(requestID: state.nextRequestID, revision: active.revision, budgetMs: active.budgetMs)

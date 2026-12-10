@@ -1,6 +1,6 @@
 {
   "spec": "rubik-session",
-  "spec_version": 3,
+  "spec_version": 4,
   "format": "Each vector starts from 'initial' merged over the fresh state {screen: home, revision: 0, draft: null, validation: null, solve: null, next_request_id: 1, failure: null, player: null}. Each step applies 'event' and expects the 'transition' ID, exactly the listed 'effects' in order, and either 'unchanged': true (state equals the state before the step) or 'state': the listed keys equal, compared as whole values. Facelets are opaque labels to the controller.",
   "vectors": [
     {
@@ -234,6 +234,20 @@
          "state": {"screen": "home", "validation": null, "failure": null, "draft": {"facelets": "A", "source": "editor"}}, "effects": []},
         {"event": {"type": "resume"}, "transition": "home.resume",
          "state": {"screen": "entry"}, "effects": []}
+      ]
+    },
+    {
+      "name": "a restored review asks for validation again and keeps a solve failure",
+      "initial": {"screen": "review", "revision": 2, "draft": {"facelets": "C", "source": "notation"},
+                  "validation": null, "failure": "budget_exhausted", "next_request_id": 3},
+      "steps": [
+        {"event": {"type": "restored"}, "transition": "review.restored",
+         "state": {"screen": "review", "validation": null, "failure": "budget_exhausted"},
+         "effects": [{"type": "validate", "revision": 2, "facelets": "C"}]},
+        {"event": {"type": "validated", "revision": 2, "valid": true, "failures": []}, "transition": "review.validated",
+         "state": {"validation": {"valid": true, "failures": []}, "failure": "budget_exhausted"}, "effects": []},
+        {"event": {"type": "restored"}, "transition": "review.restored",
+         "state": {"validation": null}, "effects": [{"type": "validate", "revision": 2, "facelets": "C"}]}
       ]
     }
   ]

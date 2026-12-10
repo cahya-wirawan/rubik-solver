@@ -166,3 +166,18 @@ private func draftState() -> SessionState {
     #expect(try store.records().isEmpty)
     #expect(try store.loadDraft() == nil)
 }
+
+// S1-21: a draft written by a newer session spec is not restored.
+@MainActor
+@Test func aDraftFromANewerSessionSpecIsNotRestored() throws {
+    let store = try SolveStore(url: nil)
+    var state = SessionState()
+    state.screen = .review
+    state.draft = Draft(facelets: "X", source: "editor")
+    try store.saveDraft(state)
+    #expect(try store.loadDraft()?.screen == .review)
+    let draft = try #require(try store.container.viewContext.fetch(NSFetchRequest<NSManagedObject>(entityName: "Draft")).first)
+    draft.setValue(Int16(sessionSpecVersion + 1), forKey: "sessionSpecVersion")
+    try store.container.viewContext.save()
+    #expect(try store.loadDraft() == nil)
+}

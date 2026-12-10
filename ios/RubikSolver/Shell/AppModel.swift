@@ -24,7 +24,12 @@ final class AppModel {
         }
         self.store = store
         self.storageError = failure
-        self.session = SessionRunner(store: store, solver: Self.solver(arguments: arguments))
+        // Restoration (TDD §5.2): back to the stored screen and draft. A state that no longer
+        // decodes is dropped rather than guessed at.
+        let restored = try? store?.loadDraft()
+        self.session = SessionRunner(state: restored ?? SessionState(), store: store,
+                                     solver: Self.solver(arguments: arguments))
+        if restored != nil { session.send(.restored) }
         #if DEBUG
         // UI tests: `-ui-test-draft FACELETS` starts at review with that cube.
         if let draft = UserDefaults.standard.string(forKey: "ui-test-draft") {
@@ -81,6 +86,13 @@ final class AppModel {
         }
         #endif
         return try SolveStore.defaultURL()
+    }
+
+    /// Stores the whole state when the app leaves the foreground, so a later launch returns
+    /// to the same screen (session spec rules). Nothing is stored without a draft.
+    func persistForBackground() {
+        guard session.state.draft != nil else { return }
+        store?.persistDraft(session.state)
     }
 
     /// Back to Solve home from an entry screen; the draft stays and can be resumed.

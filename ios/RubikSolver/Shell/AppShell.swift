@@ -12,6 +12,7 @@ enum Destination: String, CaseIterable {
 struct AppShell: View {
     @AppStorage(ThemePreference.storageKey) private var theme: ThemePreference = .system
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         @Bindable var model = model
@@ -32,6 +33,9 @@ struct AppShell: View {
         }
         .onAppear { theme.apply() }
         .onChange(of: theme) { _, newValue in newValue.apply() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { model.persistForBackground() }
+        }
     }
 }
 
