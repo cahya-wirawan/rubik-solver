@@ -1,0 +1,76 @@
+{
+  "spec": "rubik-session",
+  "version": 1,
+  "description": "Shared session controller specification (TDD §5.2, S1-10). The controller is a pure function (state, event) -> (state, effects, transition). It never interprets facelets: validation and solving are effects whose results come back as events tagged with the input revision and request ID. Swift and Kotlin implementations must pass spec/session/vectors.json.",
+  "screens": ["home", "entry", "review", "solving", "player", "solved"],
+  "state": {
+    "screen": "one of screens",
+    "revision": "int; increases on every change of the draft (start, edit, mismatch) and on reset, never decreases",
+    "draft": "null, or {facelets: string, source: string}: the cube being entered; its revision is state.revision",
+    "validation": "null (not yet known for this revision), or {valid: bool, failures: [string]}",
+    "solve": "null, or {request_id: int, revision: int, budget_ms: int}: the one active solve request",
+    "next_request_id": "int; the ID the next solve request gets",
+    "failure": "null, or the outcome of the last failed solve for this revision: invalid_state, budget_exhausted, tables_unavailable, internal_error",
+    "player": "null, or {revision: int, start: string, moves: [string], position: int}: a verified solution and the number of committed moves"
+  },
+  "constants": {
+    "budget_ms": 2000,
+    "retry_budget_ms": 8000
+  },
+  "events": {
+    "start": "{source, facelets}: begin a new draft",
+    "resume": "continue the existing draft",
+    "edit": "{facelets}: a committed edit of the draft",
+    "assembled": "all six faces are entered; go to review",
+    "back_to_entry": "edit or rescan from review",
+    "validated": "{revision, valid, failures}: result of a validate effect",
+    "confirm": "solve the validated draft",
+    "retry": "solve again after a failure",
+    "solve_finished": "{request_id, revision, outcome, moves}: result of a start_solve effect; outcome is a TDD §7.3 name",
+    "cancel": "cancel the active solve",
+    "restored": "the state was restored after process death or backgrounding",
+    "step_forward": "commit the next move of the solution",
+    "step_back": "undo the last committed move",
+    "mismatch": "the user's cube does not match the expected state",
+    "done": "leave the solved screen",
+    "reset": "abandon the draft"
+  },
+  "effects": {
+    "validate": "{revision, facelets}: run core validate, answer with a validated event",
+    "start_solve": "{request_id, revision, facelets, budget_ms}: run core solve off the main thread, answer with solve_finished",
+    "cancel_solve": "{request_id}: cancel that solve; its result, if any, is stale",
+    "persist_draft": "store screen, revision and draft (TDD §5.2 restoration)",
+    "persist_player": "store the player position",
+    "save_record": "store a SolveRecord for the completed solve",
+    "clear_draft": "delete the stored draft and player position"
+  },
+  "rules": [
+    "An event that has no transition for the current screen, or whose precondition fails, is 'ignored': state unchanged, no effects.",
+    "validated is 'stale_result' if its revision differs from state.revision; solve_finished is 'stale_result' if state.solve is null or its request_id or revision differs. Stale results change nothing and emit no effects.",
+    "Only one solve is active per session (state.solve)."
+  ],
+  "transitions": [
+    {"id": "home.start", "from": "home", "event": "start", "to": "entry", "effects": ["persist_draft"], "note": "revision + 1; draft = {facelets, source}; validation, failure, player cleared"},
+    {"id": "home.resume", "from": "home", "event": "resume", "to": "entry", "effects": [], "precondition": "draft is not null"},
+    {"id": "entry.edit", "from": "entry", "event": "edit", "to": "entry", "effects": ["persist_draft"], "note": "revision + 1; draft.facelets replaced; validation cleared"},
+    {"id": "entry.assembled", "from": "entry", "event": "assembled", "to": "review", "effects": ["validate"], "note": "validation and failure cleared"},
+    {"id": "review.validated", "from": "review", "event": "validated", "to": "review", "effects": [], "precondition": "revision is current", "note": "validation = {valid, failures}"},
+    {"id": "review.back_to_entry", "from": "review", "event": "back_to_entry", "to": "entry", "effects": [], "note": "validation and failure cleared"},
+    {"id": "review.confirm", "from": "review", "event": "confirm", "to": "solving", "effects": ["start_solve"], "precondition": "validation.valid", "note": "solve = {next_request_id, revision, budget_ms}; next_request_id + 1; failure cleared"},
+    {"id": "review.retry", "from": "review", "event": "retry", "to": "solving", "effects": ["start_solve"], "precondition": "validation.valid and failure is not null", "note": "as confirm; budget is retry_budget_ms after budget_exhausted, else budget_ms"},
+    {"id": "solving.finished_ok", "from": "solving", "event": "solve_finished", "to": "player", "effects": ["persist_player"], "precondition": "current request, outcome ok, at least one move", "note": "player = {revision, start: draft.facelets, moves, position 0}; solve cleared"},
+    {"id": "solving.finished_already_solved", "from": "solving", "event": "solve_finished", "to": "solved", "effects": ["save_record"], "precondition": "current request, outcome ok, no moves", "note": "player = {revision, start, moves: [], position 0}; solve cleared"},
+    {"id": "solving.finished_cancelled", "from": "solving", "event": "solve_finished", "to": "review", "effects": [], "precondition": "current request, outcome cancelled", "note": "solve cleared; failure stays null"},
+    {"id": "solving.finished_failure", "from": "solving", "event": "solve_finished", "to": "review", "effects": [], "precondition": "current request, any other outcome", "note": "solve cleared; failure = outcome"},
+    {"id": "solving.cancel", "from": "solving", "event": "cancel", "to": "review", "effects": ["cancel_solve"], "note": "solve cleared"},
+    {"id": "solving.restored", "from": "solving", "event": "restored", "to": "solving", "effects": ["start_solve"], "note": "restarts the request under a new ID with the same revision and budget"},
+    {"id": "player.step_forward", "from": "player", "event": "step_forward", "to": "player", "effects": ["persist_player"], "precondition": "position + 1 < number of moves"},
+    {"id": "player.step_forward_last", "from": "player", "event": "step_forward", "to": "solved", "effects": ["persist_player", "save_record"], "precondition": "position + 1 == number of moves"},
+    {"id": "player.step_back", "from": "player", "event": "step_back", "to": "player", "effects": ["persist_player"], "precondition": "position > 0"},
+    {"id": "player.mismatch", "from": "player", "event": "mismatch", "to": "review", "effects": ["persist_draft", "validate"], "note": "revision + 1; player and validation cleared; the draft is kept for re-entry"},
+    {"id": "solved.done", "from": "solved", "event": "done", "to": "home", "effects": ["clear_draft"], "note": "draft, validation, failure, player cleared"},
+    {"id": "any.reset", "from": ["entry", "review", "solving", "player"], "event": "reset", "to": "home", "effects": ["cancel_solve if solving", "clear_draft"], "note": "revision + 1; draft, validation, failure, solve, player cleared"},
+    {"id": "stale_result", "from": "any", "event": ["validated", "solve_finished"], "to": "unchanged", "effects": []},
+    {"id": "ignored", "from": "any", "event": "any", "to": "unchanged", "effects": []}
+  ]
+}

@@ -33,6 +33,16 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Session controller as an explicit state machine (S1-10, #19, TDD §5.2):
+  - `spec/session/session-spec.json` (version 1) defines the screens, events, effects and
+    22 named transitions.
+  - `spec/session/vectors.json` holds 9 hand-written conformance vectors, covering stale
+    validation and solve results after edits, cancels, resets, superseding requests and
+    restoration.
+  - The Swift package gains a `RubikSession` target: a pure `SessionController.reduce`, plus a
+    `SessionRunner` that executes the effects through `RubikCore`.
+  - Tests run every vector and fail if any spec transition is uncovered.
+  - A Debug developer screen drives the controller by hand.
 - Solver falls back to 22 moves (D-016). If no solution of at most 21 moves turns up in 3/4
   of the budget, the rest of the budget goes to a 22-move search, so a position like "every
   corner twisted, every edge flipped" (2.5 s at 21 moves) is solved in 1.5 s instead of

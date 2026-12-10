@@ -8,9 +8,10 @@ import PackageDescription
 
 let package = Package(
     name: "RubikCore",
-    platforms: [.iOS("26.0"), .macOS(.v13)],
+    platforms: [.iOS("26.0"), .macOS(.v14)],
     products: [
         .library(name: "RubikCore", targets: ["RubikCore"]),
+        .library(name: "RubikSession", targets: ["RubikSession"]),
     ],
     targets: [
         .target(
@@ -29,6 +30,17 @@ let package = Package(
             name: "RubikCoreTests",
             dependencies: ["RubikCore"],
             path: "ios/RubikCore/Tests/RubikCoreTests"
+        ),
+        // Session controller (TDD §5.2): pure transition function plus a runner over RubikCore.
+        .target(
+            name: "RubikSession",
+            dependencies: ["RubikCore"],
+            path: "ios/RubikSession/Sources/RubikSession"
+        ),
+        .testTarget(
+            name: "RubikSessionTests",
+            dependencies: ["RubikSession", "RubikCore"],
+            path: "ios/RubikSession/Tests/RubikSessionTests"
         ),
     ],
     cxxLanguageStandard: .cxx17
