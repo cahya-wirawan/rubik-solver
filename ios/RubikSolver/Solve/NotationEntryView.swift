@@ -66,7 +66,7 @@ struct NotationEntryView: View {
             Button { session.send(.assembled) } label: {
                 Text(Strings.editorDone).frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
+            .prominentButton()
             .disabled(reading.rejection != nil || reading.moveCount == 0)
             .padding(Tokens.Spacing.unit * 4)
             .background(.bar)

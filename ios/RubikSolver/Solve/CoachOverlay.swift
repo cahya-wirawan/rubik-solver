@@ -47,7 +47,7 @@ struct CoachOverlay: View {
                     Text(step + 1 < steps.count ? Strings.coachNext : Strings.coachDone)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(.borderedProminent)
+                .prominentButton()
                 .accessibilityIdentifier("coach.next")
             }
             .padding(Tokens.Spacing.unit * 6)

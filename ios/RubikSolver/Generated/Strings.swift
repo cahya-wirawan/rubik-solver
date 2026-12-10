@@ -164,6 +164,10 @@ enum Strings {
     }
     /// Navigation title of the History screen.
     static let historyTitle = LocalizedStringResource("history.title", defaultValue: "History")
+    /// Solve home: explanation under the storage banner.
+    static let homeStorageBody = LocalizedStringResource("home.storage.body", defaultValue: "Solving still works. Restart the app to try again. If this keeps happening, free up some space on your iPhone.")
+    /// Solve home: banner when the local store could not be opened.
+    static let homeStorageTitle = LocalizedStringResource("home.storage.title", defaultValue: "Solves can't be saved right now")
     /// Solving method shown in History: the computer's two-phase solver.
     static let methodKociemba = LocalizedStringResource("method.kociemba", defaultValue: "Computer solve")
     /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the back face's centre. Never translate notation letters.

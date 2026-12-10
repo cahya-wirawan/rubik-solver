@@ -18,7 +18,8 @@ final class AppModel {
         var store: SolveStore?
         var failure: String?
         do {
-            store = try SolveStore(url: arguments.contains("-in-memory-store") ? nil : Self.storeURL(arguments: arguments))
+            let inMemory = arguments.contains("-in-memory-store") && !arguments.contains("-ui-test-store-fail")
+            store = try SolveStore(url: inMemory ? nil : Self.storeURL(arguments: arguments))
         } catch {
             failure = String(describing: error)
         }
@@ -75,6 +76,8 @@ final class AppModel {
     /// directory that survives relaunches, and `-ui-test-reset-store` to start it empty.
     private static func storeURL(arguments: [String]) throws -> URL {
         #if DEBUG
+        // `-ui-test-store-fail` drills the storage-unavailable state.
+        if arguments.contains("-ui-test-store-fail") { throw PersistenceError.loadFailed("forced by -ui-test-store-fail") }
         if let name = UserDefaults.standard.string(forKey: "ui-test-store") {
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).sqlite")
             if arguments.contains("-ui-test-reset-store") {

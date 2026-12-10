@@ -54,6 +54,16 @@
       "en": "Each colour has its own symbol, so you never need to tell colours apart. Colour pickers always show symbols and names.",
       "de": "Jede Farbe hat ein eigenes Symbol, damit du Farben nie unterscheiden musst. Farbauswahl zeigt immer Symbole und Namen."
     },
+    "home.storage.title": {
+      "comment": "Solve home: banner when the local store could not be opened.",
+      "en": "Solves can't be saved right now",
+      "de": "Lösungen können gerade nicht gespeichert werden"
+    },
+    "home.storage.body": {
+      "comment": "Solve home: explanation under the storage banner.",
+      "en": "Solving still works. Restart the app to try again. If this keeps happening, free up some space on your iPhone.",
+      "de": "Lösen funktioniert weiterhin. Starte die App neu, um es noch einmal zu versuchen. Wenn das öfter passiert, schaffe etwas Platz auf deinem iPhone."
+    },
     "settings.title": {
       "comment": "Navigation title of the Settings screen, and the label of the button that opens it.",
       "en": "Settings",

@@ -1261,6 +1261,42 @@
         }
       }
     },
+    "home.storage.body": {
+      "comment": "Solve home: explanation under the storage banner.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lösen funktioniert weiterhin. Starte die App neu, um es noch einmal zu versuchen. Wenn das öfter passiert, schaffe etwas Platz auf deinem iPhone."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solving still works. Restart the app to try again. If this keeps happening, free up some space on your iPhone."
+          }
+        }
+      }
+    },
+    "home.storage.title": {
+      "comment": "Solve home: banner when the local store could not be opened.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lösungen können gerade nicht gespeichert werden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solves can't be saved right now"
+          }
+        }
+      }
+    },
     "method.kociemba": {
       "comment": "Solving method shown in History: the computer's two-phase solver.",
       "extractionState": "manual",

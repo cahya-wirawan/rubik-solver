@@ -43,7 +43,7 @@ struct SolvedView: View {
             Button { model.session.send(.done) } label: {
                 Text(Strings.solvedNew).frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
+            .prominentButton()
             .accessibilityIdentifier("solved.new")
         }
         .padding(Tokens.Spacing.unit * 6)

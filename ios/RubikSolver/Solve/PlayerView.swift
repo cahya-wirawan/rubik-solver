@@ -221,7 +221,7 @@ struct Transport: View {
                 Label { Text(Strings.playerNext) } icon: { Image(systemName: "forward.end.fill") }
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
+            .prominentButton()
             .accessibilityIdentifier("player.next")
         }
         .environment(\.layoutDirection, .leftToRight)

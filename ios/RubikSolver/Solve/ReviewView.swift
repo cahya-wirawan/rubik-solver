@@ -37,7 +37,7 @@ struct ReviewView: View {
                 Button { session.send(.confirm) } label: {
                     Text(Strings.reviewSolve).frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(.borderedProminent)
+                .prominentButton()
                 .padding(Tokens.Spacing.unit * 4)
                 .background(.bar)
                 .accessibilityIdentifier("review.solve")
@@ -119,7 +119,7 @@ private struct FailureCard: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
+            .prominentButton()
             .disabled(busy)
             .accessibilityIdentifier("failure.primary")
             if let secondary = message.secondary {
