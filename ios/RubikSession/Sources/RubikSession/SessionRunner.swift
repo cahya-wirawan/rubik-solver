@@ -11,6 +11,38 @@ public protocol SessionStore: AnyObject {
     func clearDraft()
 }
 
+/// Solves a cube for the runner. `CoreCubeSolver` calls RubikCore; tests and Debug builds can
+/// substitute one that returns a chosen outcome.
+public protocol CubeSolver: Sendable {
+    /// The TDD §7.3 outcome name and, for "ok", the moves in notation.
+    func solve(_ facelets: String, budgetMs: Int) async -> (outcome: String, moves: [String])
+}
+
+public struct CoreCubeSolver: CubeSolver {
+    public init() {}
+    public func solve(_ facelets: String, budgetMs: Int) async -> (outcome: String, moves: [String]) {
+        do {
+            let result = try await RubikCore.solve(facelets, budget: .milliseconds(budgetMs))
+            return (result.outcome.specName, result.moves.map(\.description))
+        } catch {
+            return ("internal_error", [])
+        }
+    }
+}
+
+/// Always ends with `outcome` (no moves unless "ok" with `moves`); for tests and fault drills.
+public struct FixedOutcomeSolver: CubeSolver {
+    public let outcome: String
+    public let moves: [String]
+    public init(outcome: String, moves: [String] = []) {
+        self.outcome = outcome
+        self.moves = moves
+    }
+    public func solve(_ facelets: String, budgetMs: Int) async -> (outcome: String, moves: [String]) {
+        (outcome, moves)
+    }
+}
+
 @MainActor
 public final class NoSessionStore: SessionStore {
     public init() {}
@@ -32,11 +64,13 @@ public final class SessionRunner {
     public private(set) var log: [String] = []
 
     @ObservationIgnored private let store: SessionStore
+    @ObservationIgnored private let solver: CubeSolver
     @ObservationIgnored private var solveTasks: [Int: Task<Void, Never>] = [:]
 
-    public init(state: SessionState = SessionState(), store: SessionStore? = nil) {
+    public init(state: SessionState = SessionState(), store: SessionStore? = nil, solver: CubeSolver = CoreCubeSolver()) {
         self.state = state
         self.store = store ?? NoSessionStore()
+        self.solver = solver
     }
 
     public func send(_ event: SessionEvent) {
@@ -67,17 +101,12 @@ public final class SessionRunner {
             Task { @MainActor [weak self] in self?.send(event) }
 
         case let .startSolve(requestID, revision, facelets, budgetMs):
+            let solver = self.solver
             solveTasks[requestID] = Task { @MainActor [weak self] in
-                let event: SessionEvent
-                do {
-                    let result = try await RubikCore.solve(facelets, budget: .milliseconds(budgetMs))
-                    event = .solveFinished(requestID: requestID, revision: revision, outcome: result.outcome.specName,
-                                           moves: result.moves.map(\.description))
-                } catch {
-                    event = .solveFinished(requestID: requestID, revision: revision, outcome: "internal_error", moves: [])
-                }
+                let result = await solver.solve(facelets, budgetMs: budgetMs)
                 self?.solveTasks[requestID] = nil
-                self?.send(event)
+                self?.send(.solveFinished(requestID: requestID, revision: revision, outcome: result.outcome,
+                                          moves: result.moves))
             }
 
         case let .cancelSolve(requestID):

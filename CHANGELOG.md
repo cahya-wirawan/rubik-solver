@@ -33,6 +33,17 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Review and failure messages (S1-15, #24, TDD §2.3–2.4):
+  - Review shows the six faces with the core's validation result. A valid cube offers
+    **Solve**; an invalid one shows the §2.4 title, explanation and action, and highlights
+    the stickers involved.
+  - Release 1 rows: too many of a colour, incomplete cube, impossible piece, unsolvable by
+    turning, solver out of time (retry with more time or cancel), solver data needs repair
+    (repair, help), and internal error (try again, copy a diagnostic ID). Guided fixes
+    come in a later milestone.
+  - `SessionRunner` takes a `CubeSolver`. Debug builds accept `-solver-fault OUTCOME` and
+    `-ui-test-draft FACELETS`, and UI tests use them to reach every row.
+
 - Notation entry (S1-14, #23, TDD §2.3):
   - **Type a scramble** on Solve home opens a text field with paste and a keypad of the 18
     moves plus delete-last-move.

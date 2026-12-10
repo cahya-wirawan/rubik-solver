@@ -96,6 +96,62 @@ enum Strings {
     static let faceR = LocalizedStringResource("face.r", defaultValue: "Right")
     /// Name of the cube's top face.
     static let faceU = LocalizedStringResource("face.u", defaultValue: "Top")
+    /// TDD §2.4 primary action when the solver ran out of time.
+    static let failureBudgetAction = LocalizedStringResource("failure.budget.action", defaultValue: "Retry with more time")
+    /// TDD §2.4 explanation when the solver ran out of time.
+    static let failureBudgetBody = LocalizedStringResource("failure.budget.body", defaultValue: "This one is taking longer than usual.")
+    /// TDD §2.4 secondary action when the solver ran out of time.
+    static let failureBudgetCancel = LocalizedStringResource("failure.budget.cancel", defaultValue: "Cancel")
+    /// TDD §2.4 title when the solver ran out of time.
+    static let failureBudgetTitle = LocalizedStringResource("failure.budget.title", defaultValue: "Still searching")
+    /// TDD §2.4 primary action for a wrong sticker count.
+    static let failureCountAction = LocalizedStringResource("failure.count.action", defaultValue: "Review highlighted faces")
+    /// TDD §2.4 explanation for a wrong sticker count. Argument: colour name.
+    static func failureCountBody(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("failure.count.body", defaultValue: "Each colour appears nine times. The faces with extra \(a1) are highlighted.")
+    }
+    /// TDD §2.4 failure title when a colour appears too often. Argument: colour name.
+    static func failureCountTitle(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("failure.count.title", defaultValue: "Too many \(a1) stickers")
+    }
+    /// Explanation for missing or unknown stickers, or a wrong centre.
+    static let failureIncompleteBody = LocalizedStringResource("failure.incomplete.body", defaultValue: "Some stickers are missing or not colours of this cube.")
+    /// Failure title when stickers are missing or unknown (cannot happen from the editor; shown for imported states).
+    static let failureIncompleteTitle = LocalizedStringResource("failure.incomplete.title", defaultValue: "This cube isn't complete")
+    /// TDD §2.4 primary action for an internal error.
+    static let failureInternalAction = LocalizedStringResource("failure.internal.action", defaultValue: "Try again")
+    /// TDD §2.4 explanation for an internal error.
+    static let failureInternalBody = LocalizedStringResource("failure.internal.body", defaultValue: "The solution failed its safety check and was discarded. Your cube state is kept.")
+    /// Confirmation after copying the diagnostic ID. Argument: the ID.
+    static func failureInternalCopied(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("failure.internal.copied", defaultValue: "Copied \(a1)")
+    }
+    /// TDD §2.4 secondary action: copies a diagnostic ID to the clipboard.
+    static let failureInternalCopy = LocalizedStringResource("failure.internal.copy", defaultValue: "Copy diagnostic ID")
+    /// TDD §2.4 title for an internal error.
+    static let failureInternalTitle = LocalizedStringResource("failure.internal.title", defaultValue: "Something went wrong")
+    /// TDD §2.4 primary action for an impossible piece.
+    static let failurePieceAction = LocalizedStringResource("failure.piece.action", defaultValue: "Fix this piece")
+    /// TDD §2.4 explanation for an impossible piece.
+    static let failurePieceBody = LocalizedStringResource("failure.piece.body", defaultValue: "The highlighted corner or edge has a colour combination no cube has.")
+    /// TDD §2.4 failure title for an unknown or duplicate piece or a reflected corner.
+    static let failurePieceTitle = LocalizedStringResource("failure.piece.title", defaultValue: "This piece can't exist")
+    /// TDD §2.4 primary action: rebuild and re-verify the solver data on the device.
+    static let failureTablesAction = LocalizedStringResource("failure.tables.action", defaultValue: "Repair now")
+    /// TDD §2.4 explanation when the solver's data failed its check.
+    static let failureTablesBody = LocalizedStringResource("failure.tables.body", defaultValue: "The solver's data file failed its check.")
+    /// TDD §2.4 secondary action: show help.
+    static let failureTablesHelp = LocalizedStringResource("failure.tables.help", defaultValue: "Help")
+    /// Help text for the solver-data failure.
+    static let failureTablesHelptext = LocalizedStringResource("failure.tables.helptext", defaultValue: "The solver builds its data on this device and checks it before use. Repair builds it again. If that keeps failing, restart the app; your solves stay on the device.")
+    /// TDD §2.4 title when the solver's data failed its check.
+    static let failureTablesTitle = LocalizedStringResource("failure.tables.title", defaultValue: "Solver data needs repair")
+    /// Primary action for a twist, flip or parity failure in release 1 (guided fixes come later): check the colours again.
+    static let failureUnsolvableAction = LocalizedStringResource("failure.unsolvable.action", defaultValue: "Check the colours")
+    /// TDD §2.4 explanation for a twist, flip or parity failure.
+    static let failureUnsolvableBody = LocalizedStringResource("failure.unsolvable.body", defaultValue: "A sticker may have been read wrongly, or a piece on the cube has been twisted or reassembled.")
+    /// TDD §2.4 failure title for a twist, flip or parity failure.
+    static let failureUnsolvableTitle = LocalizedStringResource("failure.unsolvable.title", defaultValue: "This cube can't be solved by turning")
     /// History empty state: explains local-only storage (TDD §2.3).
     static let historyEmptyBody = LocalizedStringResource("history.empty.body", defaultValue: "Your solves are stored only on this device.")
     /// History empty state: heading.
@@ -164,6 +220,16 @@ enum Strings {
     static let playerStart = LocalizedStringResource("player.start", defaultValue: "Ready: hold your cube as shown")
     /// Player screen: navigation title.
     static let playerTitle = LocalizedStringResource("player.title", defaultValue: "Solution")
+    /// Review: shown while the cube is being checked.
+    static let reviewChecking = LocalizedStringResource("review.checking", defaultValue: "Checking…")
+    /// Review: secondary button back to entering colours or moves.
+    static let reviewEdit = LocalizedStringResource("review.edit", defaultValue: "Edit")
+    /// Review: primary button that starts the solver.
+    static let reviewSolve = LocalizedStringResource("review.solve", defaultValue: "Solve")
+    /// Review screen: navigation title.
+    static let reviewTitle = LocalizedStringResource("review.title", defaultValue: "Check your cube")
+    /// Review: the cube is valid and can be solved.
+    static let reviewValid = LocalizedStringResource("review.valid", defaultValue: "This cube can be solved.")
     /// Settings: button that shows the entry tips again next time.
     static let settingsCoach = LocalizedStringResource("settings.coach", defaultValue: "Show entry tips again")
     /// Settings section shown only in debug builds, with the M0 spike screens.

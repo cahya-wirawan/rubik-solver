@@ -24,7 +24,24 @@ final class AppModel {
         }
         self.store = store
         self.storageError = failure
-        self.session = SessionRunner(store: store)
+        self.session = SessionRunner(store: store, solver: Self.solver(arguments: arguments))
+        #if DEBUG
+        // UI tests: `-ui-test-draft FACELETS` starts at review with that cube.
+        if let draft = UserDefaults.standard.string(forKey: "ui-test-draft") {
+            session.send(.start(source: "editor", facelets: draft))
+            session.send(.assembled)
+        }
+        #endif
+    }
+
+    /// The core solver; Debug builds take `-solver-fault OUTCOME` to drill the §2.4 messages.
+    private static func solver(arguments: [String]) -> CubeSolver {
+        #if DEBUG
+        if let outcome = UserDefaults.standard.string(forKey: "solver-fault") {
+            return FixedOutcomeSolver(outcome: outcome)
+        }
+        #endif
+        return CoreCubeSolver()
     }
 
     /// Back to Solve home from an entry screen; the draft stays and can be resumed.

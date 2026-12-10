@@ -721,6 +721,456 @@
         }
       }
     },
+    "failure.budget.action": {
+      "comment": "TDD §2.4 primary action when the solver ran out of time.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit mehr Zeit erneut versuchen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry with more time"
+          }
+        }
+      }
+    },
+    "failure.budget.body": {
+      "comment": "TDD §2.4 explanation when the solver ran out of time.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser dauert länger als üblich."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This one is taking longer than usual."
+          }
+        }
+      }
+    },
+    "failure.budget.cancel": {
+      "comment": "TDD §2.4 secondary action when the solver ran out of time.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "failure.budget.title": {
+      "comment": "TDD §2.4 title when the solver ran out of time.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche dauert noch"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still searching"
+          }
+        }
+      }
+    },
+    "failure.count.action": {
+      "comment": "TDD §2.4 primary action for a wrong sticker count.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markierte Seiten prüfen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review highlighted faces"
+          }
+        }
+      }
+    },
+    "failure.count.body": {
+      "comment": "TDD §2.4 explanation for a wrong sticker count. Argument: colour name.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede Farbe kommt neunmal vor. Die Seiten mit zu viel %@ sind markiert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each colour appears nine times. The faces with extra %@ are highlighted."
+          }
+        }
+      }
+    },
+    "failure.count.title": {
+      "comment": "TDD §2.4 failure title when a colour appears too often. Argument: colour name.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu viele Aufkleber in %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many %@ stickers"
+          }
+        }
+      }
+    },
+    "failure.incomplete.body": {
+      "comment": "Explanation for missing or unknown stickers, or a wrong centre.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einige Aufkleber fehlen oder haben keine Farbe dieses Würfels."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some stickers are missing or not colours of this cube."
+          }
+        }
+      }
+    },
+    "failure.incomplete.title": {
+      "comment": "Failure title when stickers are missing or unknown (cannot happen from the editor; shown for imported states).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Würfel ist unvollständig"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This cube isn't complete"
+          }
+        }
+      }
+    },
+    "failure.internal.action": {
+      "comment": "TDD §2.4 primary action for an internal error.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
+    "failure.internal.body": {
+      "comment": "TDD §2.4 explanation for an internal error.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Lösung hat ihre Sicherheitsprüfung nicht bestanden und wurde verworfen. Dein Würfel bleibt erhalten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The solution failed its safety check and was discarded. Your cube state is kept."
+          }
+        }
+      }
+    },
+    "failure.internal.copied": {
+      "comment": "Confirmation after copying the diagnostic ID. Argument: the ID.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kopiert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied %@"
+          }
+        }
+      }
+    },
+    "failure.internal.copy": {
+      "comment": "TDD §2.4 secondary action: copies a diagnostic ID to the clipboard.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnose-ID kopieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy diagnostic ID"
+          }
+        }
+      }
+    },
+    "failure.internal.title": {
+      "comment": "TDD §2.4 title for an internal error.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwas ist schiefgelaufen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something went wrong"
+          }
+        }
+      }
+    },
+    "failure.piece.action": {
+      "comment": "TDD §2.4 primary action for an impossible piece.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Teil korrigieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix this piece"
+          }
+        }
+      }
+    },
+    "failure.piece.body": {
+      "comment": "TDD §2.4 explanation for an impossible piece.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die markierte Ecke oder Kante hat eine Farbkombination, die kein Würfel hat."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The highlighted corner or edge has a colour combination no cube has."
+          }
+        }
+      }
+    },
+    "failure.piece.title": {
+      "comment": "TDD §2.4 failure title for an unknown or duplicate piece or a reflected corner.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Teil kann es nicht geben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This piece can't exist"
+          }
+        }
+      }
+    },
+    "failure.tables.action": {
+      "comment": "TDD §2.4 primary action: rebuild and re-verify the solver data on the device.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt reparieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repair now"
+          }
+        }
+      }
+    },
+    "failure.tables.body": {
+      "comment": "TDD §2.4 explanation when the solver's data failed its check.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datendatei des Lösers hat ihre Prüfung nicht bestanden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The solver's data file failed its check."
+          }
+        }
+      }
+    },
+    "failure.tables.help": {
+      "comment": "TDD §2.4 secondary action: show help.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilfe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Help"
+          }
+        }
+      }
+    },
+    "failure.tables.helptext": {
+      "comment": "Help text for the solver-data failure.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Löser erzeugt seine Daten auf diesem Gerät und prüft sie vor der Nutzung. „Reparieren“ erzeugt sie neu. Wenn das wiederholt scheitert, starte die App neu; deine Lösungen bleiben auf dem Gerät."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The solver builds its data on this device and checks it before use. Repair builds it again. If that keeps failing, restart the app; your solves stay on the device."
+          }
+        }
+      }
+    },
+    "failure.tables.title": {
+      "comment": "TDD §2.4 title when the solver's data failed its check.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löserdaten müssen repariert werden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solver data needs repair"
+          }
+        }
+      }
+    },
+    "failure.unsolvable.action": {
+      "comment": "Primary action for a twist, flip or parity failure in release 1 (guided fixes come later): check the colours again.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farben prüfen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the colours"
+          }
+        }
+      }
+    },
+    "failure.unsolvable.body": {
+      "comment": "TDD §2.4 explanation for a twist, flip or parity failure.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vielleicht wurde ein Aufkleber falsch erfasst, oder ein Teil des Würfels wurde verdreht oder neu zusammengesetzt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A sticker may have been read wrongly, or a piece on the cube has been twisted or reassembled."
+          }
+        }
+      }
+    },
+    "failure.unsolvable.title": {
+      "comment": "TDD §2.4 failure title for a twist, flip or parity failure.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Würfel lässt sich durch Drehen nicht lösen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This cube can't be solved by turning"
+          }
+        }
+      }
+    },
     "history.empty.body": {
       "comment": "History empty state: explains local-only storage (TDD §2.3).",
       "extractionState": "manual",
@@ -1167,6 +1617,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solution"
+          }
+        }
+      }
+    },
+    "review.checking": {
+      "comment": "Review: shown while the cube is being checked.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird geprüft …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking…"
+          }
+        }
+      }
+    },
+    "review.edit": {
+      "comment": "Review: secondary button back to entering colours or moves.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        }
+      }
+    },
+    "review.solve": {
+      "comment": "Review: primary button that starts the solver.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lösen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solve"
+          }
+        }
+      }
+    },
+    "review.title": {
+      "comment": "Review screen: navigation title.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfe deinen Würfel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your cube"
+          }
+        }
+      }
+    },
+    "review.valid": {
+      "comment": "Review: the cube is valid and can be solved.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Würfel ist lösbar."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This cube can be solved."
           }
         }
       }
