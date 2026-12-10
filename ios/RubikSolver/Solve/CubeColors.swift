@@ -63,9 +63,12 @@ enum FaceLetter: Character, CaseIterable, Identifiable {
 struct StickerView: View {
     let letter: Character
     let size: CGFloat
-    var showGlyph = true
+    /// nil follows the glyph overlay setting; palette chips and the grip reminder pass true.
+    var showGlyph: Bool?
+    @AppStorage(GlyphOverlay.key) private var overlay = GlyphOverlay.defaultValue
 
     var body: some View {
+        let showGlyph = GlyphOverlay.shows(explicit: self.showGlyph, setting: overlay)
         let face = FaceLetter(rawValue: letter)
         RoundedRectangle(cornerRadius: size * Tokens.stickerCornerRatio)
             .fill(face?.sticker.color ?? Color.clear)
@@ -99,4 +102,13 @@ extension String {
             return index < chars.count ? chars[index] : "?"
         }
     }
+}
+
+/// The glyph overlay setting (TDD §4): a symbol on every sticker, on by default. Palette chips,
+/// the grip reminder and the coach always show glyphs, since they also name colours.
+enum GlyphOverlay {
+    static let key = "glyphs.overlay"
+    static let defaultValue = true
+
+    static func shows(explicit: Bool?, setting: Bool) -> Bool { explicit ?? setting }
 }

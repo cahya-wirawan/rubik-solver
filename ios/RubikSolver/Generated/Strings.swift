@@ -336,6 +336,8 @@ enum Strings {
     static let reviewValid = LocalizedStringResource("review.valid", defaultValue: "This cube can be solved.")
     /// Settings: button that shows the entry tips again next time.
     static let settingsCoach = LocalizedStringResource("settings.coach", defaultValue: "Show entry tips again")
+    /// Settings: section about how the cube and moves are shown.
+    static let settingsCube = LocalizedStringResource("settings.cube", defaultValue: "Cube")
     /// Settings: section about stored data.
     static let settingsData = LocalizedStringResource("settings.data", defaultValue: "Data")
     /// Settings: explanation under the data section.
@@ -352,6 +354,10 @@ enum Strings {
     static let settingsDeveloper = LocalizedStringResource("settings.developer", defaultValue: "Developer")
     /// Button that closes the Settings sheet.
     static let settingsDone = LocalizedStringResource("settings.done", defaultValue: "Done")
+    /// Settings and first-run coach: switch that shows a symbol on every sticker.
+    static let settingsGlyphs = LocalizedStringResource("settings.glyphs", defaultValue: "Symbols on stickers")
+    /// Settings: explanation under the cube section.
+    static let settingsGlyphsFooter = LocalizedStringResource("settings.glyphs.footer", defaultValue: "Each colour has its own symbol, so you never need to tell colours apart. Colour pickers always show symbols and names.")
     /// Settings: label of the light/dark appearance choice.
     static let settingsTheme = LocalizedStringResource("settings.theme", defaultValue: "Appearance")
     /// Settings, appearance option: always dark.

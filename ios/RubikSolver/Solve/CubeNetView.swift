@@ -5,7 +5,8 @@ import SwiftUI
 struct CubeNetView: View {
     let facelets: String
     var stickerSize: CGFloat = 18
-    var showGlyphs = true
+    /// nil follows the glyph overlay setting.
+    var showGlyphs: Bool?
     /// Facelet indices to mark, e.g. stickers named by a validation failure.
     var highlighted: Set<Int> = []
     /// Face drawn with a selection ring (face editor navigator).

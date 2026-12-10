@@ -33,6 +33,12 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Settings › Cube (S1-19, #28, TDD §2.3, §4): **Symbols on stickers** (the glyph overlay, on
+  by default, also offered on the first coach step) and the instruction style (Sentences or
+  Notation). Palette chips, the grip reminder and the coach always show glyphs. UI tests
+  show that both settings persist across launches and take effect; theme was covered in
+  S1-09.
+
 - Solved screen, History and delete-all (S1-18, #27, TDD §2.3, §9):
   - Solved has a short celebration (a static badge with Reduce Motion) and a success haptic.
     It confirms the solve was saved (or says it wasn't), and offers **Share solution** as

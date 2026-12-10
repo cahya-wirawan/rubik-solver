@@ -167,7 +167,7 @@ private struct Palette: View {
         let selected = selection == letter
         return Button { selection = letter } label: {
             HStack(spacing: Tokens.Spacing.unit * 2) {
-                StickerView(letter: letter.rawValue, size: 26)
+                StickerView(letter: letter.rawValue, size: 26, showGlyph: true)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(letter.colorName).font(.subheadline.weight(.semibold))
                     if count > 9 {

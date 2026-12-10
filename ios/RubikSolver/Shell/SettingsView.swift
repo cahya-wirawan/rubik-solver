@@ -4,6 +4,8 @@ import SwiftUI
 struct SettingsView: View {
     @AppStorage(ThemePreference.storageKey) private var theme: ThemePreference = .system
     @AppStorage(CoachOverlay.seenKey) private var coachSeen = false
+    @AppStorage(GlyphOverlay.key) private var glyphs = GlyphOverlay.defaultValue
+    @AppStorage(InstructionStyle.key) private var style: InstructionStyle = .sentences
     @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var model
     @State private var confirmingDeleteAll = false
@@ -21,6 +23,21 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.inline)
                 .accessibilityIdentifier("settings.theme")
+
+                Section {
+                    Toggle(isOn: $glyphs) { Text(Strings.settingsGlyphs) }
+                        .accessibilityIdentifier("settings.glyphs")
+                    Picker(selection: $style) {
+                        ForEach(InstructionStyle.allCases, id: \.self) { Text($0.title).tag($0) }
+                    } label: {
+                        Text(Strings.playerStyle)
+                    }
+                    .accessibilityIdentifier("settings.style")
+                } header: {
+                    Text(Strings.settingsCube)
+                } footer: {
+                    Text(Strings.settingsGlyphsFooter)
+                }
 
                 Section {
                     Button(Strings.settingsCoach) { coachSeen = false }
