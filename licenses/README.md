@@ -1,7 +1,8 @@
 # Third-party licences
 
-Code from other projects that ships in the app, with its licence. The in-app licence screen
-will be generated from this directory.
+Code from other projects that ships in the app, with its licence. Every `*.txt` here is bundled
+into the app and shown in full on Settings › Data › Open-source licences (`LicencesView`); add the
+licence text in the same change that adds the code.
 
 | Dependency | Pinned commit | Licence | Licence text | Files derived from it |
 | --- | --- | --- | --- | --- |

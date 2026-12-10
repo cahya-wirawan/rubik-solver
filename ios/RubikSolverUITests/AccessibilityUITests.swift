@@ -92,6 +92,12 @@ final class AccessibilityUITests: XCTestCase {
         app.buttons["settings.open"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         audit(app, "settings")
+        let licences = app.buttons["settings.licences"]
+        for _ in 0..<5 where !(licences.exists && licences.isHittable) { app.swipeUp() }
+        licences.tap()
+        XCTAssertTrue(app.staticTexts["min2phase_rust"].waitForExistence(timeout: 5)
+                      || app.staticTexts["MIN2PHASE_RUST"].waitForExistence(timeout: 5))
+        audit(app, "licences")
         app.terminate()
 
         app = launch(["-ui-test-draft", "RUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"], largestText: largestText)

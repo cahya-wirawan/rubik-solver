@@ -168,6 +168,8 @@ enum Strings {
     static let homeStorageBody = LocalizedStringResource("home.storage.body", defaultValue: "Solving still works. Restart the app to try again. If this keeps happening, free up some space on your iPhone.")
     /// Solve home: banner when the local store could not be opened.
     static let homeStorageTitle = LocalizedStringResource("home.storage.title", defaultValue: "Solves can't be saved right now")
+    /// Licence screen: explanation above the list.
+    static let licencesIntro = LocalizedStringResource("licences.intro", defaultValue: "This app includes the following open-source software. Each licence is shown in full, as its authors require.")
     /// Solving method shown in History: the computer's two-phase solver.
     static let methodKociemba = LocalizedStringResource("method.kociemba", defaultValue: "Computer solve")
     /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the back face's centre. Never translate notation letters.
@@ -362,6 +364,8 @@ enum Strings {
     static let settingsGlyphs = LocalizedStringResource("settings.glyphs", defaultValue: "Symbols on stickers")
     /// Settings: explanation under the cube section.
     static let settingsGlyphsFooter = LocalizedStringResource("settings.glyphs.footer", defaultValue: "Each colour has its own symbol, so you never need to tell colours apart. Colour pickers always show symbols and names.")
+    /// Settings: link to the open-source licence texts.
+    static let settingsLicences = LocalizedStringResource("settings.licences", defaultValue: "Open-source licences")
     /// Settings: label of the light/dark appearance choice.
     static let settingsTheme = LocalizedStringResource("settings.theme", defaultValue: "Appearance")
     /// Settings, appearance option: always dark.

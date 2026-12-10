@@ -27,7 +27,12 @@ targets:
   RubikSolver:
     type: application
     platform: iOS
-    sources: [RubikSolver]
+    sources:
+      - RubikSolver
+      # Third-party licence texts, shown on Settings › Open-source licences (S1-26).
+      - path: ../licenses
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: RubikCore
         product: RubikCore
