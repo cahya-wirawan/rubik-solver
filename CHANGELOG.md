@@ -33,6 +33,17 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Two-phase solver (S1-05, #14): a C++17 port of min2phase_rust at commit `56ce7d4` (MIT,
+  D-003) in `core/src/solver_*.cpp`, behind the internal `rubik::solve` contract of TDD §7.3:
+  outcomes `ok`, `invalid_state`, `budget_exhausted`, `cancelled`, `tables_unavailable`, and
+  `internal_error`; target states solved as P⁻¹·A; cancel flag and monotonic deadline checked
+  inside the search; every solution replayed from the start with the core's move model. Tables
+  (about 0.56 MB) are built in memory on first use and shared read-only across threads.
+  `rubik solve` and `rubik solve-batch`; `make solver-corpus` solves the 1,024-state D-003
+  corpus with a Release build and replays every solution with the oracle (M2 Pro: p95 2.5 ms
+  at 21 moves, all 1,024 verified, solutions identical to the Rust original). Licence text and
+  notice in `licenses/`. No C API yet (S1-08).
+
 - App shell (S1-09, #18): Solve and History tabs, Settings as a sheet from both headers with a
   live appearance switch (Automatic, Light, Dark) that persists, and the M0 spike screens
   under Settings › Developer in Debug builds. UI strings now come from
