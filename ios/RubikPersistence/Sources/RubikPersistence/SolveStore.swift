@@ -187,9 +187,14 @@ public final class SolveStore: SessionStore {
 
     // MARK: Draft
 
+    /// The stored session state, or nil if there is none or a newer session spec wrote it
+    /// (after a downgrade it may mean something this build doesn't know).
     public func loadDraft() throws -> SessionState? {
         guard let o = try context.fetch(NSFetchRequest<NSManagedObject>(entityName: "Draft")).first,
               let data = o.value(forKey: "stateJSON") as? Data else { return nil }
+        if let written = o.value(forKey: "sessionSpecVersion") as? Int16, Int(written) > sessionSpecVersion {
+            return nil
+        }
         return try JSONDecoder().decode(SessionState.self, from: data)
     }
 

@@ -1,6 +1,6 @@
 {
   "spec": "rubik-session",
-  "version": 3,
+  "version": 4,
   "description": "Shared session controller specification (TDD §5.2, S1-10). The controller is a pure function (state, event) -> (state, effects, transition). It never interprets facelets: validation and solving are effects whose results come back as events tagged with the input revision and request ID. Swift and Kotlin implementations must pass spec/session/vectors.json.",
   "screens": ["home", "entry", "review", "solving", "player", "solved"],
   "state": {
@@ -48,7 +48,8 @@
   "rules": [
     "An event that has no transition for the current screen, or whose precondition fails, is 'ignored': state unchanged, no effects.",
     "validated is 'stale_result' if its revision differs from state.revision; solve_finished is 'stale_result' if state.solve is null or its request_id or revision differs. Stale results change nothing and emit no effects.",
-    "Only one solve is active per session (state.solve)."
+    "Only one solve is active per session (state.solve).",
+    "Besides persist_draft effects, the runner stores the whole state when the app leaves the foreground, so restoration returns to the same screen (TDD §5.2). On launch it sends restored to the stored state."
   ],
   "transitions": [
     {"id": "home.start", "from": "home", "event": "start", "to": "entry", "effects": ["persist_draft"], "note": "revision + 1; draft = {facelets, source}; validation, failure, player cleared"},
@@ -67,6 +68,7 @@
     {"id": "solving.finished_cancelled", "from": "solving", "event": "solve_finished", "to": "review", "effects": [], "precondition": "current request, outcome cancelled", "note": "solve cleared; failure stays null"},
     {"id": "solving.finished_failure", "from": "solving", "event": "solve_finished", "to": "review", "effects": [], "precondition": "current request, any other outcome", "note": "solve cleared; failure = outcome"},
     {"id": "solving.cancel", "from": "solving", "event": "cancel", "to": "review", "effects": ["cancel_solve"], "note": "solve cleared"},
+    {"id": "review.restored", "from": "review", "event": "restored", "to": "review", "effects": ["validate"], "note": "validation cleared and asked for again, since an answer in flight was lost; failure kept"},
     {"id": "solving.restored", "from": "solving", "event": "restored", "to": "solving", "effects": ["start_solve"], "note": "restarts the request under a new ID with the same revision and budget"},
     {"id": "player.step_forward", "from": "player", "event": "step_forward", "to": "player", "effects": ["persist_player"], "precondition": "position + 1 < number of moves"},
     {"id": "player.step_forward_last", "from": "player", "event": "step_forward", "to": "solved", "effects": ["persist_player", "save_record"], "precondition": "position + 1 == number of moves"},
