@@ -33,6 +33,14 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Validation steps 2–4 (S1-03, #12): `rubik_validate` now reports unknown pieces (including
+  reflected corners) and duplicated pieces with their facelets, edge-flip and corner-twist
+  sums, and parity, stopping at the first failing step; a valid state returns its cubies.
+  **C API 0.3.0**: `rubik_cubies` and `rubik_validation.cubies` added, and
+  `RUBIK_STATUS_NOT_IMPLEMENTED` is no longer returned by `rubik_validate`. The oracle
+  generates `spec/fixtures/validation.txt` (35 cases covering every TDD §11 failure class);
+  its valid cases were confirmed solvable with the S0-03 solver harness.
+
 - Move model in the core (S1-02, #11): `core/src/moves.{h,cpp}` with Kociemba's six basic
   moves, cubie multiplication and inverse, `apply_move`, and `rubik apply` / `rubik
   apply-batch`. `make oracle-compare` (also in CI, on the sanitized build) checks the core

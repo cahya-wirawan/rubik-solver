@@ -76,6 +76,16 @@ PieceReading read_pieces(const Facelets &facelets);
 // so the result may be unreachable.
 std::optional<CubieCube> to_cubies(const Facelets &facelets);
 
+// Invariants of a cubie state (TDD §6 steps 3-4). Parity is 0 for even permutations.
+int corner_parity(const CubieCube &cube);
+int edge_parity(const CubieCube &cube);
+int twist_sum(const CubieCube &cube);  // sum of co, mod 3
+int flip_sum(const CubieCube &cube);   // sum of eo, mod 2
+
+// True if the state is reachable from solved by face turns: twist 0, flip 0, and equal
+// corner and edge parity. Requires valid permutations.
+bool is_solvable(const CubieCube &cube);
+
 // Conversions to and from text. from_string returns nothing unless the text is exactly 54
 // characters; it does not check the alphabet.
 std::optional<Facelets> facelets_from_string(std::string_view text);

@@ -16,6 +16,6 @@ import Testing
     #expect(failures[1].positions == [0, 9, 10, 11, 12, 13, 14, 15, 16, 17])
 }
 
-@Test func stepOneCleanInputIsNotShownAsValid() {
-    #expect(Outcome(facelets: "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB") == .passedImplementedChecks)
+@Test func solvedInputIsValid() {
+    #expect(Outcome(facelets: "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB") == .failures([]))
 }

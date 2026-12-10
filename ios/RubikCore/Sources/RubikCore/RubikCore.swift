@@ -8,10 +8,8 @@ public enum RubikCore {
         String(cString: rubik_api_version_string())
     }
 
-    /// Validates 54 facelets in URFDLB order (TDD §6).
-    ///
-    /// Spike (S0-05): only the first validation step exists in the core, so a state that
-    /// passes it throws ``RubikCoreError/notImplemented`` instead of being reported valid.
+    /// Validates 54 facelets in URFDLB order (TDD §6). An empty list means the state is legal
+    /// and solvable. The core stops at the first of its four steps that finds a failure.
     public static func validate(_ facelets: String) throws -> [ValidationFailure] {
         var result = rubik_validation()
         let bytes = Array(facelets.utf8)
