@@ -30,7 +30,8 @@ static int usage() {
                  "                       solve (two-phase, TDD §7.3); print the moves, else the outcome\n"
                  "  solve-batch [--budget-ms N] [--max-length N]\n"
                  "                       read <label>TAB<facelets> lines on stdin, print\n"
-                 "                       <label>TAB<outcome>TAB<microseconds>TAB<moves> per line\n");
+                 "                       <label>TAB<outcome>TAB<microseconds>TAB<moves> per line\n"
+                 "  tables               build the solver tables and verify format, bounds, checksum\n");
     return 2;
 }
 
@@ -223,6 +224,19 @@ static int solve_cmd(const std::string &facelets, const SolveOptions &options) {
     return 0;
 }
 
+static int tables_cmd() {
+    const auto start = std::chrono::steady_clock::now();
+    const rubik::SolverTableInfo info = rubik::solver_table_info();
+    const auto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    std::printf("format %d\ngenerator %s\nbuilt %s in %.1f ms\nbounds %s\nchecksum 0x%016llx\nexpected 0x%016llx\n",
+                info.format_version, info.generator, info.built ? "yes" : "no", ms, info.bounds_ok ? "ok" : "FAILED",
+                static_cast<unsigned long long>(info.checksum),
+                static_cast<unsigned long long>(info.expected_checksum));
+    const bool ok = info.built && info.bounds_ok && info.checksum == info.expected_checksum;
+    std::printf("%s\n", ok ? "verified" : "NOT verified");
+    return ok ? 0 : 1;
+}
+
 static int solve_batch(const SolveOptions &options) {
     // Build the tables before timing the first state, and report how long that took.
     const auto build_start = std::chrono::steady_clock::now();
@@ -250,6 +264,7 @@ static int solve_batch(const SolveOptions &options) {
 
 int main(int argc, char **argv) {
     if (argc < 2) return usage();
+    if (std::strcmp(argv[1], "tables") == 0 && argc == 2) return tables_cmd();
     if (std::strcmp(argv[1], "version") == 0) {
         std::printf("%s\n", rubik_api_version_string());
         return 0;

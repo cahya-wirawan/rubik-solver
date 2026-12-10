@@ -33,6 +33,12 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Solver table integrity (S1-06, #15, D-011): tables are generated in memory on first use
+  and verified before use (format version 1, generator ID, coordinate bounds, and a pinned
+  FNV-1a 64 checksum over every value). A missing or corrupt build gives the recoverable
+  `tables_unavailable` outcome and is rebuilt by the next solve or by
+  `repair_solver_tables()`. `rubik tables` prints the build's checksum and verification.
+
 - Two-phase solver (S1-05, #14): a C++17 port of min2phase_rust at commit `56ce7d4` (MIT,
   D-003) in `core/src/solver_*.cpp`, behind the internal `rubik::solve` contract of TDD §7.3:
   outcomes `ok`, `invalid_state`, `budget_exhausted`, `cancelled`, `tables_unavailable`, and
