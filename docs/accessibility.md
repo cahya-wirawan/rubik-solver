@@ -16,7 +16,7 @@ Any audit issue fails the test, except these:
 
 | Skipped | Why | Covered instead by |
 |---|---|---|
-| Contrast | The audit measures pixels. It flags disabled controls (exempt under WCAG 1.4.3) and accent-on-tint buttons that measure about 5:1. | The token contrast rules in `spec/tokens/tokens.json`, enforced by `make tokens-check`. The findings are still printed in the test log. |
+| Contrast | The audit measures pixels. It flags disabled controls (exempt under WCAG 1.4.3) and accent-on-tint buttons that measure about 5:1, and it times out on CI runners, so it isn't run. | The token contrast rules in `spec/tokens/tokens.json`, enforced by `make tokens-check`, plus the manual check in S1-24 |
 | Dynamic Type on navigation bar buttons | System bar buttons don't grow with text size. iOS shows them in the Large Content Viewer. | System behaviour |
 | Uninspectable element on notation entry | The system `PasteButton` is drawn out of process. | System label |
 
@@ -36,4 +36,4 @@ Other automated checks:
 - Check the editor's row and column order with VoiceOver, and use switch control on the
   keypad and the player.
 - Check the glyph overlay with a colour-vision simulation (Accessibility Inspector).
-- Review the contrast findings printed by the audit, in both themes.
+- Run Accessibility Inspector's contrast audit in both themes.
