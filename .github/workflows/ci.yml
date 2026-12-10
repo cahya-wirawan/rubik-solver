@@ -59,4 +59,12 @@ jobs:
       - name: Swift package tests
         run: make swift-test
       - name: App build and tests on a simulator
-        run: make ios BUILD_NUMBER=${{ github.run_number }}
+        run: make ios BUILD_NUMBER=${{ github.run_number }} RESULT_BUNDLE=build/ios-tests.xcresult
+      - name: Keep the test results and screen-state screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-tests-xcresult
+          path: build/ios-tests.xcresult
+          retention-days: 14
+          if-no-files-found: ignore
