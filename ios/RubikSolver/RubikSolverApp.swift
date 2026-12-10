@@ -2,9 +2,12 @@ import SwiftUI
 
 @main
 struct RubikSolverApp: App {
+    @State private var model = AppModel()
+
     var body: some Scene {
         WindowGroup {
             root
+                .environment(model)
                 .tint(Tokens.Colors.accent)
         }
     }

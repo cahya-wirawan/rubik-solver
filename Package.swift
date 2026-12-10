@@ -12,6 +12,7 @@ let package = Package(
     products: [
         .library(name: "RubikCore", targets: ["RubikCore"]),
         .library(name: "RubikSession", targets: ["RubikSession"]),
+        .library(name: "RubikPersistence", targets: ["RubikPersistence"]),
     ],
     targets: [
         .target(
@@ -41,6 +42,17 @@ let package = Package(
             name: "RubikSessionTests",
             dependencies: ["RubikSession", "RubikCore"],
             path: "ios/RubikSession/Tests/RubikSessionTests"
+        ),
+        // Core Data persistence (TDD §9): solve records, the draft, schema versions.
+        .target(
+            name: "RubikPersistence",
+            dependencies: ["RubikSession"],
+            path: "ios/RubikPersistence/Sources/RubikPersistence"
+        ),
+        .testTarget(
+            name: "RubikPersistenceTests",
+            dependencies: ["RubikPersistence", "RubikSession"],
+            path: "ios/RubikPersistence/Tests/RubikPersistenceTests"
         ),
     ],
     cxxLanguageStandard: .cxx17
