@@ -8,6 +8,7 @@
 
 #include "cube_model.h"
 #include "moves.h"
+#include "notation.h"
 #include "rubik/rubik.h"
 
 static int usage() {
@@ -18,6 +19,7 @@ static int usage() {
                  "  version              print the core API version\n"
                  "  validate FACELETS    check 54 facelets in URFDLB order (TDD §6); exit 0 if valid\n"
                  "  cubies FACELETS      print cp co ep eo of 54 facelets (? = fits no piece)\n"
+                 "  parse TEXT           parse move notation (grammar 1) and print the moves\n"
                  "  apply MOVES [FROM]   apply moves (tokens U R2 F' ...) to FROM (default solved)\n"
                  "  apply-batch          read <facelets>TAB<moves> lines on stdin, print the results\n");
     return 2;
@@ -83,19 +85,42 @@ static int cubies(const std::string &text) {
     return rubik::to_cubies(*facelets) ? 0 : 1;
 }
 
+static const char *parse_error_name(rubik::ParseError e) {
+    switch (e) {
+        case rubik::ParseError::none: return "ok";
+        case rubik::ParseError::unknown_token: return "unknown token";
+        case rubik::ParseError::invalid_turn: return "invalid turn";
+        case rubik::ParseError::wide_move: return "wide moves are not supported";
+        case rubik::ParseError::slice_move: return "slice moves are not supported";
+        case rubik::ParseError::rotation: return "cube rotations are not supported";
+        case rubik::ParseError::too_many_tokens: return "more than 200 tokens";
+    }
+    return "?";
+}
+
+static int parse_cmd(const std::string &text) {
+    const rubik::ParseResult r = rubik::parse_moves(text);
+    if (r.error != rubik::ParseError::none) {
+        std::fprintf(stderr, "token %zu '%s' rejected (%s)\n", r.token_index, text.substr(r.offset, r.length).c_str(),
+                     parse_error_name(r.error));
+        return 1;
+    }
+    std::printf("%s\n", rubik::format_moves(r.moves).c_str());
+    return 0;
+}
+
 // Facelets after applying `moves` to `from`, or an error message starting with "error:".
 static std::string apply_text(const std::string &from, const std::string &moves) {
     const auto facelets = rubik::facelets_from_string(from);
     if (!facelets) return "error: expected 54 facelets";
     auto state = rubik::to_cubies(*facelets);
     if (!state) return "error: a piece is unknown or duplicated";
-    std::stringstream ss(moves);
-    std::string token;
-    while (ss >> token) {
-        const auto move = rubik::move_from_token(token);
-        if (!move) return "error: unsupported token " + token;
-        state = rubik::apply_move(*state, *move);
+    const rubik::ParseResult parsed = rubik::parse_moves(moves);
+    if (parsed.error != rubik::ParseError::none) {
+        return "error: token " + std::to_string(parsed.token_index) + " '" +
+               moves.substr(parsed.offset, parsed.length) + "' rejected (" + parse_error_name(parsed.error) + ")";
     }
+    for (const rubik::Move &move : parsed.moves) state = rubik::apply_move(*state, move);
     return rubik::to_string(rubik::to_facelets(*state));
 }
 
@@ -132,5 +157,6 @@ int main(int argc, char **argv) {
         return apply_cmd(argv[2], argc == 4 ? argv[3] : rubik::to_string(rubik::to_facelets(rubik::CubieCube::solved())));
     }
     if (std::strcmp(argv[1], "apply-batch") == 0 && argc == 2) return apply_batch();
+    if (std::strcmp(argv[1], "parse") == 0 && argc == 3) return parse_cmd(argv[2]);
     return usage();
 }

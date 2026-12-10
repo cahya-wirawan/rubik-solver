@@ -24,7 +24,7 @@ extern "C" {
 #endif
 
 #define RUBIK_API_VERSION_MAJOR 0
-#define RUBIK_API_VERSION_MINOR 3
+#define RUBIK_API_VERSION_MINOR 4
 #define RUBIK_API_VERSION_PATCH 0
 
 /* API version of the linked library as MAJOR * 10000 + MINOR * 100 + PATCH. */
@@ -41,7 +41,8 @@ enum {
     RUBIK_STATUS_OK = 0,              /* The call completed; read its result. */
     RUBIK_STATUS_INVALID_ARGUMENT = 1, /* A required pointer was NULL. The result is untouched. */
     RUBIK_STATUS_NOT_IMPLEMENTED = 2, /* The operation is not complete yet (see its comment). */
-    RUBIK_STATUS_INTERNAL_ERROR = 3   /* Unexpected failure inside the core. Treat as a bug. */
+    RUBIK_STATUS_INTERNAL_ERROR = 3,  /* Unexpected failure inside the core. Treat as a bug. */
+    RUBIK_STATUS_UNSUPPORTED_VERSION = 4 /* A grammar or format version this library lacks. */
 };
 
 /* ---- Validation (TDD §5.1, §6) ------------------------------------------------------ */
@@ -116,6 +117,63 @@ typedef struct {
  * Thread-safe; does not retain `facelets` after returning.
  */
 rubik_status rubik_validate(const char *facelets, size_t length, rubik_validation *out);
+
+/* ---- Moves and notation (TDD §5.1, §6) ---------------------------------------------- */
+
+#define RUBIK_NOTATION_GRAMMAR_VERSION 1 /* The newest grammar version this library parses. */
+#define RUBIK_MAX_MOVES 200              /* Token limit of grammar version 1. */
+
+/* Faces in facelet order. Values are stable. */
+typedef int32_t rubik_face;
+enum {
+    RUBIK_FACE_U = 0,
+    RUBIK_FACE_R = 1,
+    RUBIK_FACE_F = 2,
+    RUBIK_FACE_D = 3,
+    RUBIK_FACE_L = 4,
+    RUBIK_FACE_B = 5
+};
+
+/* One outer face turn: quarter_turns clockwise as seen from outside the face (1, 2, or 3;
+ * 3 is written R'). */
+typedef struct {
+    rubik_face face;
+    int32_t quarter_turns;
+} rubik_move;
+
+/* Why a token was rejected. Values are stable; new reasons are only added. */
+typedef int32_t rubik_parse_error;
+enum {
+    RUBIK_PARSE_OK = 0,
+    RUBIK_PARSE_UNKNOWN_TOKEN = 1,   /* Not a move, e.g. "X", "(U)". */
+    RUBIK_PARSE_INVALID_TURN = 2,    /* Face letter with a bad suffix, e.g. "R3", "R2'", "RU". */
+    RUBIK_PARSE_WIDE_MOVE = 3,       /* "r", "Rw", "Uw2": not supported in grammar version 1. */
+    RUBIK_PARSE_SLICE_MOVE = 4,      /* "M", "E2", "S'". */
+    RUBIK_PARSE_ROTATION = 5,        /* "x", "y'", "z2". */
+    RUBIK_PARSE_TOO_MANY_TOKENS = 6  /* More than RUBIK_MAX_MOVES tokens; points at the first extra. */
+};
+
+typedef struct {
+    rubik_parse_error error;    /* RUBIK_PARSE_OK, or why the first bad token was rejected. */
+    uint32_t move_count;        /* Moves parsed; 0 when error is set. */
+    rubik_move moves[RUBIK_MAX_MOVES];
+    uint32_t error_token_index; /* 0-based index of the rejected token. */
+    uint32_t error_offset;      /* Byte offset of the rejected token in `text`. */
+    uint32_t error_length;      /* Its length in bytes, so the UI can quote it. */
+} rubik_parse_result;
+
+/*
+ * Parse `length` bytes of UTF-8 `text` with notation grammar `grammar_version` (TDD §6):
+ * whitespace-separated tokens [URFDLB](2|')?, with the typographic prime (U+2032) and right
+ * single quote (U+2019) read as ', at most RUBIK_MAX_MOVES tokens. Empty or all-whitespace
+ * text gives zero moves.
+ *
+ * Returns RUBIK_STATUS_OK whether or not the text parses (check out->error), and
+ * RUBIK_STATUS_UNSUPPORTED_VERSION for a grammar version other than 1.
+ * Thread-safe; does not retain `text`.
+ */
+rubik_status rubik_parse_moves(const char *text, size_t length, int32_t grammar_version,
+                               rubik_parse_result *out);
 
 #ifdef __cplusplus
 } /* extern "C" */
