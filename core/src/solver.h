@@ -8,7 +8,8 @@
 // - invalid_state: start or target is not a valid, solvable cubie state.
 // - Target states: to reach P from A the solver solves P⁻¹·A = multiply(inverse(P), A) and
 //   returns moves to apply from A.
-// - ok: a solution of at most max_length moves (HTM) was found and verified; zero moves when
+// - ok: a solution of at most max_length moves (HTM) was found and verified, or, if that search
+//   ran out of its share of the budget, one of at most fallback_length moves; zero moves when
 //   start already equals the target.
 // - budget_exhausted: no solution within the budget (deadline = now + budget on the monotonic
 //   clock). Also returned if the search ends without a solution of at most max_length moves,
@@ -44,6 +45,10 @@ struct SolveRequest {
     std::chrono::steady_clock::duration budget = std::chrono::seconds(2);  // deadline = now + budget
     int max_length = 21;                                                 // preferred maximum (HTM), clamped to 0..25
     const std::atomic<bool> *cancel = nullptr;                           // checked periodically
+    // Longer limit tried if no solution of at most max_length is found in time; a value not
+    // greater than max_length (e.g. 0) means none. With a fallback, the max_length search gets
+    // the first 3/4 of the budget (kPrimaryBudgetShare*) and the fallback search the rest.
+    int fallback_length = 0;
 };
 
 struct SolveResult {
@@ -52,6 +57,10 @@ struct SolveResult {
 };
 
 SolveResult solve(const SolveRequest &request);
+
+// Share of the budget the max_length search gets when a fallback length is set (3/4).
+constexpr int kPrimaryBudgetShareNum = 3;
+constexpr int kPrimaryBudgetShareDen = 4;
 
 // Builds and verifies the shared solver tables now instead of on the first solve. Returns
 // false if they cannot be built or fail verification (solve would then report

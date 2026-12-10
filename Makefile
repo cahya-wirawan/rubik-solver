@@ -54,7 +54,7 @@ oracle-compare: core
 solver-corpus:
 	cmake -S core -B $(BUILD_DIR)/core-release -DCMAKE_BUILD_TYPE=Release -DRUBIK_BUILD_TESTS=OFF
 	cmake --build $(BUILD_DIR)/core-release -j --target rubik
-	python3 scripts/solve_corpus.py $(BUILD_DIR)/core-release/rubik --budget-ms 2000 --max-length 21 $(SOLVER_CORPUS_ARGS)
+	python3 scripts/solve_corpus.py $(BUILD_DIR)/core-release/rubik --budget-ms 2000 --max-length 21 --fallback-length 22 $(SOLVER_CORPUS_ARGS)
 
 fixtures:
 	python3 oracle/rubik_oracle.py fixtures > spec/fixtures/moves.txt

@@ -26,6 +26,7 @@ you (or a later port) can tell whether the reasons still hold.
 | [D-013](#d-013-order-of-m4-to-m7) | Order of M4 to M7 | Open | Gate after M3 | Plan §3 |
 | [D-014](#d-014-smart-cube-model) | Which smart cube | Open | Before M7 | Plan §6 M7 |
 | [D-015](#d-015-milestone-versions-are-0y0) | Milestone versions are 0.y.0 | Decided | – | – |
+| [D-016](#d-016-solver-falls-back-to-22-moves) | Solver falls back to 22 moves | Decided | – | S1-07 follow-up |
 
 ## Entry template
 
@@ -525,3 +526,32 @@ and is `0.0.0` until M0 is released. The plan's release names ("release 1.0") re
 be recreated on the commit that completes M0; its changelog entries moved back to
 Unreleased. Store builds carry 0.x marketing versions. Details in
 [VERSIONING.md](VERSIONING.md).
+
+## D-016 Solver falls back to 22 moves
+
+- **Status:** Decided
+- **Decided on:** 2026-12-10
+
+**Context.** TDD §7.3, §12: solve within a 2 s budget; at least 99.9% of the corpus solved in
+time; 22 HTM at p95 is a stretch target, so a 22-move solution is acceptable. The S1-07 hard
+set showed one position (every corner twisted, every edge flipped) that needs about 2.5 s to
+find a solution of at most 21 moves (M2 Pro, Release), but only 20 ms at 22. With a hard
+21-move limit, the user would get "budget exhausted" for a legal cube.
+
+**Options.** (1) Keep 21 and accept timeouts on such positions. (2) Search at 22 from the
+start: shorter waits, but many more 22-move solutions. (3) Search at 21 first and fall back to
+22 for the rest of the budget.
+
+**Decision.** Option 3. `SolveRequest::fallback_length` (C `fallback_length`, added in C API
+0.6.0; Swift `fallbackLength`, default 22): the 21-move search gets the first 3/4 of the
+budget, and if it finds nothing the 22-move search gets the rest, up to the same deadline.
+Every solution is still verified by replay.
+
+**Evidence.** Corpus run (M2 Pro, Release, 2 s budget): 1,114 of 1,114 states solved. Only
+the one hard position used the fallback: 22 moves in 1.5 s. The uniform states are unchanged
+(p95 2.3 ms, at most 21 moves).
+
+**Consequences.** Playback must allow 22 moves. A state needing more than 1.5 s at 21 HTM
+gets 22 moves. The nightly corpus runs with the app's setting (`--fallback-length 22`) and
+reports how many solutions used the fallback. Revisit on the A13 device pass (D-003): a
+slower phone uses the fallback more often.

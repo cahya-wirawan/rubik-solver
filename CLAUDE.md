@@ -89,7 +89,7 @@ Key cross-cutting rules (TDD §5, Plan §4):
 - **Validation order:** (1) alphabet, centers, 9 per color → (2) each piece exactly once, no reflected corners → (3) edge flip sum even, corner twist sum ≡ 0 mod 3 → (4) corner/edge permutation parity equal. Each failure class is a distinct UI error.
 - **Default color scheme** (flows with no physical cube): U white, F green, R red, B blue, L orange, D yellow.
 - **Target-state solving:** solve `P⁻¹·A`; pin the composition order with a fixture.
-- **Solver outcomes:** `ok`, `invalid_state`, `budget_exhausted`, `cancelled`, `tables_unavailable`, `internal_error`. Every solution is replayed from the immutable original state and must match exactly, or playback is suppressed.
+- **Solver outcomes:** `ok`, `invalid_state`, `budget_exhausted`, `cancelled`, `tables_unavailable`, `internal_error`. Length limit 21 HTM with a 22-move fallback for the last quarter of the budget (D-016); playback must allow 22 moves. Every solution is replayed from the immutable original state and must match exactly, or playback is suppressed.
 
 ## Testing philosophy
 

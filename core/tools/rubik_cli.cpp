@@ -26,9 +26,9 @@ static int usage() {
                  "  parse TEXT           parse move notation (grammar 1) and print the moves\n"
                  "  apply MOVES [FROM]   apply moves (tokens U R2 F' ...) to FROM (default solved)\n"
                  "  apply-batch          read <facelets>TAB<moves> lines on stdin, print the results\n"
-                 "  solve FACELETS [--target FACELETS] [--budget-ms N] [--max-length N]\n"
+                 "  solve FACELETS [--target FACELETS] [--budget-ms N] [--max-length N] [--fallback-length N]\n"
                  "                       solve (two-phase, TDD §7.3); print the moves, else the outcome\n"
-                 "  solve-batch [--budget-ms N] [--max-length N]   stdin: LABEL<TAB>FACELETS[<TAB>TARGET]\n"
+                 "  solve-batch [--budget-ms N] [--max-length N] [--fallback-length N]   stdin: LABEL<TAB>FACELETS[<TAB>TARGET]\n"
                  "                       read <label>TAB<facelets> lines on stdin, print\n"
                  "                       <label>TAB<outcome>TAB<microseconds>TAB<moves> per line\n"
                  "  tables               build the solver tables and verify format, bounds, checksum\n");
@@ -159,9 +159,10 @@ struct SolveOptions {
     std::string target;
     long budget_ms = 2000;
     int max_length = 21;
+    int fallback_length = 0;
 };
 
-// Parses [--target F] [--budget-ms N] [--max-length N] from argv[first..]; false on bad input.
+// Parses [--target F] [--budget-ms N] [--max-length N] [--fallback-length N] from argv[first..]; false on bad input.
 static bool parse_solve_options(int argc, char **argv, int first, bool allow_target, SolveOptions &options) {
     for (int i = first; i < argc; i += 2) {
         if (i + 1 >= argc) return false;
@@ -173,6 +174,10 @@ static bool parse_solve_options(int argc, char **argv, int first, bool allow_tar
         } else if (flag == "--budget-ms") {
             options.budget_ms = std::strtol(value, &end, 10);
             if (*value == '\0' || *end != '\0' || options.budget_ms < 0) return false;
+        } else if (flag == "--fallback-length") {
+            const long n = std::strtol(value, &end, 10);
+            if (*value == '\0' || *end != '\0' || n < 0 || n > 25) return false;
+            options.fallback_length = static_cast<int>(n);
         } else if (flag == "--max-length") {
             const long n = std::strtol(value, &end, 10);
             if (*value == '\0' || *end != '\0' || n < 0 || n > 25) return false;
@@ -201,8 +206,8 @@ static rubik::SolveOutcome solve_text(const std::string &facelets, const std::st
                                       std::string &moves) {
     const auto start = solvable_state(facelets);
     if (!start) return rubik::SolveOutcome::invalid_state;
-    rubik::SolveRequest request{*start, std::nullopt, std::chrono::milliseconds(options.budget_ms), options.max_length,
-                                nullptr};
+    rubik::SolveRequest request{*start,          std::nullopt, std::chrono::milliseconds(options.budget_ms),
+                                options.max_length, nullptr,                  options.fallback_length};
     if (!target.empty()) {
         const auto goal = solvable_state(target);
         if (!goal) return rubik::SolveOutcome::invalid_state;

@@ -2,6 +2,7 @@
 every solution with the independent oracle, and report each group's latency and length.
 
 Usage: python3 scripts/solve_corpus.py path/to/rubik [--budget-ms 2000] [--max-length 21]
+                                       [--fallback-length 22]
                                        [--corpus spec/fixtures/solver-corpus.txt]
                                        [--markdown FILE] [--json FILE]
 
@@ -11,7 +12,8 @@ Its groups are measured separately: uniform, near, hard and target. Timeouts
 
 Exit status is 1 if any of these happens:
 - a state's outcome is other than ok or budget_exhausted;
-- a solution fails the oracle's replay or is longer than --max-length;
+- a solution fails the oracle's replay or is longer than --max-length (or --fallback-length,
+  when one is given: the app's setting, where 3/4 of the budget goes to --max-length);
 - more than 0.1% of the uniform states time out (TDD §12: at least 99.9% solved within the budget).
 
 --markdown writes a report table (for $GITHUB_STEP_SUMMARY); --json writes the raw numbers.
@@ -57,6 +59,7 @@ def summarise(rows):
         "ok": len(ok),
         "timeouts": sum(r["status"] == "budget_exhausted" for r in rows),
         "failures": sum(r["status"] not in ("ok", "budget_exhausted") for r in rows),
+        "fallbacks": sum(r["status"] == "ok" and r["length"] > r["max_length"] for r in rows),
     }
     if ok:
         s.update({
@@ -71,18 +74,19 @@ def markdown(report):
     out = [
         "### Solver corpus",
         "",
-        "Budget {budget_ms} ms, max length {max_length} HTM, table build {table_ms:.0f} ms. "
+        "Budget {budget_ms} ms, max length {max_length} HTM (fallback {fallback_length}), "
+        "table build {table_ms:.0f} ms. "
         "Every solution replayed by the oracle.".format(**report),
         "",
-        "| Group | States | OK | Timeouts | Failures | p50 ms | p95 ms | p99 ms | max ms | HTM p50 | HTM p95 | HTM max |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Group | States | OK | Timeouts | Failures | Fallbacks | p50 ms | p95 ms | p99 ms | max ms | HTM p50 | HTM p95 | HTM max |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for group, s in report["groups"].items():
         if "ms_p50" in s:
             timing = "{ms_p50:.2f} | {ms_p95:.2f} | {ms_p99:.2f} | {ms_max:.2f} | {htm_p50} | {htm_p95} | {htm_max}".format(**s)
         else:
             timing = " | ".join(["–"] * 7)
-        out.append("| {} | {states} | {ok} | {timeouts} | {failures} | {} |".format(group, timing, **s))
+        out.append("| {} | {states} | {ok} | {timeouts} | {failures} | {fallbacks} | {} |".format(group, timing, **s))
     hard = [r for r in report["rows"] if r["group"] == "hard"]
     if hard:
         out += ["", "<details><summary>Hard positions</summary>", "", "| Label | Outcome | ms | HTM |", "|---|---|---:|---:|"]
@@ -98,6 +102,8 @@ def main():
     parser.add_argument("cli", help="path to the rubik CLI (a Release build)")
     parser.add_argument("--budget-ms", type=int, default=2000)
     parser.add_argument("--max-length", type=int, default=21)
+    parser.add_argument("--fallback-length", type=int, default=0,
+                        help="longer limit for the last quarter of the budget (0: none)")
     parser.add_argument("--corpus", default=str(ROOT / "spec" / "fixtures" / "solver-corpus.txt"))
     parser.add_argument("--markdown", help="write a Markdown report to this file")
     parser.add_argument("--json", help="write the raw results as JSON to this file")
@@ -106,13 +112,15 @@ def main():
     rows = read_corpus(args.corpus)
     stdin = "".join("{label}\t{facelets}\t{target}\n".format(**r) for r in rows)
     proc = subprocess.run(
-        [args.cli, "solve-batch", "--budget-ms", str(args.budget_ms), "--max-length", str(args.max_length)],
+        [args.cli, "solve-batch", "--budget-ms", str(args.budget_ms), "--max-length", str(args.max_length),
+         "--fallback-length", str(args.fallback_length)],
         input=stdin, capture_output=True, text=True)
     sys.stderr.write(proc.stderr)
     match = re.search(r"tables: \w+ in (\d+) us", proc.stderr)
     table_ms = int(match.group(1)) / 1000 if match else float("nan")
 
     problems = []
+    limit = max(args.max_length, args.fallback_length)
     results = [line.split("\t") for line in proc.stdout.splitlines()]
     if len(results) != len(rows):
         problems.append("expected {} results, got {}".format(len(rows), len(results)))
@@ -120,7 +128,8 @@ def main():
         label, status, micros, moves = (fields + ["", "", "", ""])[:4]
         if label != row["label"]:
             problems.append("result order: expected {}, got {}".format(row["label"], label))
-        row.update(status=status, ms=int(micros or 0) / 1000, moves=moves, length=len(moves.split()))
+        row.update(status=status, ms=int(micros or 0) / 1000, moves=moves, length=len(moves.split()),
+                   max_length=args.max_length)
         if status == "budget_exhausted":
             continue
         if status != "ok":
@@ -128,8 +137,8 @@ def main():
         elif not o.verify(row["facelets"], moves, row["target"]):
             row["status"] = "replay_mismatch"
             problems.append("{}: oracle replay mismatch: {}".format(row["label"], moves))
-        elif row["length"] > args.max_length:
-            problems.append("{}: {} moves > {}".format(row["label"], row["length"], args.max_length))
+        elif row["length"] > limit:
+            problems.append("{}: {} moves > {}".format(row["label"], row["length"], limit))
 
     groups = {g: summarise([r for r in rows if r["group"] == g and "status" in r]) for g in GROUPS}
     uniform = groups["uniform"]
@@ -137,14 +146,16 @@ def main():
         problems.append("uniform timeouts {} of {} exceed {:.1%}".format(
             uniform["timeouts"], uniform["states"], MAX_UNIFORM_TIMEOUT_RATE))
 
-    report = {"budget_ms": args.budget_ms, "max_length": args.max_length, "table_ms": table_ms,
+    report = {"budget_ms": args.budget_ms, "max_length": args.max_length,
+              "fallback_length": args.fallback_length or "none", "table_ms": table_ms,
               "groups": groups, "problems": problems,
               "rows": [{k: r.get(k) for k in ("group", "label", "status", "ms", "length", "moves")} for r in rows]}
 
-    print("budget {} ms, max length {}, table build {:.0f} ms".format(args.budget_ms, args.max_length, table_ms))
+    print("budget {} ms, max length {} (fallback {}), table build {:.0f} ms".format(
+        args.budget_ms, args.max_length, args.fallback_length or "none", table_ms))
     for group, s in groups.items():
-        line = "  {:8} {:4} states, {:4} ok, {} timeouts, {} failures".format(
-            group, s["states"], s["ok"], s["timeouts"], s["failures"])
+        line = "  {:8} {:4} states, {:4} ok, {} timeouts, {} failures, {} fallbacks".format(
+            group, s["states"], s["ok"], s["timeouts"], s["failures"], s["fallbacks"])
         if "ms_p50" in s:
             line += "; ms p50={ms_p50:.2f} p95={ms_p95:.2f} p99={ms_p99:.2f} max={ms_max:.2f}; " \
                     "HTM p50={htm_p50} p95={htm_p95} max={htm_max}".format(**s)

@@ -2,6 +2,8 @@
 // itself is in solver_search.cpp and solver_tables.cpp.
 #include "solver.h"
 
+#include <algorithm>
+
 #include <array>
 #include <memory>
 #include <mutex>
@@ -80,11 +82,26 @@ SolveResult solve_unchecked(const SolveRequest &request) {
     // P⁻¹·A: the start expressed relative to the target (TDD §7.3).
     const CubieCube relative = multiply(inverse(goal), request.start);
 
+    // With a longer fallback, the preferred length gets the first part of the budget and the
+    // fallback the rest (TDD §7.3; corpus finding in S1-07: a few positions need over 2 s at
+    // 21 HTM but milliseconds at 22).
+    const int max_length = std::clamp(request.max_length, 0, 25);
+    const int fallback = std::clamp(request.fallback_length, 0, 25);
+    const bool has_fallback = fallback > max_length;
     min2phase::SearchLimits limits;
-    limits.deadline = deadline;
     limits.cancel = request.cancel;
-    const min2phase::SearchResult found =
-        min2phase::search(*tables, to_min2phase(relative), request.max_length, limits);
+    limits.deadline = deadline;
+    if (has_fallback) {
+        const auto now = std::chrono::steady_clock::now();
+        if (deadline > now) {
+            limits.deadline = now + (deadline - now) * kPrimaryBudgetShareNum / kPrimaryBudgetShareDen;
+        }
+    }
+    min2phase::SearchResult found = min2phase::search(*tables, to_min2phase(relative), max_length, limits);
+    if (has_fallback && found.status != min2phase::SearchStatus::found && !cancelled(request)) {
+        limits.deadline = deadline;
+        found = min2phase::search(*tables, to_min2phase(relative), fallback, limits);
+    }
 
     if (cancelled(request)) return outcome_only(SolveOutcome::cancelled);
     if (found.status != min2phase::SearchStatus::found) return outcome_only(SolveOutcome::budget_exhausted);
@@ -100,7 +117,7 @@ SolveResult solve_unchecked(const SolveRequest &request) {
     // Verification: replay from the original, immutable start with the shared move model.
     CubieCube replay = request.start;
     for (const Move &move : moves) replay = apply_move(replay, move);
-    const int limit = request.max_length < 0 ? 0 : request.max_length;
+    const int limit = has_fallback ? fallback : max_length;
     if (replay != goal || moves.size() > static_cast<size_t>(limit)) {
         return outcome_only(SolveOutcome::internal_error);
     }

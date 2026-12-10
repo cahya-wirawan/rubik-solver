@@ -304,3 +304,32 @@ TEST_CASE("solver: concurrent solves from four threads") {
 }
 
 }  // namespace
+
+// Every corner twisted and every edge flipped (solver corpus, hard group): over 2 s to find a
+// 21-move solution even in a Release build, milliseconds at 22 (S1-07 finding).
+TEST_CASE("solver: falls back to a longer limit when the preferred one runs out of time") {
+    const auto facelets = rubik::facelets_from_string("LBBLURFFRFUUFRBFDDLUULFRLDDFFRLDRLBBBUUBLFBDDRUURBLRDD");
+    CHECK(facelets.has_value());
+    const auto start = rubik::to_cubies(*facelets);
+    CHECK(start.has_value());
+
+    rubik::SolveRequest request;
+    request.start = *start;
+    request.budget = std::chrono::milliseconds(300);
+    request.max_length = 21;
+    CHECK(rubik::solve(request).outcome == rubik::SolveOutcome::budget_exhausted);
+
+    request.budget = std::chrono::seconds(4);  // 3 s at 21 HTM, then 1 s at 22
+    request.fallback_length = 22;
+    const rubik::SolveResult result = rubik::solve(request);
+    CHECK(result.outcome == rubik::SolveOutcome::ok);
+    CHECK(result.moves.size() <= 22);
+    rubik::CubieCube replay = *start;
+    for (const rubik::Move &m : result.moves) replay = rubik::apply_move(replay, m);
+    CHECK(replay == rubik::CubieCube::solved());
+
+    // A fallback not longer than max_length is unused: the whole budget goes to max_length.
+    request.budget = std::chrono::milliseconds(300);
+    request.fallback_length = 21;
+    CHECK(rubik::solve(request).outcome == rubik::SolveOutcome::budget_exhausted);
+}

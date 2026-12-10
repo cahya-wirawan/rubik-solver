@@ -128,7 +128,7 @@ func everyFailureStatusMapsToItsError(status: Int, error: RubikCoreError) {
 
 @Test func budgetExhaustedWhenNoShortEnoughSolution() async throws {
     let start = try RubikCore.applyMoves(moves(superflip), to: solved)
-    let result = try await RubikCore.solve(start, budget: .milliseconds(50), maxLength: 19)
+    let result = try await RubikCore.solve(start, budget: .milliseconds(50), maxLength: 19, fallbackLength: nil)
     #expect(result == SolveResult(outcome: .budgetExhausted, moves: []))
 }
 
@@ -136,7 +136,7 @@ func everyFailureStatusMapsToItsError(status: Int, error: RubikCoreError) {
     let start = try RubikCore.applyMoves(moves(superflip), to: solved)
     let began = ContinuousClock.now
     // No 19-move solution exists, so only cancellation ends this before 60 s.
-    let task = Task { try await RubikCore.solve(start, budget: .seconds(60), maxLength: 19) }
+    let task = Task { try await RubikCore.solve(start, budget: .seconds(60), maxLength: 19, fallbackLength: nil) }
     try await Task.sleep(for: .milliseconds(100))
     task.cancel()
     #expect(try await task.value == SolveResult(outcome: .cancelled, moves: []))
@@ -147,7 +147,7 @@ func everyFailureStatusMapsToItsError(status: Int, error: RubikCoreError) {
     let start = try RubikCore.applyMoves(moves(superflip), to: solved)
     let task = Task {
         withUnsafeCurrentTask { $0?.cancel() }
-        return try await RubikCore.solve(start, budget: .seconds(60), maxLength: 19)
+        return try await RubikCore.solve(start, budget: .seconds(60), maxLength: 19, fallbackLength: nil)
     }
     #expect(try await task.value.outcome == .cancelled)
 }
@@ -155,4 +155,25 @@ func everyFailureStatusMapsToItsError(status: Int, error: RubikCoreError) {
 @Test func prepareAndRepairLeaveTheSolverReady() async throws {
     #expect(try await RubikCore.prepareSolver())
     #expect(try await RubikCore.prepareSolver(repair: true))
+}
+
+@Test func fallbackLengthOutOfRangeThrows() async {
+    await #expect(throws: RubikCoreError.invalidArgument) {
+        try await RubikCore.solve(solved, fallbackLength: RubikCore.maxSolutionLength + 1)
+    }
+}
+
+/// Every corner twisted and every edge flipped (solver corpus, hard group): about 2.5 s to
+/// find a 21-move solution in a Release build, milliseconds at 22.
+private let allTwistedAllFlipped = "LBBLURFFRFUUFRBFDDLUULFRLDDFFRLDRLBBBUUBLFBDDRUURBLRDD"
+
+@Test func fallsBackToALongerSolutionWhenThePreferredLengthRunsOutOfTime() async throws {
+    let withoutFallback = try await RubikCore.solve(allTwistedAllFlipped, budget: .milliseconds(300),
+                                                    fallbackLength: nil)
+    #expect(withoutFallback.outcome == .budgetExhausted)
+
+    let result = try await RubikCore.solve(allTwistedAllFlipped)  // defaults: 2 s, 21, fallback 22
+    #expect(result.outcome == .ok)
+    #expect((1...22).contains(result.moves.count))
+    #expect(try RubikCore.applyMoves(result.moves, to: allTwistedAllFlipped) == solved)
 }
