@@ -12,6 +12,7 @@ struct SolvingView: View {
     static let stillWorkingAfter: Duration = .seconds(1)
 
     var body: some View {
+        ScrollView {
         VStack(spacing: Tokens.Spacing.unit * 6) {
             if let draft = model.session.state.draft {
                 CubeNetView(facelets: draft.facelets, stickerSize: 18)
@@ -31,6 +32,7 @@ struct SolvingView: View {
                         .font(.footnote)
                         .foregroundStyle(Tokens.Colors.textSecondary)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -40,7 +42,9 @@ struct SolvingView: View {
                 .accessibilityIdentifier("solving.cancel")
         }
         .padding(Tokens.Spacing.unit * 4)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
         .navigationTitle(Text(Strings.solvingTitle))
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
