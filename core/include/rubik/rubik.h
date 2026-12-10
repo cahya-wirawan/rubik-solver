@@ -24,7 +24,7 @@ extern "C" {
 #endif
 
 #define RUBIK_API_VERSION_MAJOR 0
-#define RUBIK_API_VERSION_MINOR 5
+#define RUBIK_API_VERSION_MINOR 6
 #define RUBIK_API_VERSION_PATCH 0
 
 /* API version of the linked library as MAJOR * 10000 + MINOR * 100 + PATCH. */
@@ -227,6 +227,11 @@ typedef struct {
     uint32_t budget_ms;    /* Search time budget on the monotonic clock. */
     int32_t max_length;    /* Longest acceptable solution in HTM, 0-RUBIK_MAX_SOLUTION_MOVES. */
     rubik_cancel_token *cancel; /* May be NULL. */
+    int32_t fallback_length; /* A longer limit (up to RUBIK_MAX_SOLUTION_MOVES) tried when the
+                                max_length search runs out of its share (3/4) of the budget; the
+                                fallback search gets the rest. Unused (and the whole budget goes
+                                to max_length) if not greater than max_length, e.g. 0. The app
+                                uses 22. Added in 0.6.0. */
 } rubik_solve_request;
 
 typedef struct {
@@ -241,7 +246,8 @@ typedef struct {
  * not, the outcome is RUBIK_SOLVE_INTERNAL_ERROR and no moves are returned.
  *
  * Returns RUBIK_STATUS_OK whenever `out` holds an outcome, including invalid states; and
- * RUBIK_STATUS_INVALID_ARGUMENT if a pointer is NULL or max_length is out of range.
+ * RUBIK_STATUS_INVALID_ARGUMENT if a pointer is NULL, or max_length or fallback_length is
+ * outside 0 to RUBIK_MAX_SOLUTION_MOVES.
  * Blocks the calling thread for up to about budget_ms; call it off the main thread. Builds
  * the solver tables on first use (see rubik_prepare_solver). Thread-safe; several solves may
  * run at once. Does not retain anything from `request` after returning.

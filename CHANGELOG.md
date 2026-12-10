@@ -33,6 +33,13 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Solver falls back to 22 moves (D-016). If no solution of at most 21 moves turns up in 3/4
+  of the budget, the rest of the budget goes to a 22-move search, so a position like "every
+  corner twisted, every edge flipped" (2.5 s at 21 moves) is solved in 1.5 s instead of
+  timing out.
+  - C API 0.6.0 appends `fallback_length` to `rubik_solve_request`.
+  - Swift `solve(fallbackLength:)` defaults to 22.
+  - `rubik solve --fallback-length N`; the corpus benchmark uses 22 and reports fallbacks.
 - C API 0.5.0 and async Swift wrapper for moves and solving (S1-08, #17):
   - New C calls: `rubik_apply_moves`, `rubik_solve` (with a `rubik_cancel_token` handle), and
     `rubik_prepare_solver` (prepare or repair the tables). New status

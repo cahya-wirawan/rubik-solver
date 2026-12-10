@@ -224,3 +224,15 @@ TEST_CASE("api solve: a solution failing replay is an internal error with no mov
     CHECK_EQ(r.outcome, RUBIK_SOLVE_INTERNAL_ERROR);
     CHECK_EQ(r.move_count, 0u);
 }
+
+TEST_CASE("api solve: fallback length range") {
+    rubik_solve_result result;
+    rubik_solve_request request = request_for(kSolved);
+    request.fallback_length = -1;
+    CHECK_EQ(rubik_solve(&request, &result), RUBIK_STATUS_INVALID_ARGUMENT);
+    request.fallback_length = RUBIK_MAX_SOLUTION_MOVES + 1;
+    CHECK_EQ(rubik_solve(&request, &result), RUBIK_STATUS_INVALID_ARGUMENT);
+    request.fallback_length = 21;  // not longer than max_length: unused
+    CHECK_EQ(rubik_solve(&request, &result), RUBIK_STATUS_OK);
+    CHECK_EQ(result.outcome, RUBIK_SOLVE_OK);
+}

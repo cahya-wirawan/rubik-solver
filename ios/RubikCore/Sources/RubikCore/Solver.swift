@@ -59,10 +59,13 @@ extension RubikCore {
     /// Solves `facelets` towards `target` (solved if nil) on a background thread.
     ///
     /// Cancelling the calling task stops the search, and the result is `.cancelled`. Every
-    /// solution is verified by replay inside the core. Throws only for core failures, such as
-    /// `maxLength` outside 0…25; an illegal cube is the `.invalidState` outcome.
+    /// solution is verified by replay inside the core. If no solution of at most `maxLength`
+    /// moves turns up within 3/4 of the budget, the rest goes to a search of at most
+    /// `fallbackLength` moves (nil, or not longer than `maxLength`: no fallback). Throws only
+    /// for core failures, such as a length outside 0…25; an illegal cube is the
+    /// `.invalidState` outcome.
     public static func solve(_ facelets: String, target: String? = nil, budget: Duration = .seconds(2),
-                             maxLength: Int = 21) async throws -> SolveResult {
+                             maxLength: Int = 21, fallbackLength: Int? = 22) async throws -> SolveResult {
         let token = try CancelToken()
         let millis = budget.components.seconds * 1000 + budget.components.attoseconds / 1_000_000_000_000_000
         let budgetMs = UInt32(clamping: max(0, millis))
@@ -71,6 +74,7 @@ extension RubikCore {
                 DispatchQueue.global(qos: .userInitiated).async {
                     continuation.resume(with: Result {
                         try solveBlocking(facelets, target: target, budgetMs: budgetMs, maxLength: maxLength,
+                                          fallbackLength: fallbackLength,
                                           token: token)
                     })
                 }
@@ -81,6 +85,7 @@ extension RubikCore {
     }
 
     private static func solveBlocking(_ facelets: String, target: String?, budgetMs: UInt32, maxLength: Int,
+                                      fallbackLength: Int?,
                                       token: CancelToken) throws -> SolveResult {
         let start = Array(facelets.utf8)
         let goal = target.map { Array($0.utf8) }
@@ -91,7 +96,8 @@ extension RubikCore {
                     var request = rubik_solve_request(
                         facelets: startChars.baseAddress, facelets_length: startChars.count,
                         target: goalChars, target_length: goalCount,
-                        budget_ms: budgetMs, max_length: Int32(clamping: maxLength), cancel: token.raw)
+                        budget_ms: budgetMs, max_length: Int32(clamping: maxLength), cancel: token.raw,
+                        fallback_length: Int32(clamping: fallbackLength ?? 0))
                     return rubik_solve(&request, &result)
                 }
             }

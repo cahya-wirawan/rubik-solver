@@ -84,7 +84,8 @@ extern "C" void rubik_cancel_token_destroy(rubik_cancel_token *token) {
 extern "C" rubik_status rubik_solve(const rubik_solve_request *request, rubik_solve_result *out) {
     if (!request || !out || (!request->facelets && request->facelets_length > 0) ||
         (!request->target && request->target_length > 0) || request->max_length < 0 ||
-        request->max_length > RUBIK_MAX_SOLUTION_MOVES) {
+        request->max_length > RUBIK_MAX_SOLUTION_MOVES ||
+        request->fallback_length < 0 || request->fallback_length > RUBIK_MAX_SOLUTION_MOVES) {
         return RUBIK_STATUS_INVALID_ARGUMENT;
     }
     try {
@@ -102,9 +103,10 @@ extern "C" rubik_status rubik_solve(const rubik_solve_request *request, rubik_so
             out->outcome = RUBIK_SOLVE_INVALID_STATE;
             return RUBIK_STATUS_OK;
         }
-        const rubik::SolveRequest solve_request{*start, target, std::chrono::milliseconds(request->budget_ms),
-                                                request->max_length,
-                                                request->cancel ? &request->cancel->cancelled : nullptr};
+        rubik::SolveRequest solve_request{*start, target, std::chrono::milliseconds(request->budget_ms),
+                                          request->max_length,
+                                          request->cancel ? &request->cancel->cancelled : nullptr,
+                                          request->fallback_length};
         const rubik::SolveResult result = rubik::solve(solve_request);
         out->outcome = to_c(result.outcome);
         if (result.outcome == rubik::SolveOutcome::ok) {
