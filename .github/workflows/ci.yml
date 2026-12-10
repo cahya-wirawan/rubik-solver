@@ -41,6 +41,8 @@ jobs:
         run: make core-sanitize
       - name: Oracle tests and fixture freshness
         run: make oracle
+      - name: Core moves against the oracle (200 random states, sanitized build)
+        run: python3 scripts/compare_core_oracle.py build/core-sanitize/rubik
       - name: Design tokens (contrast rules, generated Swift is current)
         run: make tokens-check
 

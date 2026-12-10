@@ -2,9 +2,12 @@
 // here before it is wired into the app (Implementation Plan §4.1: core first, on the desktop).
 #include <cstdio>
 #include <cstring>
+#include <iostream>
+#include <sstream>
 #include <string>
 
 #include "cube_model.h"
+#include "moves.h"
 #include "rubik/rubik.h"
 
 static int usage() {
@@ -14,7 +17,9 @@ static int usage() {
                  "commands:\n"
                  "  version              print the core API version\n"
                  "  validate FACELETS    check 54 facelets in URFDLB order; exit 0 if no failure\n"
-                 "  cubies FACELETS      print cp co ep eo of 54 facelets (? = fits no piece)\n");
+                 "  cubies FACELETS      print cp co ep eo of 54 facelets (? = fits no piece)\n"
+                 "  apply MOVES [FROM]   apply moves (tokens U R2 F' ...) to FROM (default solved)\n"
+                 "  apply-batch          read <facelets>TAB<moves> lines on stdin, print the results\n");
     return 2;
 }
 
@@ -81,6 +86,43 @@ static int cubies(const std::string &text) {
     return rubik::to_cubies(*facelets) ? 0 : 1;
 }
 
+// Facelets after applying `moves` to `from`, or an error message starting with "error:".
+static std::string apply_text(const std::string &from, const std::string &moves) {
+    const auto facelets = rubik::facelets_from_string(from);
+    if (!facelets) return "error: expected 54 facelets";
+    auto state = rubik::to_cubies(*facelets);
+    if (!state) return "error: a piece is unknown or duplicated";
+    std::stringstream ss(moves);
+    std::string token;
+    while (ss >> token) {
+        const auto move = rubik::move_from_token(token);
+        if (!move) return "error: unsupported token " + token;
+        state = rubik::apply_move(*state, *move);
+    }
+    return rubik::to_string(rubik::to_facelets(*state));
+}
+
+static int apply_cmd(const std::string &moves, const std::string &from) {
+    const std::string out = apply_text(from, moves);
+    const bool failed = out.rfind("error:", 0) == 0;
+    std::fprintf(failed ? stderr : stdout, "%s\n", out.c_str());
+    return failed ? 2 : 0;
+}
+
+static int apply_batch() {
+    std::string line;
+    int failures = 0;
+    while (std::getline(std::cin, line)) {
+        const size_t tab = line.find('\t');
+        const std::string out = tab == std::string::npos
+                                    ? std::string("error: expected <facelets>TAB<moves>")
+                                    : apply_text(line.substr(0, tab), line.substr(tab + 1));
+        failures += out.rfind("error:", 0) == 0;
+        std::printf("%s\n", out.c_str());
+    }
+    return failures ? 1 : 0;
+}
+
 int main(int argc, char **argv) {
     if (argc < 2) return usage();
     if (std::strcmp(argv[1], "version") == 0) {
@@ -89,5 +131,9 @@ int main(int argc, char **argv) {
     }
     if (std::strcmp(argv[1], "validate") == 0 && argc == 3) return validate(argv[2]);
     if (std::strcmp(argv[1], "cubies") == 0 && argc == 3) return cubies(argv[2]);
+    if (std::strcmp(argv[1], "apply") == 0 && (argc == 3 || argc == 4)) {
+        return apply_cmd(argv[2], argc == 4 ? argv[3] : rubik::to_string(rubik::to_facelets(rubik::CubieCube::solved())));
+    }
+    if (std::strcmp(argv[1], "apply-batch") == 0 && argc == 2) return apply_batch();
     return usage();
 }
