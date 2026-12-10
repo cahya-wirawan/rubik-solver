@@ -27,6 +27,7 @@ Usage:
     python3 oracle/rubik_oracle.py fixtures                    golden fixture file to stdout
     python3 oracle/rubik_oracle.py cubie-fixtures              cubie fixture file to stdout
     python3 oracle/rubik_oracle.py validation-fixtures         validation fixture file to stdout
+    python3 oracle/rubik_oracle.py corpus                      solver corpus file to stdout
 
 Standard library only. Python 3.9 or later.
 """
@@ -204,6 +205,48 @@ def cubies(facelets):
     return tuple(result)
 
 
+def facelets_from_cubies(cp, co, ep, eo):
+    """Facelet string of a cubie state: the geometric inverse of `cubies`.
+
+    Each piece's colours are written into the slots of its position, starting at slot co[i]
+    (or eo[i]) and following the position's slot order. Centres stay put. No legality check.
+    """
+    f = list(SOLVED)
+    for names, perm, ori in ((CORNER_NAMES, cp, co), (EDGE_NAMES, ep, eo)):
+        n = len(names[0])
+        for position, name in enumerate(names):
+            piece = names[perm[position]]
+            slots = _slot_facelets(name)
+            for k in range(n):
+                f[slots[(ori[position] + k) % n]] = piece[k]
+    return "".join(f)
+
+
+def _parity(perm):
+    seen, parity = [False] * len(perm), 0
+    for start in range(len(perm)):
+        length = 0
+        while not seen[start]:
+            seen[start], start, length = True, perm[start], length + 1
+        parity ^= max(length - 1, 0) & 1
+    return parity
+
+
+def random_legal_cubies(rng):
+    """A uniformly random legal cube state (TDD §12): permutations of equal parity, twist sum
+    0 mod 3, flip sum even. Each of the 43,252,003,274,489,856,000 states is equally likely."""
+    cp, ep = list(range(8)), list(range(12))
+    rng.shuffle(cp)
+    rng.shuffle(ep)
+    if _parity(cp) != _parity(ep):
+        ep[0], ep[1] = ep[1], ep[0]
+    co = [rng.randrange(3) for _ in range(7)]
+    co.append(-sum(co) % 3)
+    eo = [rng.randrange(2) for _ in range(11)]
+    eo.append(sum(eo) % 2)
+    return cp, co, ep, eo
+
+
 CUBIE_FIXTURE_SEED = 20261210
 CUBIE_FIXTURE_SCRAMBLES = 30
 
@@ -321,6 +364,73 @@ FIXTURE_SEQUENCES = [
 ]
 
 
+# --- Solver corpus (TDD §12) ----------------------------------------------------------------
+
+CORPUS_SEED = 20261211
+CORPUS_UNIFORM = 1000
+_I8, _Z8, _I12, _Z12 = list(range(8)), [0] * 8, list(range(12)), [0] * 12
+
+# Known difficult positions, as move sequences from solved. The superflip needs 20 HTM.
+CORPUS_HARD_SEQUENCES = [
+    ("superflip", FIXTURE_SEQUENCES[2]),
+    ("superflip+fourspot", FIXTURE_SEQUENCES[2] + " F2 B2 U D' R2 L2 U D'"),
+    ("checkerboard", FIXTURE_SEQUENCES[4]),
+    ("cube-in-cube", "F L F U' R U F2 L2 U' L' B D' B' L2 U"),
+    ("six-spot", "U D' R L' F B' U D'"),
+    ("t-perm", FIXTURE_SEQUENCES[1]),
+]
+
+# Positions built from cubies: a single twist, flip, cycle or swap that no short sequence
+# shows, and every piece misoriented at once.
+CORPUS_HARD_CUBIES = [
+    ("two-corners-twisted", ([0, 1, 2, 3, 4, 5, 6, 7], [1, 2, 0, 0, 0, 0, 0, 0], _I12, _Z12)),
+    ("two-edges-flipped", (_I8, _Z8, _I12, [1, 1] + [0] * 10)),
+    ("corner-3-cycle", ([1, 2, 0, 3, 4, 5, 6, 7], _Z8, _I12, _Z12)),
+    ("edge-3-cycle", (_I8, _Z8, [1, 2, 0] + list(range(3, 12)), _Z12)),
+    ("corner-and-edge-swap", ([1, 0, 2, 3, 4, 5, 6, 7], _Z8, [1, 0] + list(range(2, 12)), _Z12)),
+    ("all-corners-twisted", (_I8, [1, 1, 1, 1, 2, 2, 2, 2], _I12, _Z12)),
+    ("all-twisted-all-flipped", (_I8, [2, 2, 2, 2, 1, 1, 1, 1], _I12, [1] * 12)),
+    ("opposite-pieces", ([6, 7, 4, 5, 2, 3, 0, 1], _Z8, [6, 7, 4, 5, 2, 3, 0, 1, 10, 11, 8, 9], _Z12)),
+]
+
+PHASE2_MOVES = ["U", "U2", "U'", "D", "D2", "D'", "R2", "L2", "F2", "B2"]
+
+
+def corpus_lines():
+    """The fixed, versioned solver corpus (TDD §12): uniform legal states, near-solved states,
+    known difficult positions, and target-state cases, each measured as its own group."""
+    rng = random.Random(CORPUS_SEED)
+    rows = []
+    for i in range(CORPUS_UNIFORM):
+        rows.append(("uniform", "u{:04d}".format(i), facelets_from_cubies(*random_legal_cubies(rng)), ""))
+    rows.append(("near", "solved", SOLVED, ""))
+    rows += [("near", m, apply_moves(SOLVED, m), "") for m in ALL_MOVES]
+    for i in range(40):
+        moves = " ".join(rng.choice(ALL_MOVES) for _ in range(2 + i % 5))
+        rows.append(("near", moves, apply_moves(SOLVED, moves), ""))
+    rows += [("hard", name, apply_moves(SOLVED, moves), "") for name, moves in CORPUS_HARD_SEQUENCES]
+    rows += [("hard", name, facelets_from_cubies(*c), "") for name, c in CORPUS_HARD_CUBIES]
+    for i in range(20):
+        moves = " ".join(rng.choice(PHASE2_MOVES) for _ in range(30))
+        rows.append(("hard", "phase2-only-{:02d}".format(i), apply_moves(SOLVED, moves), ""))
+    patterns = [apply_moves(SOLVED, m) for _, m in CORPUS_HARD_SEQUENCES]
+    for i in range(20):
+        start = facelets_from_cubies(*random_legal_cubies(rng))
+        target = patterns[i % len(patterns)] if i < 12 else facelets_from_cubies(*random_legal_cubies(rng))
+        rows.append(("target", "t{:02d}".format(i), start, target))
+    rows.append(("target", "at-target", patterns[0], patterns[0]))
+    lines = [
+        "# Solver corpus (TDD §12). Generated by `python3 oracle/rubik_oracle.py corpus`; do not",
+        "# edit by hand. Format 1: <group><TAB><label><TAB><facelets><TAB><target facelets, empty",
+        "# = solved>. Groups are measured separately: uniform ({} uniformly sampled legal states,".format(CORPUS_UNIFORM),
+        "# seed {}), near (solved and near-solved), hard (known difficult positions), target".format(CORPUS_SEED),
+        "# (target-state solving). Every state is legal; the oracle builds them from cubies or moves.",
+        "# format 1",
+    ]
+    lines += ["\t".join(row) for row in rows]
+    return lines
+
+
 def fixture_lines():
     lines = [
         "# Golden move fixtures. Generated by `python3 oracle/rubik_oracle.py fixtures`;",
@@ -348,6 +458,7 @@ def main(argv=None):
     sub.add_parser("fixtures", help="print the golden fixture file")
     sub.add_parser("cubie-fixtures", help="print the cubie fixture file")
     sub.add_parser("validation-fixtures", help="print the validation fixture file")
+    sub.add_parser("corpus", help="print the solver corpus file")
     args = parser.parse_args(argv)
 
     try:
@@ -364,6 +475,8 @@ def main(argv=None):
             print("\n".join(cubie_fixture_lines()))
         elif args.command == "validation-fixtures":
             print("\n".join(validation_fixture_lines()))
+        elif args.command == "corpus":
+            print("\n".join(corpus_lines()))
         else:
             print("\n".join(fixture_lines()))
     except OracleError as error:

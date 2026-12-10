@@ -33,6 +33,13 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Solver corpus and nightly benchmark (S1-07, #16): `spec/fixtures/solver-corpus.txt`, generated
+  by the oracle, holds 1,000 uniformly sampled legal states plus near-solved, hard and
+  target-state groups (TDD §12). `make solver-corpus` solves it with the Release CLI, replays
+  every solution with the oracle, and reports p50/p95/p99, HTM and timeouts per group; it fails
+  on any failure, replay mismatch, or more than 0.1% uniform timeouts. `nightly.yml` runs it
+  every night with GCC and Clang and puts the table in the job summary. `rubik solve-batch`
+  accepts an optional target column.
 - Solver table integrity (S1-06, #15, D-011): tables are generated in memory on first use
   and verified before use (format version 1, generator ID, coordinate bounds, and a pinned
   FNV-1a 64 checksum over every value). A missing or corrupt build gives the recoverable

@@ -28,7 +28,7 @@ static int usage() {
                  "  apply-batch          read <facelets>TAB<moves> lines on stdin, print the results\n"
                  "  solve FACELETS [--target FACELETS] [--budget-ms N] [--max-length N]\n"
                  "                       solve (two-phase, TDD §7.3); print the moves, else the outcome\n"
-                 "  solve-batch [--budget-ms N] [--max-length N]\n"
+                 "  solve-batch [--budget-ms N] [--max-length N]   stdin: LABEL<TAB>FACELETS[<TAB>TARGET]\n"
                  "                       read <label>TAB<facelets> lines on stdin, print\n"
                  "                       <label>TAB<outcome>TAB<microseconds>TAB<moves> per line\n"
                  "  tables               build the solver tables and verify format, bounds, checksum\n");
@@ -247,12 +247,19 @@ static int solve_batch(const SolveOptions &options) {
     std::string line;
     int failures = 0;
     while (std::getline(std::cin, line)) {
+        // <label><TAB><facelets>[<TAB><target facelets>]; no target means solved.
         const size_t tab = line.find('\t');
         const std::string label = tab == std::string::npos ? line : line.substr(0, tab);
-        const std::string facelets = tab == std::string::npos ? std::string() : line.substr(tab + 1);
+        std::string facelets = tab == std::string::npos ? std::string() : line.substr(tab + 1);
+        std::string target;
+        const size_t tab2 = facelets.find('\t');
+        if (tab2 != std::string::npos) {
+            target = facelets.substr(tab2 + 1);
+            facelets.resize(tab2);
+        }
         std::string moves;
         const auto start = std::chrono::steady_clock::now();
-        const rubik::SolveOutcome outcome = solve_text(facelets, std::string(), options, moves);
+        const rubik::SolveOutcome outcome = solve_text(facelets, target, options, moves);
         const auto micros =
             std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start).count();
         failures += outcome != rubik::SolveOutcome::ok;

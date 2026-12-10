@@ -1,6 +1,6 @@
 # Continuous integration (Implementation Plan §4.3, S0-02).
 # Core and oracle on Linux with GCC and Clang, including sanitizers; the Swift package and the
-# iOS app on macOS. The nightly solver-corpus job is added with the corpus in S1-07.
+# iOS app on macOS. The solver corpus runs nightly in nightly.yml.
 name: CI
 
 on:
