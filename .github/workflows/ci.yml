@@ -43,7 +43,7 @@ jobs:
         run: make oracle
       - name: Core moves against the oracle (200 random states, sanitized build)
         run: python3 scripts/compare_core_oracle.py build/core-sanitize/rubik
-      - name: Design tokens (contrast rules, generated Swift is current)
+      - name: Design tokens and strings (contrast rules, every language, generated files current)
         run: make tokens-check
 
   ios:

@@ -23,6 +23,16 @@
 				<string>35F9.1</string>
 			</array>
 		</dict>
+		<dict>
+			<!-- UserDefaults (@AppStorage) for the app's own settings, e.g. the appearance
+			     choice. Read and written only by this app. -->
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
 	</array>
 </dict>
 </plist>

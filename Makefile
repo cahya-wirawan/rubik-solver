@@ -10,7 +10,7 @@ IOS_DESTINATION ?= platform=iOS Simulator,id=$(shell python3 scripts/pick_simula
 XCODEBUILD := xcodebuild -project ios/RubikSolver.xcodeproj -scheme RubikSolver \
 	-derivedDataPath $(BUILD_DIR)/ios CURRENT_PROJECT_VERSION=$(BUILD_NUMBER) CODE_SIGNING_ALLOWED=NO
 
-.PHONY: release-build archive upload help all core core-sanitize oracle oracle-compare solver-corpus fixtures tokens tokens-check swift-test ios ios-build ios-project clean
+.PHONY: release-build archive upload help all core core-sanitize oracle oracle-compare solver-corpus fixtures tokens tokens-check strings strings-check swift-test ios ios-build ios-project clean
 
 help:
 	@echo "make core           build the C++ core and run its tests"
@@ -21,6 +21,8 @@ help:
 	@echo "make fixtures       regenerate spec/fixtures/{moves,cubies,validation}.txt from the oracle"
 	@echo "make tokens         regenerate ios/RubikSolver/Generated/Tokens.swift from spec/tokens"
 	@echo "make tokens-check   validate tokens (contrast rules) and check the generated Swift is current"
+	@echo "make strings        regenerate the String Catalog and Strings.swift from spec/strings"
+	@echo "make strings-check  validate strings (all languages present) and check generated files are current"
 	@echo "make swift-test     build and test the Swift package (core + wrapper) on macOS"
 	@echo "make ios            generate the Xcode project, build the app, run its tests on a simulator"
 	@echo "make ios-build      generate the Xcode project and build the app only"
@@ -64,6 +66,11 @@ tokens:
 
 tokens-check:
 	python3 -m unittest discover -s scripts
+
+strings:
+	python3 scripts/generate_strings.py
+
+strings-check: tokens-check
 
 swift-test:
 	swift test

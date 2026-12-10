@@ -2,39 +2,36 @@ import RubikCore
 import SwiftUI
 
 /// S0-05 bridge spike: sends facelets through the C interface and shows the structured
-/// failures the core returns. Replaced by the real Solve screens in M1.
-struct ContentView: View {
+/// failures the core returns. Developer tool, reachable from Settings in debug builds only;
+/// its strings are deliberately not in the string file.
+struct BridgeSpikeView: View {
     /// Solved cube with the first U sticker painted R: ten R stickers, eight U.
     static let sample = "RUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"
 
-    @State private var facelets = ContentView.sample
+    @State private var facelets = BridgeSpikeView.sample
     @State private var outcome: Outcome?
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("Facelets (URFDLB)") {
-                    TextField("54 face letters", text: $facelets, axis: .vertical)
-                        .font(.body.monospaced())
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
-                        .accessibilityIdentifier("facelets")
-                    Button("Validate", action: validate)
-                        .accessibilityIdentifier("validate")
-                }
-                if let outcome {
-                    Section("Core result") {
-                        OutcomeView(outcome: outcome)
-                    }
-                }
-                Section {
-                    LabeledContent("Core API", value: RubikCore.apiVersion)
-                    NavigationLink("Design tokens") { TokenPreviewView() }
-                    NavigationLink("Renderer spike") { RendererSpikeView() }
+        Form {
+            Section("Facelets (URFDLB)") {
+                TextField("54 face letters", text: $facelets, axis: .vertical)
+                    .font(.body.monospaced())
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("facelets")
+                Button("Validate", action: validate)
+                    .accessibilityIdentifier("validate")
+            }
+            if let outcome {
+                Section("Core result") {
+                    OutcomeView(outcome: outcome)
                 }
             }
-            .navigationTitle("Bridge spike")
+            Section {
+                LabeledContent("Core API", value: RubikCore.apiVersion)
+            }
         }
+        .navigationTitle("Bridge spike")
         .onAppear(perform: validate)
     }
 
@@ -103,5 +100,5 @@ extension ValidationFailure {
 }
 
 #Preview {
-    ContentView()
+    NavigationStack { BridgeSpikeView() }
 }
