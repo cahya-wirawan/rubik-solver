@@ -33,6 +33,15 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Move notation, grammar version 1 (S1-04, #13): `rubik_parse_moves` parses
+  whitespace-separated `[URFDLB](2|')?` tokens, reads typographic primes as `'`, caps input at
+  200 tokens, and rejects wide, slice, and rotation tokens (and bad turns or unknown tokens)
+  with the token's index, byte offset, and length. **C API 0.4.0**: `rubik_parse_moves`,
+  `rubik_move`, `rubik_face`, `rubik_parse_error`, `RUBIK_STATUS_UNSUPPORTED_VERSION`.
+  `spec/fixtures/notation.txt` holds the accept/reject table, checked by the core (reasons
+  and positions) and the oracle (verdicts). `rubik parse TEXT`; `rubik apply` uses the full
+  grammar.
+
 - Validation steps 2–4 (S1-03, #12): `rubik_validate` now reports unknown pieces (including
   reflected corners) and duplicated pieces with their facelets, edge-flip and corner-twist
   sums, and parity, stopping at the first failing step; a valid state returns its cubies.

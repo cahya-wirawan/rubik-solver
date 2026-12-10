@@ -223,6 +223,40 @@ class Identities(unittest.TestCase):
         self.assertTrue(all(state.count(face) == 9 for face in o.FACES))
 
 
+NOTATION_TABLE = ROOT / "spec" / "fixtures" / "notation.txt"
+
+
+def unescape(text):
+    out, i = [], 0
+    while i < len(text):
+        if text[i] == "\\" and i + 1 < len(text):
+            out.append({"n": "\n", "t": "\t", "r": "\r", "\\": "\\"}[text[i + 1]])
+            i += 2
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+class NotationTable(unittest.TestCase):
+    """The spec's accept/reject table (S1-04) agrees with the oracle's own parser."""
+
+    def test_verdicts(self):
+        rows = [l.split("\t") for l in NOTATION_TABLE.read_text(encoding="utf-8").splitlines()
+                if l and not l.startswith("#")]
+        self.assertGreaterEqual(len(rows), 36)
+        for row in rows:
+            text = unescape(row[1])
+            with self.subTest(row=row[:2]):
+                if row[0] == "accept":
+                    expected = [(m[0], {"": 1, "2": 2, "'": 3}[m[1:]]) for m in row[2].split()]
+                    self.assertEqual(o.parse_moves(text), expected)
+                else:
+                    self.assertEqual(row[0], "reject")
+                    with self.assertRaises(o.OracleError):
+                        o.parse_moves(text)
+
+
 class Notation(unittest.TestCase):
     def test_accepts_grammar_v1(self):
         self.assertEqual(o.parse_moves("  R U2\nF' "), [("R", 1), ("U", 2), ("F", 3)])

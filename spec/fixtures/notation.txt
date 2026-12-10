@@ -1,0 +1,45 @@
+# Notation grammar version 1 accept and reject tables (TDD §6, S1-04). Hand-written spec;
+# the oracle checks the accept/reject verdict of every row, the core also the reason.
+# Format 1, tab-separated:
+#   accept<TAB><input><TAB><moves as the core emits them, space-separated; empty = none>
+#   reject<TAB><input><TAB><reason><TAB><0-based token index><TAB><the rejected token>
+# Inputs use escapes: \n newline, \t tab, \r carriage return, \\ backslash. Typographic
+# primes are written as themselves (UTF-8). Reasons: unknown_token, invalid_turn, wide_move,
+# slice_move, rotation, too_many_tokens.
+# format 1
+accept		
+accept	   	
+accept	\n\t \r\n	
+accept	R	R
+accept	R U R' U'	R U R' U'
+accept	U U2 U' R R2 R' F F2 F' D D2 D' L L2 L' B B2 B'	U U2 U' R R2 R' F F2 F' D D2 D' L L2 L' B B2 B'
+accept	  R  U2\nF'  	R U2 F'
+accept	R\tU\r\nF	R U F
+accept	R′ U’	R' U'
+accept	R2 R2	R2 R2
+reject	r	wide_move	0	r
+reject	R U r'	wide_move	2	r'
+reject	Rw	wide_move	0	Rw
+reject	R Uw2	wide_move	1	Uw2
+reject	Fw'	wide_move	0	Fw'
+reject	M	slice_move	0	M
+reject	R E2	slice_move	1	E2
+reject	S'	slice_move	0	S'
+reject	x	rotation	0	x
+reject	R y'	rotation	1	y'
+reject	z2	rotation	0	z2
+reject	R3	invalid_turn	0	R3
+reject	R2'	invalid_turn	0	R2'
+reject	U'2	invalid_turn	0	U'2
+reject	R''	invalid_turn	0	R''
+reject	R U F0	invalid_turn	2	F0
+reject	RU	invalid_turn	0	RU
+reject	R,U	invalid_turn	0	R,U
+reject	X	unknown_token	0	X
+reject	R (U)	unknown_token	1	(U)
+reject	'	unknown_token	0	'
+reject	R é	unknown_token	1	é
+reject	R U r M x	wide_move	2	r
+accept	R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R	R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R
+reject	R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R	too_many_tokens	200	R
+reject	R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R Rw R R R R R	wide_move	199	Rw
