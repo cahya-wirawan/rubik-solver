@@ -158,6 +158,78 @@ enum Strings {
     static let historyEmptyTitle = LocalizedStringResource("history.empty.title", defaultValue: "No solves yet")
     /// Navigation title of the History screen.
     static let historyTitle = LocalizedStringResource("history.title", defaultValue: "History")
+    /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the back face's centre. Never translate notation letters.
+    static func moveBackClockwise(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("move.back.clockwise", defaultValue: "Turn the back face (\(a1)) clockwise, as seen from the front")
+    }
+    /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the back face's centre. Never translate notation letters.
+    static func moveBackCounterclockwise(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("move.back.counterclockwise", defaultValue: "Turn the back face (\(a1)) counterclockwise, as seen from the front")
+    }
+    /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the back face's centre. Never translate notation letters.
+    static func moveBackTwice(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("move.back.twice", defaultValue: "Turn the back face (\(a1)) twice (a half turn)")
+    }
+    /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the bottom face's centre. Never translate notation letters.
+    static func moveBottomLeft(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("move.bottom.left", defaultValue: "Turn the bottom face (\(a1)) to the left")
+    }
+    /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the bottom face's centre. Never translate notation letters.
+    static func moveBottomRight(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("move.bottom.right", defaultValue: "Turn the bottom face (\(a1)) to the right")
+    }
+    /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the bottom face's centre. Never translate notation letters.
+    static func moveBottomTwice(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("move.bottom.twice", defaultValue: "Turn the bottom face (\(a1)) twice (a half turn)")
+    }
+    /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the front face's centre. Never translate notation letters.
+    static func moveFrontClockwise(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("move.front.clockwise", defaultValue: "Turn the front face (\(a1)) clockwise")
+    }
+    /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the front face's centre. Never translate notation letters.
+    static func moveFrontCounterclockwise(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("move.front.counterclockwise", defaultValue: "Turn the front face (\(a1)) counterclockwise")
+    }
+    /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the front face's centre. Never translate notation letters.
+    static func moveFrontTwice(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("move.front.twice", defaultValue: "Turn the front face (\(a1)) twice (a half turn)")
+    }
+    /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the left face's centre. Never translate notation letters.
+    static func moveLeftDown(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("move.left.down", defaultValue: "Turn the left face (\(a1)) down")
+    }
+    /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the left face's centre. Never translate notation letters.
+    static func moveLeftTwice(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("move.left.twice", defaultValue: "Turn the left face (\(a1)) twice (a half turn)")
+    }
+    /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the left face's centre. Never translate notation letters.
+    static func moveLeftUp(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("move.left.up", defaultValue: "Turn the left face (\(a1)) up")
+    }
+    /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the right face's centre. Never translate notation letters.
+    static func moveRightDown(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("move.right.down", defaultValue: "Turn the right face (\(a1)) down")
+    }
+    /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the right face's centre. Never translate notation letters.
+    static func moveRightTwice(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("move.right.twice", defaultValue: "Turn the right face (\(a1)) twice (a half turn)")
+    }
+    /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the right face's centre. Never translate notation letters.
+    static func moveRightUp(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("move.right.up", defaultValue: "Turn the right face (\(a1)) up")
+    }
+    /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the top face's centre. Never translate notation letters.
+    static func moveTopLeft(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("move.top.left", defaultValue: "Turn the top face (\(a1)) to the left")
+    }
+    /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the top face's centre. Never translate notation letters.
+    static func moveTopRight(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("move.top.right", defaultValue: "Turn the top face (\(a1)) to the right")
+    }
+    /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the top face's centre. Never translate notation letters.
+    static func moveTopTwice(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("move.top.twice", defaultValue: "Turn the top face (\(a1)) twice (a half turn)")
+    }
     /// Notation entry: clears the text.
     static let notationClear = LocalizedStringResource("notation.clear", defaultValue: "Clear")
     /// Notation entry: number of moves read so far. Argument: count.
@@ -208,6 +280,18 @@ enum Strings {
     static let notationTitle = LocalizedStringResource("notation.title", defaultValue: "Type a scramble")
     /// Player: button that leaves the player and returns to the Solve home.
     static let playerClose = LocalizedStringResource("player.close", defaultValue: "Close")
+    /// Player: closes the notation glossary.
+    static let playerDone = LocalizedStringResource("player.done", defaultValue: "Done")
+    /// Player: button and title of the notation glossary.
+    static let playerGlossary = LocalizedStringResource("player.glossary", defaultValue: "Notation help")
+    /// Notation glossary: one-paragraph explanation. Keep the letters and symbols as they are.
+    static let playerGlossaryIntro = LocalizedStringResource("player.glossary.intro", defaultValue: "Each letter names a face: U top, D bottom, R right, L left, F front, B back. A letter alone turns that face a quarter turn clockwise as you look straight at it. ' turns it the other way, and 2 turns it twice.")
+    /// Player: grip reminder. Arguments: colour on top, colour in front (colour names).
+    static func playerGrip(_ a1: String, _ a2: String) -> LocalizedStringResource {
+        LocalizedStringResource("player.grip", defaultValue: "\(a1) on top, \(a2) in front")
+    }
+    /// Player: shown above the grip reminder after a pause, asking the user to check how they hold the cube.
+    static let playerGripAgain = LocalizedStringResource("player.grip.again", defaultValue: "Welcome back: check your grip")
     /// Player: button that shows the next move.
     static let playerNext = LocalizedStringResource("player.next", defaultValue: "Next move")
     /// Player: button that goes back one move.
@@ -216,8 +300,16 @@ enum Strings {
     static func playerProgress(_ a1: Int, _ a2: Int) -> LocalizedStringResource {
         LocalizedStringResource("player.progress", defaultValue: "Move \(a1) of \(a2)")
     }
+    /// VoiceOver label of the player's scrubber, one step per move.
+    static let playerScrubber = LocalizedStringResource("player.scrubber", defaultValue: "Step")
     /// Player: shown before the first move instead of the progress.
     static let playerStart = LocalizedStringResource("player.start", defaultValue: "Ready: hold your cube as shown")
+    /// Player: picker label for how moves are written.
+    static let playerStyle = LocalizedStringResource("player.style", defaultValue: "Instructions")
+    /// Instruction style: cube notation such as R.
+    static let playerStyleNotation = LocalizedStringResource("player.style.notation", defaultValue: "Notation")
+    /// Instruction style: plain sentences such as 'Turn the right face up'.
+    static let playerStyleSentences = LocalizedStringResource("player.style.sentences", defaultValue: "Sentences")
     /// Player screen: navigation title.
     static let playerTitle = LocalizedStringResource("player.title", defaultValue: "Solution")
     /// Review: shown while the cube is being checked.

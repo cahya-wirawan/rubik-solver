@@ -33,6 +33,18 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- 2D net player (S1-17, #26, TDD §4, §8):
+  - Each move shows as an arrow, a sentence naming the face and its colour ("Turn the right
+    face (Red) up"), and notation. A Sentences/Notation style is kept in `player.style`, and
+    VoiceOver reads and announces the sentence.
+  - A grip reminder ("White on top, Green in front", with glyphs) is shown, and asks the
+    user to check their grip again after a 30 s pause or a return from the background.
+  - The turning face is marked on the net. A scrubber has one tick per move, the move list
+    can be tapped to seek, and a notation glossary lists all 18 moves. The screen stays awake
+    while the player is shown.
+  - `MoveInstructionTests` checks that sentence, notation and core replay agree for all 18
+    moves.
+
 - Solving state (S1-16, #25, TDD §2.3): the cube pulses while the search runs (a plain spinner with
   Reduce Motion), "Still working" appears and is announced after 1 s, and Cancel returns
   to review. Runner tests show that a result for a cancelled or superseded request is

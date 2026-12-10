@@ -1,57 +1,263 @@
 import RubikSession
 import SwiftUI
 
-/// The player (TDD §2.3, §8). S1-12 version: the cube at the current step, the move list, and
-/// stepping. S1-17 adds sentences, grip reminder, scrubber, autoplay and screen wake.
+/// The 2D net player (TDD §2.3, §8): grip reminder, the cube at the current step with the
+/// turning face marked, the move as arrow, sentence and notation, a scrubber with one tick per
+/// move, the move list and step controls. Keeps the screen awake while shown. Autoplay and
+/// spoken moves are hands-free playback (S2-05).
 struct PlayerView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(InstructionStyle.key) private var style: InstructionStyle = .sentences
+    @State private var showingGlossary = false
+    /// Set after a pause, so the grip reminder asks the user to check their hold.
+    @State private var checkGrip = false
+
+    /// A pause longer than this makes the grip reminder prominent again (TDD §8).
+    static let gripPause: Duration = .seconds(30)
 
     var body: some View {
         let session = model.session
         if let player = session.state.player {
             let facelets = CubeMath.state(from: player.start, moves: player.moves, count: player.position) ?? player.start
+            let current = player.moves.indices.contains(player.position) ? MoveInstruction(player.moves[player.position]) : nil
             ScrollView {
-                VStack(spacing: Tokens.Spacing.unit * 5) {
-                    CubeNetView(facelets: facelets, stickerSize: 20)
+                VStack(spacing: Tokens.Spacing.unit * 4) {
+                    GripReminder(start: player.start, emphasized: checkGrip)
+                    CubeNetView(facelets: facelets, stickerSize: 20,
+                                highlighted: current.map { Self.positions(of: $0.face) } ?? [])
+                        .accessibilityElement()
+                        .accessibilityLabel(Text(Strings.playerTitle))
+                        .accessibilityValue(Text(progress(player)))
                     Text(progress(player))
-                        .font(.headline)
+                        .font(.subheadline)
+                        .foregroundStyle(Tokens.Colors.textSecondary)
                         .accessibilityIdentifier("player.progress")
-                    if player.position < player.moves.count {
-                        Text(player.moves[player.position])
-                            .font(.system(.largeTitle, design: .monospaced).bold())
-                            .accessibilityIdentifier("player.move")
+                    if let current {
+                        CurrentMove(instruction: current, style: style)
                     }
-                    MoveList(moves: player.moves, position: player.position)
-                    HStack(spacing: Tokens.Spacing.unit * 4) {
-                        Button { session.send(.stepBack) } label: {
-                            Label { Text(Strings.playerPrevious) } icon: { Image(systemName: "backward.end.fill") }
-                                .frame(minWidth: 44, minHeight: 44)
-                        }
-                        .disabled(player.position == 0)
-                        .accessibilityIdentifier("player.previous")
-                        Button { session.send(.stepForward) } label: {
-                            Label { Text(Strings.playerNext) } icon: { Image(systemName: "forward.end.fill") }
-                                .frame(minWidth: 44, minHeight: 44)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("player.next")
-                    }
+                    Scrubber(position: player.position, count: player.moves.count) { seek(to: $0) }
+                    MoveList(moves: player.moves, position: player.position) { seek(to: $0) }
+                    Transport(position: player.position,
+                              back: { session.send(.stepBack) },
+                              forward: { session.send(.stepForward) })
                 }
                 .padding(Tokens.Spacing.unit * 4)
             }
             .navigationTitle(Text(Strings.playerTitle))
             .navigationBarTitleDisplayMode(.inline)
+            .navigationBarBackButtonHidden()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(Strings.playerClose) { session.send(.reset) }
                         .accessibilityIdentifier("player.close")
                 }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Menu {
+                        Picker(selection: $style) {
+                            ForEach(InstructionStyle.allCases, id: \.self) { Text($0.title).tag($0) }
+                        } label: { Text(Strings.playerStyle) }
+                    } label: {
+                        Label { Text(Strings.playerStyle) } icon: { Image(systemName: "textformat") }
+                    }
+                    .accessibilityIdentifier("player.style")
+                    Button { showingGlossary = true } label: {
+                        Label { Text(Strings.playerGlossary) } icon: { Image(systemName: "questionmark.circle") }
+                    }
+                    .accessibilityIdentifier("player.glossary")
+                }
+            }
+            .sheet(isPresented: $showingGlossary) { NotationGlossary() }
+            .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+            .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+            .onChange(of: scenePhase) { _, phase in
+                UIApplication.shared.isIdleTimerDisabled = phase == .active
+                if phase == .background { checkGrip = true }
+            }
+            .task(id: player.position) {
+                checkGrip = false
+                if let current, UIAccessibility.isVoiceOverRunning {
+                    UIAccessibility.post(notification: .announcement, argument: String(localized: current.sentence))
+                }
+                try? await Task.sleep(for: Self.gripPause)
+                if !Task.isCancelled { checkGrip = true }
             }
         }
     }
 
+    /// Steps one move at a time, so every committed move is persisted as usual. Stops short of
+    /// the end: the last move is committed with Next, which leads to Solved.
+    private func seek(to target: Int) {
+        let session = model.session
+        guard let player = session.state.player else { return }
+        let goal = max(0, min(target, player.moves.count - 1))
+        for _ in 0..<abs(goal - player.position) {
+            session.send(goal > player.position ? .stepForward : .stepBack)
+        }
+    }
+
     private func progress(_ player: Playback) -> LocalizedStringResource {
-        player.position == 0 ? Strings.playerStart : Strings.playerProgress(player.position, player.moves.count)
+        player.position == 0 ? Strings.playerStart : Strings.playerProgress(player.position + 1, player.moves.count)
+    }
+
+    /// The nine stickers of a face, marked while that face is the one to turn.
+    static func positions(of face: FaceLetter) -> Set<Int> {
+        Set(face.index * 9 ..< face.index * 9 + 9)
+    }
+}
+
+/// "White on top, green in front", with glyph chips; emphasized after a pause (TDD §8).
+private struct GripReminder: View {
+    let start: String
+    let emphasized: Bool
+
+    var body: some View {
+        let top = FaceLetter(rawValue: Array(start)[4]) ?? .u
+        let front = FaceLetter(rawValue: Array(start)[22]) ?? .f
+        VStack(spacing: Tokens.Spacing.unit) {
+            if emphasized {
+                Text(Strings.playerGripAgain)
+                    .font(.headline)
+                    .accessibilityIdentifier("player.grip.again")
+            }
+            HStack(spacing: Tokens.Spacing.unit * 2) {
+                StickerView(letter: top.rawValue, size: 22)
+                StickerView(letter: front.rawValue, size: 22)
+                Text(Strings.playerGrip(String(localized: top.colorName), String(localized: front.colorName)))
+                    .font(emphasized ? .title3.bold() : .subheadline)
+            }
+        }
+        .padding(Tokens.Spacing.unit * 2)
+        .frame(maxWidth: .infinity)
+        .background(emphasized ? Tokens.Colors.accent.opacity(0.15) : Color.clear,
+                    in: RoundedRectangle(cornerRadius: Tokens.Radius.medium))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("player.grip")
+    }
+}
+
+/// The move as arrow, sentence and notation (TDD §8). The sentence style shows both; the
+/// notation style shows the token, and VoiceOver reads the sentence in either style.
+private struct CurrentMove: View {
+    let instruction: MoveInstruction
+    let style: InstructionStyle
+
+    var body: some View {
+        HStack(alignment: .center, spacing: Tokens.Spacing.unit * 3) {
+            Image(systemName: instruction.direction.symbol)
+                .font(.largeTitle.bold())
+                .frame(minWidth: 44)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Tokens.Spacing.unit) {
+                if style == .sentences {
+                    Text(instruction.sentence)
+                        .font(.title3.bold())
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("player.sentence")
+                }
+                Text(instruction.notation)
+                    .font(style == .notation ? .system(.largeTitle, design: .monospaced).bold() : .body.monospaced())
+                    .foregroundStyle(style == .notation ? Tokens.Colors.textPrimary : Tokens.Colors.textSecondary)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .accessibilityIdentifier("player.move")
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(Tokens.Spacing.unit * 3)
+        .background(Tokens.Colors.surface, in: RoundedRectangle(cornerRadius: Tokens.Radius.large))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(instruction.sentence))
+        .accessibilityValue(Text(verbatim: instruction.notation))
+        .accessibilityIdentifier("player.current")
+    }
+}
+
+/// One tick per move; dragging or VoiceOver adjust seeks (TDD §8). Left to right in every
+/// locale, since it is the direction of time.
+private struct Scrubber: View {
+    let position: Int
+    let count: Int
+    let seek: (Int) -> Void
+
+    var body: some View {
+        if count > 1 {
+            VStack(spacing: Tokens.Spacing.unit) {
+                Slider(value: Binding(get: { Double(position) }, set: { seek(Int($0.rounded())) }),
+                       in: 0...Double(count - 1), step: 1)
+                    .accessibilityLabel(Text(Strings.playerScrubber))
+                    .accessibilityValue(Text(Strings.playerProgress(position + 1, count)))
+                    .accessibilityIdentifier("player.scrubber")
+                HStack(spacing: 0) {
+                    ForEach(0..<count, id: \.self) { index in
+                        Rectangle()
+                            .fill(index <= position ? Tokens.Colors.accent : Tokens.Colors.textSecondary.opacity(0.4))
+                            .frame(width: 2, height: 6)
+                        if index < count - 1 { Spacer(minLength: 0) }
+                    }
+                }
+                .padding(.horizontal, 12)
+                .accessibilityHidden(true)
+            }
+            .environment(\.layoutDirection, .leftToRight)
+        }
+    }
+}
+
+private struct Transport: View {
+    let position: Int
+    let back: () -> Void
+    let forward: () -> Void
+
+    var body: some View {
+        HStack(spacing: Tokens.Spacing.unit * 4) {
+            Button(action: back) {
+                Label { Text(Strings.playerPrevious) } icon: { Image(systemName: "backward.end.fill") }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .disabled(position == 0)
+            .accessibilityIdentifier("player.previous")
+            Button(action: forward) {
+                Label { Text(Strings.playerNext) } icon: { Image(systemName: "forward.end.fill") }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("player.next")
+        }
+        .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+/// Notation explained once, reachable from the player (TDD §4): every move with its arrow,
+/// token and sentence.
+struct NotationGlossary: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section { Text(Strings.playerGlossaryIntro) }
+                Section {
+                    ForEach(MoveInstruction.all, id: \.notation) { move in
+                        HStack(spacing: Tokens.Spacing.unit * 3) {
+                            Text(verbatim: move.notation)
+                                .font(.body.monospaced().bold())
+                                .frame(minWidth: 36, alignment: .leading)
+                            Image(systemName: move.direction.symbol).accessibilityHidden(true)
+                            Text(move.sentence)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+            .navigationTitle(Text(Strings.playerGlossary))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(Strings.playerDone) { dismiss() }.accessibilityIdentifier("glossary.done")
+                }
+            }
+        }
     }
 }
 
@@ -59,6 +265,7 @@ struct PlayerView: View {
 struct MoveList: View {
     let moves: [String]
     let position: Int
+    var select: ((Int) -> Void)?
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -74,6 +281,7 @@ struct MoveList: View {
                             .foregroundStyle(index == position ? Tokens.Colors.onAccent :
                                                 index < position ? Tokens.Colors.textSecondary : Tokens.Colors.textPrimary)
                             .id(index)
+                            .onTapGesture { select?(index) }
                     }
                 }
             }

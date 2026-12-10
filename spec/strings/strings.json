@@ -254,6 +254,141 @@
       "en": "Close",
       "de": "Schließen"
     },
+    "move.right.up": {
+      "comment": "Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the right face's centre. Never translate notation letters.",
+      "en": "Turn the right face (%@) up",
+      "de": "Drehe die rechte Seite (%@) nach oben"
+    },
+    "move.right.down": {
+      "comment": "Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the right face's centre. Never translate notation letters.",
+      "en": "Turn the right face (%@) down",
+      "de": "Drehe die rechte Seite (%@) nach unten"
+    },
+    "move.right.twice": {
+      "comment": "Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the right face's centre. Never translate notation letters.",
+      "en": "Turn the right face (%@) twice (a half turn)",
+      "de": "Drehe die rechte Seite (%@) zweimal (eine halbe Drehung)"
+    },
+    "move.left.up": {
+      "comment": "Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the left face's centre. Never translate notation letters.",
+      "en": "Turn the left face (%@) up",
+      "de": "Drehe die linke Seite (%@) nach oben"
+    },
+    "move.left.down": {
+      "comment": "Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the left face's centre. Never translate notation letters.",
+      "en": "Turn the left face (%@) down",
+      "de": "Drehe die linke Seite (%@) nach unten"
+    },
+    "move.left.twice": {
+      "comment": "Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the left face's centre. Never translate notation letters.",
+      "en": "Turn the left face (%@) twice (a half turn)",
+      "de": "Drehe die linke Seite (%@) zweimal (eine halbe Drehung)"
+    },
+    "move.top.left": {
+      "comment": "Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the top face's centre. Never translate notation letters.",
+      "en": "Turn the top face (%@) to the left",
+      "de": "Drehe die obere Seite (%@) nach links"
+    },
+    "move.top.right": {
+      "comment": "Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the top face's centre. Never translate notation letters.",
+      "en": "Turn the top face (%@) to the right",
+      "de": "Drehe die obere Seite (%@) nach rechts"
+    },
+    "move.top.twice": {
+      "comment": "Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the top face's centre. Never translate notation letters.",
+      "en": "Turn the top face (%@) twice (a half turn)",
+      "de": "Drehe die obere Seite (%@) zweimal (eine halbe Drehung)"
+    },
+    "move.bottom.left": {
+      "comment": "Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the bottom face's centre. Never translate notation letters.",
+      "en": "Turn the bottom face (%@) to the left",
+      "de": "Drehe die untere Seite (%@) nach links"
+    },
+    "move.bottom.right": {
+      "comment": "Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the bottom face's centre. Never translate notation letters.",
+      "en": "Turn the bottom face (%@) to the right",
+      "de": "Drehe die untere Seite (%@) nach rechts"
+    },
+    "move.bottom.twice": {
+      "comment": "Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the bottom face's centre. Never translate notation letters.",
+      "en": "Turn the bottom face (%@) twice (a half turn)",
+      "de": "Drehe die untere Seite (%@) zweimal (eine halbe Drehung)"
+    },
+    "move.front.clockwise": {
+      "comment": "Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the front face's centre. Never translate notation letters.",
+      "en": "Turn the front face (%@) clockwise",
+      "de": "Drehe die vordere Seite (%@) im Uhrzeigersinn"
+    },
+    "move.front.counterclockwise": {
+      "comment": "Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the front face's centre. Never translate notation letters.",
+      "en": "Turn the front face (%@) counterclockwise",
+      "de": "Drehe die vordere Seite (%@) gegen den Uhrzeigersinn"
+    },
+    "move.front.twice": {
+      "comment": "Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the front face's centre. Never translate notation letters.",
+      "en": "Turn the front face (%@) twice (a half turn)",
+      "de": "Drehe die vordere Seite (%@) zweimal (eine halbe Drehung)"
+    },
+    "move.back.clockwise": {
+      "comment": "Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the back face's centre. Never translate notation letters.",
+      "en": "Turn the back face (%@) clockwise, as seen from the front",
+      "de": "Drehe die hintere Seite (%@) im Uhrzeigersinn, von vorne gesehen"
+    },
+    "move.back.counterclockwise": {
+      "comment": "Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the back face's centre. Never translate notation letters.",
+      "en": "Turn the back face (%@) counterclockwise, as seen from the front",
+      "de": "Drehe die hintere Seite (%@) gegen den Uhrzeigersinn, von vorne gesehen"
+    },
+    "move.back.twice": {
+      "comment": "Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the back face's centre. Never translate notation letters.",
+      "en": "Turn the back face (%@) twice (a half turn)",
+      "de": "Drehe die hintere Seite (%@) zweimal (eine halbe Drehung)"
+    },
+    "player.grip": {
+      "comment": "Player: grip reminder. Arguments: colour on top, colour in front (colour names).",
+      "en": "%@ on top, %@ in front",
+      "de": "%@ oben, %@ vorne"
+    },
+    "player.grip.again": {
+      "comment": "Player: shown above the grip reminder after a pause, asking the user to check how they hold the cube.",
+      "en": "Welcome back: check your grip",
+      "de": "Willkommen zurück: Prüfe, wie du den Würfel hältst"
+    },
+    "player.style": {
+      "comment": "Player: picker label for how moves are written.",
+      "en": "Instructions",
+      "de": "Anleitung"
+    },
+    "player.style.sentences": {
+      "comment": "Instruction style: plain sentences such as 'Turn the right face up'.",
+      "en": "Sentences",
+      "de": "Sätze"
+    },
+    "player.style.notation": {
+      "comment": "Instruction style: cube notation such as R.",
+      "en": "Notation",
+      "de": "Notation"
+    },
+    "player.scrubber": {
+      "comment": "VoiceOver label of the player's scrubber, one step per move.",
+      "en": "Step",
+      "de": "Schritt"
+    },
+    "player.glossary": {
+      "comment": "Player: button and title of the notation glossary.",
+      "en": "Notation help",
+      "de": "Hilfe zur Notation"
+    },
+    "player.glossary.intro": {
+      "comment": "Notation glossary: one-paragraph explanation. Keep the letters and symbols as they are.",
+      "en": "Each letter names a face: U top, D bottom, R right, L left, F front, B back. A letter alone turns that face a quarter turn clockwise as you look straight at it. ' turns it the other way, and 2 turns it twice.",
+      "de": "Jeder Buchstabe steht für eine Seite: U oben, D unten, R rechts, L links, F vorne, B hinten. Ein Buchstabe allein dreht diese Seite eine Vierteldrehung im Uhrzeigersinn, wenn du direkt auf sie schaust. ' dreht sie in die andere Richtung, 2 dreht sie zweimal."
+    },
+    "player.done": {
+      "comment": "Player: closes the notation glossary.",
+      "en": "Done",
+      "de": "Fertig"
+    },
     "solved.title": {
       "comment": "Solved screen: heading.",
       "en": "Solved!",
