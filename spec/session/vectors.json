@@ -1,0 +1,209 @@
+{
+  "spec": "rubik-session",
+  "spec_version": 1,
+  "format": "Each vector starts from 'initial' merged over the fresh state {screen: home, revision: 0, draft: null, validation: null, solve: null, next_request_id: 1, failure: null, player: null}. Each step applies 'event' and expects the 'transition' ID, exactly the listed 'effects' in order, and either 'unchanged': true (state equals the state before the step) or 'state': the listed keys equal, compared as whole values. Facelets are opaque labels to the controller.",
+  "vectors": [
+    {
+      "name": "enter, validate, solve, play to the end, done",
+      "steps": [
+        {"event": {"type": "start", "source": "editor", "facelets": "A"}, "transition": "home.start",
+         "state": {"screen": "entry", "revision": 1, "draft": {"facelets": "A", "source": "editor"}},
+         "effects": [{"type": "persist_draft"}]},
+        {"event": {"type": "edit", "facelets": "B"}, "transition": "entry.edit",
+         "state": {"screen": "entry", "revision": 2, "draft": {"facelets": "B", "source": "editor"}},
+         "effects": [{"type": "persist_draft"}]},
+        {"event": {"type": "assembled"}, "transition": "entry.assembled",
+         "state": {"screen": "review", "validation": null},
+         "effects": [{"type": "validate", "revision": 2, "facelets": "B"}]},
+        {"event": {"type": "validated", "revision": 2, "valid": true, "failures": []}, "transition": "review.validated",
+         "state": {"screen": "review", "validation": {"valid": true, "failures": []}},
+         "effects": []},
+        {"event": {"type": "confirm"}, "transition": "review.confirm",
+         "state": {"screen": "solving", "solve": {"request_id": 1, "revision": 2, "budget_ms": 2000}, "next_request_id": 2},
+         "effects": [{"type": "start_solve", "request_id": 1, "revision": 2, "facelets": "B", "budget_ms": 2000}]},
+        {"event": {"type": "solve_finished", "request_id": 1, "revision": 2, "outcome": "ok", "moves": ["R", "U'"]}, "transition": "solving.finished_ok",
+         "state": {"screen": "player", "solve": null, "player": {"revision": 2, "start": "B", "moves": ["R", "U'"], "position": 0}},
+         "effects": [{"type": "persist_player"}]},
+        {"event": {"type": "step_forward"}, "transition": "player.step_forward",
+         "state": {"screen": "player", "player": {"revision": 2, "start": "B", "moves": ["R", "U'"], "position": 1}},
+         "effects": [{"type": "persist_player"}]},
+        {"event": {"type": "step_back"}, "transition": "player.step_back",
+         "state": {"player": {"revision": 2, "start": "B", "moves": ["R", "U'"], "position": 0}},
+         "effects": [{"type": "persist_player"}]},
+        {"event": {"type": "step_back"}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "step_forward"}, "transition": "player.step_forward",
+         "state": {"player": {"revision": 2, "start": "B", "moves": ["R", "U'"], "position": 1}},
+         "effects": [{"type": "persist_player"}]},
+        {"event": {"type": "step_forward"}, "transition": "player.step_forward_last",
+         "state": {"screen": "solved", "player": {"revision": 2, "start": "B", "moves": ["R", "U'"], "position": 2}},
+         "effects": [{"type": "persist_player"}, {"type": "save_record"}]},
+        {"event": {"type": "step_forward"}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "done"}, "transition": "solved.done",
+         "state": {"screen": "home", "revision": 2, "draft": null, "validation": null, "failure": null, "player": null, "solve": null},
+         "effects": [{"type": "clear_draft"}]},
+        {"event": {"type": "resume"}, "transition": "ignored", "unchanged": true, "effects": []}
+      ]
+    },
+    {
+      "name": "a validation result for an older revision is ignored",
+      "steps": [
+        {"event": {"type": "start", "source": "notation", "facelets": "A"}, "transition": "home.start",
+         "state": {"revision": 1}, "effects": [{"type": "persist_draft"}]},
+        {"event": {"type": "assembled"}, "transition": "entry.assembled",
+         "state": {"screen": "review"}, "effects": [{"type": "validate", "revision": 1, "facelets": "A"}]},
+        {"event": {"type": "back_to_entry"}, "transition": "review.back_to_entry",
+         "state": {"screen": "entry", "validation": null}, "effects": []},
+        {"event": {"type": "edit", "facelets": "C"}, "transition": "entry.edit",
+         "state": {"revision": 2, "draft": {"facelets": "C", "source": "notation"}}, "effects": [{"type": "persist_draft"}]},
+        {"event": {"type": "validated", "revision": 1, "valid": true, "failures": []}, "transition": "stale_result",
+         "unchanged": true, "effects": []},
+        {"event": {"type": "assembled"}, "transition": "entry.assembled",
+         "state": {"screen": "review", "validation": null}, "effects": [{"type": "validate", "revision": 2, "facelets": "C"}]},
+        {"event": {"type": "validated", "revision": 1, "valid": true, "failures": []}, "transition": "stale_result",
+         "unchanged": true, "effects": []},
+        {"event": {"type": "confirm"}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "validated", "revision": 2, "valid": false, "failures": ["parity"]}, "transition": "review.validated",
+         "state": {"validation": {"valid": false, "failures": ["parity"]}}, "effects": []},
+        {"event": {"type": "confirm"}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "retry"}, "transition": "ignored", "unchanged": true, "effects": []}
+      ]
+    },
+    {
+      "name": "solve results for a cancelled or superseded request are ignored; failures, retries and budgets",
+      "initial": {"screen": "review", "revision": 5, "draft": {"facelets": "X", "source": "editor"},
+                  "validation": {"valid": true, "failures": []}, "next_request_id": 7},
+      "steps": [
+        {"event": {"type": "confirm"}, "transition": "review.confirm",
+         "state": {"screen": "solving", "solve": {"request_id": 7, "revision": 5, "budget_ms": 2000}, "next_request_id": 8},
+         "effects": [{"type": "start_solve", "request_id": 7, "revision": 5, "facelets": "X", "budget_ms": 2000}]},
+        {"event": {"type": "cancel"}, "transition": "solving.cancel",
+         "state": {"screen": "review", "solve": null, "failure": null, "validation": {"valid": true, "failures": []}},
+         "effects": [{"type": "cancel_solve", "request_id": 7}]},
+        {"event": {"type": "solve_finished", "request_id": 7, "revision": 5, "outcome": "ok", "moves": ["R"]}, "transition": "stale_result",
+         "unchanged": true, "effects": []},
+        {"event": {"type": "confirm"}, "transition": "review.confirm",
+         "state": {"solve": {"request_id": 8, "revision": 5, "budget_ms": 2000}, "next_request_id": 9},
+         "effects": [{"type": "start_solve", "request_id": 8, "revision": 5, "facelets": "X", "budget_ms": 2000}]},
+        {"event": {"type": "confirm"}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "solve_finished", "request_id": 7, "revision": 5, "outcome": "ok", "moves": ["R"]}, "transition": "stale_result",
+         "unchanged": true, "effects": []},
+        {"event": {"type": "solve_finished", "request_id": 8, "revision": 4, "outcome": "ok", "moves": ["R"]}, "transition": "stale_result",
+         "unchanged": true, "effects": []},
+        {"event": {"type": "solve_finished", "request_id": 8, "revision": 5, "outcome": "budget_exhausted", "moves": []}, "transition": "solving.finished_failure",
+         "state": {"screen": "review", "solve": null, "failure": "budget_exhausted", "player": null}, "effects": []},
+        {"event": {"type": "retry"}, "transition": "review.retry",
+         "state": {"screen": "solving", "failure": null, "solve": {"request_id": 9, "revision": 5, "budget_ms": 8000}, "next_request_id": 10},
+         "effects": [{"type": "start_solve", "request_id": 9, "revision": 5, "facelets": "X", "budget_ms": 8000}]},
+        {"event": {"type": "solve_finished", "request_id": 9, "revision": 5, "outcome": "tables_unavailable", "moves": []}, "transition": "solving.finished_failure",
+         "state": {"screen": "review", "failure": "tables_unavailable"}, "effects": []},
+        {"event": {"type": "retry"}, "transition": "review.retry",
+         "state": {"solve": {"request_id": 10, "revision": 5, "budget_ms": 2000}},
+         "effects": [{"type": "start_solve", "request_id": 10, "revision": 5, "facelets": "X", "budget_ms": 2000}]},
+        {"event": {"type": "solve_finished", "request_id": 10, "revision": 5, "outcome": "cancelled", "moves": []}, "transition": "solving.finished_cancelled",
+         "state": {"screen": "review", "solve": null, "failure": null}, "effects": []},
+        {"event": {"type": "retry"}, "transition": "ignored", "unchanged": true, "effects": []}
+      ]
+    },
+    {
+      "name": "reset during a solve cancels it, and its late results are stale",
+      "initial": {"screen": "review", "revision": 1, "draft": {"facelets": "A", "source": "scan"},
+                  "validation": {"valid": true, "failures": []}},
+      "steps": [
+        {"event": {"type": "confirm"}, "transition": "review.confirm",
+         "state": {"screen": "solving"},
+         "effects": [{"type": "start_solve", "request_id": 1, "revision": 1, "facelets": "A", "budget_ms": 2000}]},
+        {"event": {"type": "reset"}, "transition": "any.reset",
+         "state": {"screen": "home", "revision": 2, "draft": null, "validation": null, "solve": null, "failure": null, "player": null, "next_request_id": 2},
+         "effects": [{"type": "cancel_solve", "request_id": 1}, {"type": "clear_draft"}]},
+        {"event": {"type": "solve_finished", "request_id": 1, "revision": 1, "outcome": "ok", "moves": ["R"]}, "transition": "stale_result",
+         "unchanged": true, "effects": []},
+        {"event": {"type": "validated", "revision": 1, "valid": true, "failures": []}, "transition": "stale_result",
+         "unchanged": true, "effects": []},
+        {"event": {"type": "start", "source": "editor", "facelets": "B"}, "transition": "home.start",
+         "state": {"screen": "entry", "revision": 3, "draft": {"facelets": "B", "source": "editor"}},
+         "effects": [{"type": "persist_draft"}]},
+        {"event": {"type": "reset"}, "transition": "any.reset",
+         "state": {"screen": "home", "revision": 4, "draft": null}, "effects": [{"type": "clear_draft"}]}
+      ]
+    },
+    {
+      "name": "reset from review and from the player",
+      "initial": {"screen": "player", "revision": 2, "draft": {"facelets": "B", "source": "editor"},
+                  "validation": {"valid": true, "failures": []},
+                  "player": {"revision": 2, "start": "B", "moves": ["R", "U"], "position": 1}},
+      "steps": [
+        {"event": {"type": "reset"}, "transition": "any.reset",
+         "state": {"screen": "home", "revision": 3, "draft": null, "player": null, "validation": null},
+         "effects": [{"type": "clear_draft"}]},
+        {"event": {"type": "start", "source": "editor", "facelets": "C"}, "transition": "home.start",
+         "state": {"revision": 4}, "effects": [{"type": "persist_draft"}]},
+        {"event": {"type": "assembled"}, "transition": "entry.assembled",
+         "state": {"screen": "review"}, "effects": [{"type": "validate", "revision": 4, "facelets": "C"}]},
+        {"event": {"type": "reset"}, "transition": "any.reset",
+         "state": {"screen": "home", "revision": 5, "draft": null}, "effects": [{"type": "clear_draft"}]},
+        {"event": {"type": "validated", "revision": 4, "valid": true, "failures": []}, "transition": "stale_result",
+         "unchanged": true, "effects": []}
+      ]
+    },
+    {
+      "name": "a restored solve restarts under a new request ID; the old ID is stale",
+      "initial": {"screen": "solving", "revision": 3, "draft": {"facelets": "D", "source": "editor"},
+                  "validation": {"valid": true, "failures": []},
+                  "solve": {"request_id": 4, "revision": 3, "budget_ms": 8000}, "next_request_id": 5},
+      "steps": [
+        {"event": {"type": "restored"}, "transition": "solving.restored",
+         "state": {"screen": "solving", "solve": {"request_id": 5, "revision": 3, "budget_ms": 8000}, "next_request_id": 6},
+         "effects": [{"type": "start_solve", "request_id": 5, "revision": 3, "facelets": "D", "budget_ms": 8000}]},
+        {"event": {"type": "solve_finished", "request_id": 4, "revision": 3, "outcome": "ok", "moves": ["R"]}, "transition": "stale_result",
+         "unchanged": true, "effects": []},
+        {"event": {"type": "solve_finished", "request_id": 5, "revision": 3, "outcome": "ok", "moves": []}, "transition": "solving.finished_already_solved",
+         "state": {"screen": "solved", "solve": null, "player": {"revision": 3, "start": "D", "moves": [], "position": 0}},
+         "effects": [{"type": "save_record"}]},
+        {"event": {"type": "restored"}, "transition": "ignored", "unchanged": true, "effects": []}
+      ]
+    },
+    {
+      "name": "my cube does not match: back to review under a new revision",
+      "initial": {"screen": "player", "revision": 2, "draft": {"facelets": "B", "source": "editor"},
+                  "validation": {"valid": true, "failures": []},
+                  "player": {"revision": 2, "start": "B", "moves": ["R", "U"], "position": 1}, "next_request_id": 3},
+      "steps": [
+        {"event": {"type": "mismatch"}, "transition": "player.mismatch",
+         "state": {"screen": "review", "revision": 3, "player": null, "validation": null, "draft": {"facelets": "B", "source": "editor"}},
+         "effects": [{"type": "persist_draft"}, {"type": "validate", "revision": 3, "facelets": "B"}]},
+        {"event": {"type": "step_forward"}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "validated", "revision": 3, "valid": true, "failures": []}, "transition": "review.validated",
+         "state": {"validation": {"valid": true, "failures": []}}, "effects": []},
+        {"event": {"type": "confirm"}, "transition": "review.confirm",
+         "state": {"solve": {"request_id": 3, "revision": 3, "budget_ms": 2000}},
+         "effects": [{"type": "start_solve", "request_id": 3, "revision": 3, "facelets": "B", "budget_ms": 2000}]}
+      ]
+    },
+    {
+      "name": "events with no transition in the current screen are ignored",
+      "steps": [
+        {"event": {"type": "edit", "facelets": "Z"}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "assembled"}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "back_to_entry"}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "confirm"}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "cancel"}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "restored"}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "step_forward"}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "mismatch"}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "done"}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "reset"}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "validated", "revision": 0, "valid": true, "failures": []}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "solve_finished", "request_id": 1, "revision": 0, "outcome": "ok", "moves": []}, "transition": "stale_result", "unchanged": true, "effects": []}
+      ]
+    },
+    {
+      "name": "resume an unfinished draft from home",
+      "initial": {"revision": 4, "draft": {"facelets": "A", "source": "editor"}},
+      "steps": [
+        {"event": {"type": "resume"}, "transition": "home.resume",
+         "state": {"screen": "entry", "revision": 4, "draft": {"facelets": "A", "source": "editor"}}, "effects": []},
+        {"event": {"type": "start", "source": "editor", "facelets": "B"}, "transition": "ignored", "unchanged": true, "effects": []}
+      ]
+    }
+  ]
+}

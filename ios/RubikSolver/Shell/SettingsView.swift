@@ -23,6 +23,7 @@ struct SettingsView: View {
                     NavigationLink("Bridge spike") { BridgeSpikeView() }
                     NavigationLink("Design tokens") { TokenPreviewView() }
                     NavigationLink("Renderer spike") { RendererSpikeView() }
+                    NavigationLink("Session controller") { SessionSpikeView() }
                 } header: {
                     Text(Strings.settingsDeveloper)
                 }

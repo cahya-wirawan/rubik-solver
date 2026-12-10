@@ -30,6 +30,9 @@ targets:
     sources: [RubikSolver]
     dependencies:
       - package: RubikCore
+        product: RubikCore
+      - package: RubikCore
+        product: RubikSession
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).RubikSolver
