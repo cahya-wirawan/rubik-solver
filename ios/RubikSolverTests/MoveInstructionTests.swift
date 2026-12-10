@@ -79,3 +79,12 @@ func sentenceNotationAndReplayAgree(_ instruction: MoveInstruction) throws {
     let sentences = MoveInstruction.all.map { String(localized: $0.sentence) }
     #expect(Set(sentences).count == 18)
 }
+
+// S1-19: the glyph overlay setting applies unless a view insists on glyphs.
+@Test func glyphOverlayFollowsTheSettingUnlessForced() {
+    #expect(GlyphOverlay.defaultValue)
+    #expect(GlyphOverlay.shows(explicit: nil, setting: true))
+    #expect(!GlyphOverlay.shows(explicit: nil, setting: false))
+    #expect(GlyphOverlay.shows(explicit: true, setting: false))
+    #expect(!GlyphOverlay.shows(explicit: false, setting: true))
+}

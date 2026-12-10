@@ -6,6 +6,7 @@ struct CoachOverlay: View {
     static let seenKey = "coach.entry.seen"
     @Environment(\.dismiss) private var dismiss
     @State private var step = 0
+    @AppStorage(GlyphOverlay.key) private var glyphs = GlyphOverlay.defaultValue
 
     private let steps: [(LocalizedStringResource, LocalizedStringResource, String)] = [
         (Strings.coachOneTitle, Strings.coachOneBody, "cube"),
@@ -26,10 +27,14 @@ struct CoachOverlay: View {
                     .foregroundStyle(Tokens.Colors.textSecondary)
                 if step == 0 {
                     HStack {
-                        StickerView(letter: "U", size: 36)
-                        StickerView(letter: "F", size: 36)
+                        StickerView(letter: "U", size: 36, showGlyph: true)
+                        StickerView(letter: "F", size: 36, showGlyph: true)
                     }
                     .accessibilityHidden(true)
+                    // The glyph overlay is offered during first run (TDD §4).
+                    Toggle(isOn: $glyphs) { Text(Strings.settingsGlyphs) }
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("coach.glyphs")
                 }
                 Spacer()
                 Text(verbatim: "\(step + 1) / \(steps.count)")

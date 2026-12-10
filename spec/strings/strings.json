@@ -39,6 +39,21 @@
       "en": "Your solves are stored only on this device.",
       "de": "Deine Lösungen werden nur auf diesem Gerät gespeichert."
     },
+    "settings.cube": {
+      "comment": "Settings: section about how the cube and moves are shown.",
+      "en": "Cube",
+      "de": "Würfel"
+    },
+    "settings.glyphs": {
+      "comment": "Settings and first-run coach: switch that shows a symbol on every sticker.",
+      "en": "Symbols on stickers",
+      "de": "Symbole auf den Feldern"
+    },
+    "settings.glyphs.footer": {
+      "comment": "Settings: explanation under the cube section.",
+      "en": "Each colour has its own symbol, so you never need to tell colours apart. Colour pickers always show symbols and names.",
+      "de": "Jede Farbe hat ein eigenes Symbol, damit du Farben nie unterscheiden musst. Farbauswahl zeigt immer Symbole und Namen."
+    },
     "settings.title": {
       "comment": "Navigation title of the Settings screen, and the label of the button that opens it.",
       "en": "Settings",

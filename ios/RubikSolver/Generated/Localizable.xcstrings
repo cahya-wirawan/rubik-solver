@@ -2305,6 +2305,24 @@
         }
       }
     },
+    "settings.cube": {
+      "comment": "Settings: section about how the cube and moves are shown.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Würfel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cube"
+          }
+        }
+      }
+    },
     "settings.data": {
       "comment": "Settings: section about stored data.",
       "extractionState": "manual",
@@ -2445,6 +2463,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Done"
+          }
+        }
+      }
+    },
+    "settings.glyphs": {
+      "comment": "Settings and first-run coach: switch that shows a symbol on every sticker.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbole auf den Feldern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbols on stickers"
+          }
+        }
+      }
+    },
+    "settings.glyphs.footer": {
+      "comment": "Settings: explanation under the cube section.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede Farbe hat ein eigenes Symbol, damit du Farben nie unterscheiden musst. Farbauswahl zeigt immer Symbole und Namen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each colour has its own symbol, so you never need to tell colours apart. Colour pickers always show symbols and names."
           }
         }
       }

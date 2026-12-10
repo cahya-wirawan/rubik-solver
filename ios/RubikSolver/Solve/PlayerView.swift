@@ -121,8 +121,8 @@ struct GripReminder: View {
                     .accessibilityIdentifier("player.grip.again")
             }
             HStack(spacing: Tokens.Spacing.unit * 2) {
-                StickerView(letter: top.rawValue, size: 22)
-                StickerView(letter: front.rawValue, size: 22)
+                StickerView(letter: top.rawValue, size: 22, showGlyph: true)
+                StickerView(letter: front.rawValue, size: 22, showGlyph: true)
                 Text(Strings.playerGrip(String(localized: top.colorName), String(localized: front.colorName)))
                     .font(emphasized ? .title3.bold() : .subheadline)
             }
