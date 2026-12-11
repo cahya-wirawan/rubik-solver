@@ -51,7 +51,11 @@ final class ScreenStatesUITests: XCTestCase {
         capture("03-coach", waitingFor: app.buttons["coach.next"])
         app.buttons["coach.skip"].tap()
         capture("04-editor-empty", waitingFor: app.buttons["editor.done"])
-        app.buttons["editor.close"].tap()
+        // On a slow CI runner the first tap can be lost; tap again if home doesn't show.
+        for _ in 0..<2 where !app.buttons["solve.resume"].waitForExistence(timeout: 1) {
+            if app.buttons["editor.close"].exists { app.buttons["editor.close"].tap() }
+            _ = app.buttons["solve.resume"].waitForExistence(timeout: 10)
+        }
         capture("05-home-resume", waitingFor: app.buttons["solve.resume"])
         // Relaunch: the "-coach.entry.seen NO" argument would bring the coach back here.
         launch([])
