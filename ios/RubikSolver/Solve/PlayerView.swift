@@ -23,6 +23,8 @@ struct PlayerView: View {
     /// The position last drawn, so a one-step change animates as a turn.
     @State private var drawnPosition: Int?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Compact height is a phone in landscape: cube and controls side by side (TDD §3.5).
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     /// A pause longer than this makes the grip reminder prominent again (TDD §8).
     static let gripPause: Duration = .seconds(30)
@@ -32,32 +34,43 @@ struct PlayerView: View {
         if let player = session.state.player {
             let facelets = CubeMath.state(from: player.start, moves: player.moves, count: player.position) ?? player.start
             let current = player.moves.indices.contains(player.position) ? MoveInstruction(player.moves[player.position]) : nil
+            let wide = verticalSizeClass == .compact
+            // One layout switched in place, so the cube keeps its state when the phone rotates.
+            let layout = wide
+                ? AnyLayout(HStackLayout(alignment: .top, spacing: Tokens.Spacing.unit * 6))
+                : AnyLayout(VStackLayout(spacing: Tokens.Spacing.unit * 4))
             ScrollView {
-                VStack(spacing: Tokens.Spacing.unit * 4) {
-                    GripReminder(start: player.start, emphasized: checkGrip)
-                    PlayerCube(facelets: facelets, turn: turn(player, to: facelets), arrow: current.flatMap(Self.renderMove),
-                               highlighted: current.map { Self.positions(of: $0.face) } ?? [],
-                               progress: progress(player))
-                    Text(progress(player))
-                        .font(.subheadline)
-                        .foregroundStyle(Tokens.Colors.textSecondary)
-                        .accessibilityIdentifier("player.progress")
-                    if let current {
-                        CurrentMove(instruction: current, style: style)
+                layout {
+                    VStack(spacing: Tokens.Spacing.unit * 4) {
+                        GripReminder(start: player.start, emphasized: checkGrip)
+                        PlayerCube(facelets: facelets, turn: turn(player, to: facelets), arrow: current.flatMap(Self.renderMove),
+                                   highlighted: current.map { Self.positions(of: $0.face) } ?? [],
+                                   progress: progress(player), compact: wide)
                     }
-                    Scrubber(position: player.position, count: player.moves.count) { seek(to: $0) }
-                    MoveList(moves: player.moves, position: player.position) { seek(to: $0) }
-                    Transport(position: player.position, autoplaying: $autoplaying,
-                              back: { session.send(.stepBack) },
-                              forward: { session.send(.stepForward) })
-                    Button {
-                        autoplaying = false
-                        showingMismatch = true
-                    } label: {
-                        Label { Text(Strings.playerMismatch) } icon: { Image(systemName: "questionmark.square.dashed") }
-                            .frame(minHeight: 44)
+                    .frame(maxWidth: wide ? .infinity : nil)
+                    VStack(spacing: Tokens.Spacing.unit * 4) {
+                        Text(progress(player))
+                            .font(.subheadline)
+                            .foregroundStyle(Tokens.Colors.textSecondary)
+                            .accessibilityIdentifier("player.progress")
+                        if let current {
+                            CurrentMove(instruction: current, style: style)
+                        }
+                        Scrubber(position: player.position, count: player.moves.count) { seek(to: $0) }
+                        MoveList(moves: player.moves, position: player.position) { seek(to: $0) }
+                        Transport(position: player.position, autoplaying: $autoplaying,
+                                  back: { session.send(.stepBack) },
+                                  forward: { session.send(.stepForward) })
+                        Button {
+                            autoplaying = false
+                            showingMismatch = true
+                        } label: {
+                            Label { Text(Strings.playerMismatch) } icon: { Image(systemName: "questionmark.square.dashed") }
+                                .frame(minHeight: 44)
+                        }
+                        .accessibilityIdentifier("player.mismatch")
                     }
-                    .accessibilityIdentifier("player.mismatch")
+                    .frame(maxWidth: wide ? .infinity : nil)
                 }
                 .padding(Tokens.Spacing.unit * 4)
                 .contentShape(Rectangle())
@@ -384,6 +397,8 @@ struct PlayerCube: View {
     let arrow: CubeModel.Move?
     let highlighted: Set<Int>
     let progress: LocalizedStringResource
+    /// Landscape on a phone: less height for the 3D view and the net.
+    var compact = false
     @AppStorage(PlayerCube.key) private var use3D = PlayerCube.defaultValue
     @State private var showHidden = false
     @State private var yawSteps = 0
@@ -396,7 +411,7 @@ struct PlayerCube: View {
                     use3D = false
                     fellBack = true
                 }
-                .frame(height: 260)
+                .frame(height: compact ? 200 : 260)
                 .frame(maxWidth: .infinity)
                 .accessibilityElement()
                 .accessibilityLabel(Text(Strings.cube3dA11y))
@@ -422,7 +437,7 @@ struct PlayerCube: View {
                     .accessibilityIdentifier("cube3d.right")
                 }
             } else {
-                CubeNetView(facelets: facelets, stickerSize: 20, highlighted: highlighted)
+                CubeNetView(facelets: facelets, stickerSize: compact ? 16 : 20, highlighted: highlighted)
                     .accessibilityElement()
                     .accessibilityLabel(Text(Strings.playerTitle))
                     .accessibilityValue(Text(progress))

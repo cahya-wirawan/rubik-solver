@@ -33,6 +33,11 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Landscape layout (S2-09, #44, TDD §3.5): on a phone in landscape the player puts the cube
+  beside the move, scrubber and controls, and the face editor puts the navigator beside the
+  large face and palette. The layout switches in place, so the step, the 3D view (orbit,
+  hidden faces) and the editor's face and colour survive rotation. No orientation lock.
+  `LandscapeUITests` rotates the simulator in both screens.
 - "My cube doesn't match" recovery (S2-08, #43, TDD §8): from the player, a sheet shows the
   expected state at the current step as a net with the grip, **Go back one move** to find the
   last point that matches, and **Enter my cube as it is now**, which opens the face editor on
