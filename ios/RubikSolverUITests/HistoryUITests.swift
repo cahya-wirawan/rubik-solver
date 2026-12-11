@@ -57,6 +57,8 @@ final class HistoryUITests: XCTestCase {
         XCTAssertTrue(app.buttons["history.row"].firstMatch.waitForExistence(timeout: 10))
         app.buttons["settings.open"].tap()
         let deleteAll = app.buttons["settings.deleteall"]
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        for _ in 0..<6 where !(deleteAll.exists && deleteAll.isHittable) { app.swipeUp() }
         XCTAssertTrue(deleteAll.waitForExistence(timeout: 5))
         deleteAll.tap()
         let confirm = app.buttons["settings.deleteall.confirm"].firstMatch

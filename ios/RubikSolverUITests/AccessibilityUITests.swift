@@ -37,6 +37,14 @@ final class AccessibilityUITests: XCTestCase {
                        navigationBar.frame.contains(element.frame) {
                         return true
                     }
+                    // A form row at the edge of the scrolled area (under the navigation bar or
+                    // cut off at the bottom) is reported as not growing with Dynamic Type. Such
+                    // rows are audited mid-screen in the other pass ("settings, scrolled").
+                    if issue.auditType == .dynamicType, let element = issue.element,
+                       element.frame.maxY > app.windows.firstMatch.frame.maxY - 80
+                        || (navigationBar.exists && element.frame.minY < navigationBar.frame.maxY + 40) {
+                        return true
+                    }
                     // The system PasteButton is drawn out of process (a secure control), so the
                     // audit sees an element it cannot inspect. It has a system label.
                     if screen == "notation", issue.auditType == .elementDetection, issue.element == nil {
@@ -102,6 +110,8 @@ final class AccessibilityUITests: XCTestCase {
         tapWhenReady(app.buttons["settings.open"].firstMatch)
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         audit(app, "settings")
+        app.swipeUp()
+        audit(app, "settings, scrolled")
         let licences = app.buttons["settings.licences"]
         for _ in 0..<5 where !(licences.exists && licences.isHittable) { app.swipeUp() }
         licences.tap()

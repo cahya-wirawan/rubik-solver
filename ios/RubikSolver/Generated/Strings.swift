@@ -392,6 +392,10 @@ enum Strings {
     static let playerGripAgain = LocalizedStringResource("player.grip.again", defaultValue: "Welcome back: check your grip")
     /// Player: button that shows the next move.
     static let playerNext = LocalizedStringResource("player.next", defaultValue: "Next move")
+    /// Player: stop hands-free playback.
+    static let playerPause = LocalizedStringResource("player.pause", defaultValue: "Pause")
+    /// Player: start hands-free playback that advances by itself (TDD §8).
+    static let playerPlay = LocalizedStringResource("player.play", defaultValue: "Play")
     /// Player: button that goes back one move.
     static let playerPrevious = LocalizedStringResource("player.previous", defaultValue: "Previous move")
     /// Player: progress. Arguments: current move number, number of moves.
@@ -452,6 +456,10 @@ enum Strings {
     static let settingsDeveloper = LocalizedStringResource("settings.developer", defaultValue: "Developer")
     /// Button that closes the Settings sheet.
     static let settingsDone = LocalizedStringResource("settings.done", defaultValue: "Done")
+    /// Settings, Playback: seconds between moves in hands-free playback (1 to 5). Argument: seconds.
+    static func settingsDwell(_ a1: Int) -> LocalizedStringResource {
+        LocalizedStringResource("settings.dwell", defaultValue: "Pause between moves: \(a1) s")
+    }
     /// Settings and first-run coach: switch that shows a symbol on every sticker.
     static let settingsGlyphs = LocalizedStringResource("settings.glyphs", defaultValue: "Symbols on stickers")
     /// Settings: explanation under the cube section.
@@ -460,6 +468,10 @@ enum Strings {
     static let settingsLicences = LocalizedStringResource("settings.licences", defaultValue: "Open-source licences")
     /// Settings: section header for playback defaults (3D cube, speed).
     static let settingsPlayback = LocalizedStringResource("settings.playback", defaultValue: "Playback")
+    /// Settings, Playback: read each move aloud with on-device speech.
+    static let settingsSpeak = LocalizedStringResource("settings.speak", defaultValue: "Speak each move")
+    /// Settings, Playback: tapping anywhere on the player goes to the next move.
+    static let settingsTapanywhere = LocalizedStringResource("settings.tapanywhere", defaultValue: "Tap anywhere for the next move")
     /// Settings: label of the light/dark appearance choice.
     static let settingsTheme = LocalizedStringResource("settings.theme", defaultValue: "Appearance")
     /// Settings, appearance option: always dark.
