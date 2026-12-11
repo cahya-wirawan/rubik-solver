@@ -1131,6 +1131,41 @@
       "comment": "Alert when the chosen file is not a history export or is damaged.",
       "en": "This file isn't a history export from this app, or it is damaged. Nothing was imported.",
       "de": "Diese Datei ist kein Verlaufsexport dieser App oder ist beschädigt. Es wurde nichts importiert."
+    },
+    "player.mismatch": {
+      "comment": "Player: opens the recovery for a cube that no longer matches the instructions (TDD §8).",
+      "en": "My cube doesn't match",
+      "de": "Mein Würfel passt nicht"
+    },
+    "mismatch.title": {
+      "comment": "Recovery sheet title.",
+      "en": "Compare your cube",
+      "de": "Würfel vergleichen"
+    },
+    "mismatch.intro": {
+      "comment": "Recovery: what the net shows. Arguments: top colour, front colour.",
+      "en": "This is how your cube should look now, held with %@ on top and %@ in front. If yours looks like this after going back a move or two, carry on from there.",
+      "de": "So sollte dein Würfel jetzt aussehen, gehalten mit %@ oben und %@ vorne. Wenn deiner nach ein oder zwei Zügen zurück so aussieht, mach dort weiter."
+    },
+    "mismatch.back": {
+      "comment": "Recovery: undo the last move in the player and compare again.",
+      "en": "Go back one move",
+      "de": "Einen Zug zurück"
+    },
+    "mismatch.reenter": {
+      "comment": "Recovery: start a new solve from the cube as it is now.",
+      "en": "Enter my cube as it is now",
+      "de": "Meinen Würfel so eingeben, wie er jetzt ist"
+    },
+    "mismatch.reenter.note": {
+      "comment": "Recovery: explains re-entering.",
+      "en": "The editor starts from the state shown. Change the stickers that differ, then solve again.",
+      "de": "Der Editor beginnt mit dem gezeigten Zustand. Ändere die abweichenden Aufkleber und löse dann neu."
+    },
+    "mismatch.matches": {
+      "comment": "Recovery: close the sheet because the cube matches.",
+      "en": "It matches",
+      "de": "Er passt"
     }
   }
 }

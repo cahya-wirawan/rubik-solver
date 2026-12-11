@@ -17,6 +17,7 @@ struct PlayerView: View {
     /// Hands-free playback: opt-in, never restored, paused when the app loses focus (TDD §8).
     @State private var autoplaying = false
     @State private var showingGlossary = false
+    @State private var showingMismatch = false
     /// Set after a pause, so the grip reminder asks the user to check their hold.
     @State private var checkGrip = false
     /// The position last drawn, so a one-step change animates as a turn.
@@ -49,6 +50,14 @@ struct PlayerView: View {
                     Transport(position: player.position, autoplaying: $autoplaying,
                               back: { session.send(.stepBack) },
                               forward: { session.send(.stepForward) })
+                    Button {
+                        autoplaying = false
+                        showingMismatch = true
+                    } label: {
+                        Label { Text(Strings.playerMismatch) } icon: { Image(systemName: "questionmark.square.dashed") }
+                            .frame(minHeight: 44)
+                    }
+                    .accessibilityIdentifier("player.mismatch")
                 }
                 .padding(Tokens.Spacing.unit * 4)
                 .contentShape(Rectangle())
@@ -81,6 +90,12 @@ struct PlayerView: View {
                 }
             }
             .sheet(isPresented: $showingGlossary) { NotationGlossary() }
+            .sheet(isPresented: $showingMismatch) {
+                MismatchView(expected: facelets, start: player.start, progress: progress(player),
+                             canStepBack: player.position > 0,
+                             stepBack: { session.send(.stepBack) },
+                             reenter: { session.send(.mismatch(facelets: facelets)) })
+            }
             .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
             .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
             .onChange(of: scenePhase) { _, phase in

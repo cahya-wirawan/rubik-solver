@@ -1927,6 +1927,114 @@
         }
       }
     },
+    "mismatch.back": {
+      "comment": "Recovery: undo the last move in the player and compare again.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einen Zug zurück"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go back one move"
+          }
+        }
+      }
+    },
+    "mismatch.intro": {
+      "comment": "Recovery: what the net shows. Arguments: top colour, front colour.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So sollte dein Würfel jetzt aussehen, gehalten mit %@ oben und %@ vorne. Wenn deiner nach ein oder zwei Zügen zurück so aussieht, mach dort weiter."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is how your cube should look now, held with %@ on top and %@ in front. If yours looks like this after going back a move or two, carry on from there."
+          }
+        }
+      }
+    },
+    "mismatch.matches": {
+      "comment": "Recovery: close the sheet because the cube matches.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er passt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It matches"
+          }
+        }
+      }
+    },
+    "mismatch.reenter": {
+      "comment": "Recovery: start a new solve from the cube as it is now.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meinen Würfel so eingeben, wie er jetzt ist"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter my cube as it is now"
+          }
+        }
+      }
+    },
+    "mismatch.reenter.note": {
+      "comment": "Recovery: explains re-entering.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Editor beginnt mit dem gezeigten Zustand. Ändere die abweichenden Aufkleber und löse dann neu."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The editor starts from the state shown. Change the stickers that differ, then solve again."
+          }
+        }
+      }
+    },
+    "mismatch.title": {
+      "comment": "Recovery sheet title.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Würfel vergleichen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare your cube"
+          }
+        }
+      }
+    },
     "move.back.clockwise": {
       "comment": "Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the back face's centre. Never translate notation letters.",
       "extractionState": "manual",
@@ -2643,6 +2751,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Welcome back: check your grip"
+          }
+        }
+      }
+    },
+    "player.mismatch": {
+      "comment": "Player: opens the recovery for a cube that no longer matches the instructions (TDD §8).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Würfel passt nicht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My cube doesn't match"
           }
         }
       }

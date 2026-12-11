@@ -262,6 +262,20 @@ enum Strings {
     static let licencesIntro = LocalizedStringResource("licences.intro", defaultValue: "This app includes the following open-source software. Each licence is shown in full, as its authors require.")
     /// Solving method shown in History: the computer's two-phase solver.
     static let methodKociemba = LocalizedStringResource("method.kociemba", defaultValue: "Computer solve")
+    /// Recovery: undo the last move in the player and compare again.
+    static let mismatchBack = LocalizedStringResource("mismatch.back", defaultValue: "Go back one move")
+    /// Recovery: what the net shows. Arguments: top colour, front colour.
+    static func mismatchIntro(_ a1: String, _ a2: String) -> LocalizedStringResource {
+        LocalizedStringResource("mismatch.intro", defaultValue: "This is how your cube should look now, held with \(a1) on top and \(a2) in front. If yours looks like this after going back a move or two, carry on from there.")
+    }
+    /// Recovery: close the sheet because the cube matches.
+    static let mismatchMatches = LocalizedStringResource("mismatch.matches", defaultValue: "It matches")
+    /// Recovery: start a new solve from the cube as it is now.
+    static let mismatchReenter = LocalizedStringResource("mismatch.reenter", defaultValue: "Enter my cube as it is now")
+    /// Recovery: explains re-entering.
+    static let mismatchReenterNote = LocalizedStringResource("mismatch.reenter.note", defaultValue: "The editor starts from the state shown. Change the stickers that differ, then solve again.")
+    /// Recovery sheet title.
+    static let mismatchTitle = LocalizedStringResource("mismatch.title", defaultValue: "Compare your cube")
     /// Player instruction in the Sentences style for one move, holding the cube with the grip shown. Argument: the colour name of the back face's centre. Never translate notation letters.
     static func moveBackClockwise(_ a1: String) -> LocalizedStringResource {
         LocalizedStringResource("move.back.clockwise", defaultValue: "Turn the back face (\(a1)) clockwise, as seen from the front")
@@ -396,6 +410,8 @@ enum Strings {
     }
     /// Player: shown above the grip reminder after a pause, asking the user to check how they hold the cube.
     static let playerGripAgain = LocalizedStringResource("player.grip.again", defaultValue: "Welcome back: check your grip")
+    /// Player: opens the recovery for a cube that no longer matches the instructions (TDD §8).
+    static let playerMismatch = LocalizedStringResource("player.mismatch", defaultValue: "My cube doesn't match")
     /// Player: button that shows the next move.
     static let playerNext = LocalizedStringResource("player.next", defaultValue: "Next move")
     /// Player: stop hands-free playback.

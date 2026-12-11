@@ -33,6 +33,13 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- "My cube doesn't match" recovery (S2-08, #43, TDD §8): from the player, a sheet shows the
+  expected state at the current step as a net with the grip, **Go back one move** to find the
+  last point that matches, and **Enter my cube as it is now**, which opens the face editor on
+  the expected state so only the differing stickers need changing; solving it is a new solve.
+  Session spec version 6: `mismatch` carries those facelets and goes to entry with a
+  `recovery` draft (previously it returned to review with the original cube).
+
 - History export and import (S2-07, #42, TDD §9): **Settings › Data › Export history as JSON / as CSV** shares
   the history as JSON (which can be imported again) or CSV (for spreadsheets, with formulas
   defused); **Import history** reads a JSON export. Imports are untrusted input: the file
