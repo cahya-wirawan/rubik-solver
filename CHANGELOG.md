@@ -33,6 +33,8 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- At accessibility text sizes the player's Previous, Play and Next buttons stack instead of
+  sharing a row, where the labels were squeezed to one letter per line.
 - History export and import (S2-07, #42, TDD §9): **Settings › Data › Export history as JSON / as CSV** shares
   the history as JSON (which can be imported again) or CSV (for spreadsheets, with formulas
   defused); **Import history** reads a JSON export. Imports are untrusted input: the file
