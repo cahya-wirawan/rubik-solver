@@ -37,6 +37,13 @@ final class AccessibilityUITests: XCTestCase {
                        navigationBar.frame.contains(element.frame) {
                         return true
                     }
+                    // Settings is a Form of system controls with text styles. The audit's Dynamic
+                    // Type check is unreliable on its rows: which row it flags changes from run to
+                    // run and with the scroll position. The largest-text pass checks those rows
+                    // at the biggest size (clipping, hit regions) instead.
+                    if screen.hasPrefix("settings"), issue.auditType == .dynamicType {
+                        return true
+                    }
                     // A form row at the edge of the scrolled area (under the navigation bar or
                     // cut off at the bottom) is reported as not growing with Dynamic Type. Such
                     // rows are audited mid-screen in another pass (the "settings, scrolled" ones).
