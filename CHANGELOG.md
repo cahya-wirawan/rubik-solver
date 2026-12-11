@@ -36,7 +36,8 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 - Player with the 3D cube, part 2 (S2-02, #37, TDD §3.3, §3.4): an accent arrow on the turning
   layer — curved on the face when it faces the viewer, around the layer otherwise (L, D, B) —
   hidden while a turn plays; playback speed 0.5× to 3× in the player menu and in the new
-  **Settings › Playback** section, scaling the 280/400 ms turns. A test pins every arrow of
+  **Settings › Playback** section (with the S2-01 switch for the 3D cube), scaling the
+  280/400 ms turns. A test pins every arrow of
   the 18 moves to the turn the renderer replays, which the oracle fixtures pin to the cube.
 
 - 3D cube in the player (S2-01, #36, TDD §3.3): RealityKit in non-AR mode, three-quarter view
@@ -44,7 +45,7 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
   with Reduce Motion), then paints the state the core committed, so the picture never drifts.
   Drag or the two buttons turn the view; **Show hidden faces** turns it to D, L and B. If turns
   keep missing the frame budget (TDD §10.1) the player switches to the flat net once and says
-  so; **Settings › 3D cube in the player** turns 3D off or back on. Tests pin painting and
+  so (the setting to turn 3D back on comes with S2-02). Tests pin painting and
   turning to the oracle fixtures and the hidden-faces view; screen state 26.
 
 - Guided-fix screen and unsolvable-cube assistant (S2-04, #39, TDD §7.2):
