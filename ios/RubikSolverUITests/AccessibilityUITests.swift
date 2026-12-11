@@ -27,8 +27,8 @@ final class AccessibilityUITests: XCTestCase {
 
     private func audit(_ app: XCUIApplication, _ screen: String, file: StaticString = #filePath, line: UInt = #line) {
         let navigationBar = app.navigationBars.firstMatch
-        // A slow CI simulator can make the audit time out (code -56); try once more.
-        for attempt in 1...2 {
+        // A slow CI simulator can make the audit time out (code -56); try up to twice more.
+        for attempt in 1...3 {
             do {
                 try app.performAccessibilityAudit(for: Self.auditTypes) { issue in
                     // System navigation bar buttons don't grow with Dynamic Type; iOS shows
@@ -69,7 +69,7 @@ final class AccessibilityUITests: XCTestCase {
                     return false
                 }
                 return
-            } catch let error as NSError where error.code == -56 && attempt == 1 {
+            } catch let error as NSError where error.code == -56 && attempt < 3 {
                 print("AUDIT \(screen): timed out, retrying")
             } catch {
                 XCTFail("\(screen): \(error)", file: file, line: line)
@@ -80,7 +80,7 @@ final class AccessibilityUITests: XCTestCase {
 
     /// Waits for the element (slow CI simulators settle late), then taps it.
     private func tapWhenReady(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element.waitForExistence(timeout: 15), "\(element)", file: file, line: line)
+        XCTAssertTrue(element.waitForExistence(timeout: 30), "\(element)", file: file, line: line)
         element.tap()
     }
 
