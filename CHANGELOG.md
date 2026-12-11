@@ -33,6 +33,17 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Guided-fix screen and unsolvable-cube assistant (S2-04, #39, TDD §7.2):
+  - A failed review lists up to three suggested fixes, each with its text, a before and after
+    preview of the faces it changes, and Apply. Applying one is a normal edit (new revision),
+    after which the cube is checked again: a single wrong sticker is fixed in one tap. When no
+    fix stands out (e.g. a flipped edge), the screen says so instead of listing guesses.
+  - "My cube really looks like this" on a twist, flip or parity failure opens the assistant:
+    the physical correction, the suggested piece highlighted, and "I've corrected my cube",
+    which updates the entry to match.
+  - Session spec version 5 adds `review.edit` (with a conformance vector).
+  - UI tests `GuidedFixUITests`; screen states 24 and 25; the assistant joins the audit walk.
+
 - Guided fixes and the unsolvable-cube assistant in the core (S2-03, #38, TDD §7.2):
   - `rubik_suggest_fixes` ranks up to three edits (one recolour, a swap of two stickers, or a
     face-grid rotation) that each make an invalid cube legal, by scan confidence when given,

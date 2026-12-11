@@ -1,6 +1,186 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "assist.any": {
+      "comment": "Unsolvable-cube assistant: any piece of that kind works.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes Teil derselben Art funktioniert. Das markierte ist nur ein Vorschlag."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Any piece of the same kind works. The highlighted one is only a suggestion."
+          }
+        }
+      }
+    },
+    "assist.cancel": {
+      "comment": "Assistant: button that closes it without changes.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt nicht"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not now"
+          }
+        }
+      }
+    },
+    "assist.done": {
+      "comment": "Assistant: button after correcting the physical cube; updates the entry to match.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich habe meinen Würfel korrigiert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I've corrected my cube"
+          }
+        }
+      }
+    },
+    "assist.flip": {
+      "comment": "Assistant step. Arguments: the colours of the two centres beside the edge.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kippe die Kante zwischen den Mittelteilen %@ und %@ an ihrem Platz."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flip the edge between the %@ and %@ centres in place."
+          }
+        }
+      }
+    },
+    "assist.how": {
+      "comment": "Unsolvable-cube assistant: how to do it physically.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dreh die obere Ebene ein wenig, hebel das Teil vorsichtig heraus und drück es neu ausgerichtet wieder hinein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn the top layer a little, then carefully lever the piece out and press it back in the new way."
+          }
+        }
+      }
+    },
+    "assist.intro": {
+      "comment": "Unsolvable-cube assistant: why the cube cannot be solved.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Teil deines Würfels wurde verdreht, gekippt oder falsch eingesetzt, deshalb kann ihn keine Drehung lösen. Mach Folgendes an deinem Würfel und sag es dann der App."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A piece of your cube has been twisted, flipped or put back in the wrong place, so no turns can solve it. Do this on your cube, then tell the app."
+          }
+        }
+      }
+    },
+    "assist.swap": {
+      "comment": "Assistant step. Arguments: centre colours beside the first edge, then beside the second.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tausche die Kante zwischen den Mittelteilen %@ und %@ mit der Kante zwischen %@ und %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swap the edge between the %@ and %@ centres with the edge between the %@ and %@ centres."
+          }
+        }
+      }
+    },
+    "assist.title": {
+      "comment": "Unsolvable-cube assistant (TDD §7.2): title.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den Würfel selbst korrigieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correct the cube itself"
+          }
+        }
+      }
+    },
+    "assist.twist.ccw": {
+      "comment": "Assistant step. Arguments: the colours of the three centres around the corner.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drehe die Ecke zwischen den Mittelteilen %@, %@ und %@ um eine Dritteldrehung gegen den Uhrzeigersinn, mit Blick auf diese Ecke."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twist the corner between the %@, %@ and %@ centres a third of a turn counterclockwise, looking at that corner."
+          }
+        }
+      }
+    },
+    "assist.twist.cw": {
+      "comment": "Assistant step. Arguments: the colours of the three centres around the corner.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drehe die Ecke zwischen den Mittelteilen %@, %@ und %@ um eine Dritteldrehung im Uhrzeigersinn, mit Blick auf diese Ecke."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twist the corner between the %@, %@ and %@ centres a third of a turn clockwise, looking at that corner."
+          }
+        }
+      }
+    },
     "coach.done": {
       "comment": "Coach: last step's button.",
       "extractionState": "manual",
@@ -1153,6 +1333,24 @@
         }
       }
     },
+    "failure.unsolvable.really": {
+      "comment": "TDD §2.4 secondary action for a twist, flip or parity failure: the entry is right, the physical cube is wrong.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Würfel sieht wirklich so aus"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My cube really looks like this"
+          }
+        }
+      }
+    },
     "failure.unsolvable.title": {
       "comment": "TDD §2.4 failure title for a twist, flip or parity failure.",
       "extractionState": "manual",
@@ -1167,6 +1365,258 @@
           "stringUnit": {
             "state": "translated",
             "value": "This cube can't be solved by turning"
+          }
+        }
+      }
+    },
+    "fix.after": {
+      "comment": "Guided fix preview: label of the face after the fix.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danach"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After"
+          }
+        }
+      }
+    },
+    "fix.ambiguous": {
+      "comment": "Review: shown instead of suggestions when many fixes are equally likely.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine einzelne Korrektur sticht heraus. Vergleiche die markierten Aufkleber mit deinem Würfel oder bearbeite die Farben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No single fix stands out. Compare the highlighted stickers with your cube, or edit the colours."
+          }
+        }
+      }
+    },
+    "fix.applied": {
+      "comment": "VoiceOver announcement after a guided fix is applied.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Korrektur übernommen. Der Würfel wird erneut geprüft."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix applied. Checking the cube again."
+          }
+        }
+      }
+    },
+    "fix.apply": {
+      "comment": "Guided fix: button that applies one suggestion as an edit.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply"
+          }
+        }
+      }
+    },
+    "fix.apply.a11y": {
+      "comment": "VoiceOver label of the apply button. Argument: the suggestion text.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernehmen: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply: %@"
+          }
+        }
+      }
+    },
+    "fix.before": {
+      "comment": "Guided fix preview: label of the face as entered.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now"
+          }
+        }
+      }
+    },
+    "fix.heading": {
+      "comment": "Review: heading above the guided-fix suggestions (TDD §7.2).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorgeschlagene Korrekturen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested fixes"
+          }
+        }
+      }
+    },
+    "fix.intro": {
+      "comment": "Review: explanation above the guided-fix suggestions.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede dieser Änderungen macht den Würfel lösbar. Übernimm eine nur, wenn sie zu deinem Würfel passt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each of these changes makes the cube solvable. Apply one only if it matches your cube."
+          }
+        }
+      }
+    },
+    "fix.location": {
+      "comment": "Guided fix: where a sticker is. Arguments: face name, row number, column number.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seite %@, Reihe %lld, Spalte %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ face, row %lld, column %lld"
+          }
+        }
+      }
+    },
+    "fix.recolor": {
+      "comment": "Guided fix: change one sticker. Arguments: current colour, location (fix.location), new colour.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändere den Aufkleber %@ (%@) zu %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change the %@ sticker at %@ to %@"
+          }
+        }
+      }
+    },
+    "fix.rotate.ccw": {
+      "comment": "Guided fix: the face was entered turned. Argument: face name.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drehe die Farben der Seite %@ eine Vierteldrehung gegen den Uhrzeigersinn"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn the colours of the %@ face a quarter turn counterclockwise"
+          }
+        }
+      }
+    },
+    "fix.rotate.cw": {
+      "comment": "Guided fix: the face was entered turned. Argument: face name.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drehe die Farben der Seite %@ eine Vierteldrehung im Uhrzeigersinn"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn the colours of the %@ face a quarter turn clockwise"
+          }
+        }
+      }
+    },
+    "fix.rotate.half": {
+      "comment": "Guided fix: the face was entered upside down. Argument: face name.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drehe die Farben der Seite %@ eine halbe Drehung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn the colours of the %@ face a half turn"
+          }
+        }
+      }
+    },
+    "fix.swap": {
+      "comment": "Guided fix: swap two stickers. Arguments: colour, location, colour, location.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tausche den Aufkleber %@ (%@) mit dem Aufkleber %@ (%@)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swap the %@ sticker at %@ with the %@ sticker at %@"
           }
         }
       }

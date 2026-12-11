@@ -64,6 +64,11 @@ public struct PhysicalCorrection: Equatable, Sendable {
     public let kind: Kind
     /// Facelets of the piece or pieces involved, to highlight.
     public let positions: [Int]
+
+    public init(kind: Kind, positions: [Int]) {
+        self.kind = kind
+        self.positions = positions
+    }
 }
 
 /// The result of `RubikCore.explainUnsolvable`: corrections in order, and the legal state

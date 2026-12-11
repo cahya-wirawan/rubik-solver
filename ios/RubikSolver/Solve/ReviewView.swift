@@ -10,6 +10,7 @@ struct ReviewView: View {
     @State private var showingHelp = false
     @State private var copiedID: String?
     @State private var repairing = false
+    @State private var assistant: UnsolvableHelp?
 
     var body: some View {
         let session = model.session
@@ -22,6 +23,9 @@ struct ReviewView: View {
                     .accessibilityIdentifier("review.net")
                 if let message {
                     FailureCard(message: message, copiedID: copiedID, busy: repairing) { perform($0, message: message) }
+                    if let suggestions = Self.suggestions(for: state, facelets: facelets) {
+                        GuidedFixList(facelets: facelets, suggestions: suggestions) { apply($0) }
+                    }
                 } else if state.validation == nil {
                     ProgressView { Text(Strings.reviewChecking) }
                 } else {
@@ -55,6 +59,11 @@ struct ReviewView: View {
                 }
             }
         }
+        .sheet(item: $assistant) { help in
+            UnsolvableAssistantView(facelets: facelets, help: help) { corrected in
+                session.send(.edit(facelets: corrected))
+            }
+        }
         .alert(Text(Strings.failureTablesHelp), isPresented: $showingHelp) {
             Button(Strings.settingsDone) {}
         } message: {
@@ -71,6 +80,20 @@ struct ReviewView: View {
             ?? FailureMessage(kind: .incomplete, highlighted: [])
     }
 
+    /// Guided fixes for an invalid entry (TDD §7.2); nil when there is nothing to show, e.g.
+    /// after a solve failure or when no small edit makes the cube legal.
+    static func suggestions(for state: SessionState, facelets: String) -> FixSuggestions? {
+        guard state.failure == nil, state.validation?.valid == false,
+              let suggestions = try? RubikCore.suggestFixes(facelets), suggestions.candidateCount > 0
+        else { return nil }
+        return suggestions
+    }
+
+    private func apply(_ fix: GuidedFix) {
+        model.session.send(.edit(facelets: fix.facelets))
+        AccessibilityNotification.Announcement(String(localized: Strings.fixApplied)).post()
+    }
+
     private func perform(_ action: FailureMessage.Action, message: FailureMessage) {
         let session = model.session
         switch action {
@@ -78,6 +101,11 @@ struct ReviewView: View {
         case .retry: session.send(.retry)
         case .leave: session.send(.leave)
         case .help: showingHelp = true
+        case .physicalFix:
+            if let facelets = session.state.draft?.facelets,
+               let help = try? RubikCore.explainUnsolvable(facelets), !help.corrections.isEmpty {
+                assistant = help
+            }
         case .repair:
             repairing = true
             Task {
@@ -140,4 +168,8 @@ private struct FailureCard: View {
         .background(Tokens.Colors.error.opacity(0.08), in: RoundedRectangle(cornerRadius: Tokens.Radius.large))
         .accessibilityElement(children: .contain)
     }
+}
+
+extension UnsolvableHelp: @retroactive Identifiable {
+    public var id: String { correctedFacelets ?? "" }
 }

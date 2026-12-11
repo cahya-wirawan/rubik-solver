@@ -103,6 +103,19 @@ final class ScreenStatesUITests: XCTestCase {
         app.buttons["settings.open"].firstMatch.tap()
         capture("21-settings", waitingFor: app.buttons["settings.done"])
 
+        // Guided fixes and the unsolvable-cube assistant (S2-04).
+        launch(["-ui-test-draft", "LLUFURRRBDDLRRBUUFUBRLFUBLFLURDDBLUDFDBFLFUBDRDDLBRRFB"])
+        let apply = app.buttons.matching(identifier: "fix.apply").firstMatch
+        XCTAssertTrue(apply.waitForExistence(timeout: 10))
+        for _ in 0..<6 where !apply.isHittable { app.swipeUp() }
+        capture("24-review-guided-fix", waitingFor: apply)
+        launch(["-ui-test-draft", "UUUUURUUURURRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"])
+        let really = app.buttons["failure.secondary"]
+        XCTAssertTrue(really.waitForExistence(timeout: 10))
+        for _ in 0..<6 where !really.isHittable { app.swipeUp() }
+        really.tap()
+        capture("25-unsolvable-assistant", waitingFor: app.buttons["assist.done"])
+
         // Empty History, and Solved when storage is unavailable.
         launch([])
         app.tabBars.buttons.element(boundBy: 1).tap()

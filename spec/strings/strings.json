@@ -2,7 +2,10 @@
   "format": 1,
   "version": 1,
   "source": "UI strings (TDD §4, D-008). Single source for every user-visible string; scripts/generate_strings.py generates the iOS String Catalog and typed keys. English is the development language; every key needs every language. German uses the informal \"du\".",
-  "languages": ["en", "de"],
+  "languages": [
+    "en",
+    "de"
+  ],
   "strings": {
     "tab.solve": {
       "comment": "Tab bar: the Solve destination.",
@@ -888,6 +891,131 @@
       "comment": "Confirmation after copying the diagnostic ID. Argument: the ID.",
       "en": "Copied %@",
       "de": "%@ kopiert"
+    },
+    "fix.heading": {
+      "comment": "Review: heading above the guided-fix suggestions (TDD §7.2).",
+      "en": "Suggested fixes",
+      "de": "Vorgeschlagene Korrekturen"
+    },
+    "fix.intro": {
+      "comment": "Review: explanation above the guided-fix suggestions.",
+      "en": "Each of these changes makes the cube solvable. Apply one only if it matches your cube.",
+      "de": "Jede dieser Änderungen macht den Würfel lösbar. Übernimm eine nur, wenn sie zu deinem Würfel passt."
+    },
+    "fix.location": {
+      "comment": "Guided fix: where a sticker is. Arguments: face name, row number, column number.",
+      "en": "%@ face, row %lld, column %lld",
+      "de": "Seite %@, Reihe %lld, Spalte %lld"
+    },
+    "fix.recolor": {
+      "comment": "Guided fix: change one sticker. Arguments: current colour, location (fix.location), new colour.",
+      "en": "Change the %@ sticker at %@ to %@",
+      "de": "Ändere den Aufkleber %@ (%@) zu %@"
+    },
+    "fix.swap": {
+      "comment": "Guided fix: swap two stickers. Arguments: colour, location, colour, location.",
+      "en": "Swap the %@ sticker at %@ with the %@ sticker at %@",
+      "de": "Tausche den Aufkleber %@ (%@) mit dem Aufkleber %@ (%@)"
+    },
+    "fix.rotate.cw": {
+      "comment": "Guided fix: the face was entered turned. Argument: face name.",
+      "en": "Turn the colours of the %@ face a quarter turn clockwise",
+      "de": "Drehe die Farben der Seite %@ eine Vierteldrehung im Uhrzeigersinn"
+    },
+    "fix.rotate.half": {
+      "comment": "Guided fix: the face was entered upside down. Argument: face name.",
+      "en": "Turn the colours of the %@ face a half turn",
+      "de": "Drehe die Farben der Seite %@ eine halbe Drehung"
+    },
+    "fix.rotate.ccw": {
+      "comment": "Guided fix: the face was entered turned. Argument: face name.",
+      "en": "Turn the colours of the %@ face a quarter turn counterclockwise",
+      "de": "Drehe die Farben der Seite %@ eine Vierteldrehung gegen den Uhrzeigersinn"
+    },
+    "fix.apply": {
+      "comment": "Guided fix: button that applies one suggestion as an edit.",
+      "en": "Apply",
+      "de": "Übernehmen"
+    },
+    "fix.apply.a11y": {
+      "comment": "VoiceOver label of the apply button. Argument: the suggestion text.",
+      "en": "Apply: %@",
+      "de": "Übernehmen: %@"
+    },
+    "fix.applied": {
+      "comment": "VoiceOver announcement after a guided fix is applied.",
+      "en": "Fix applied. Checking the cube again.",
+      "de": "Korrektur übernommen. Der Würfel wird erneut geprüft."
+    },
+    "fix.before": {
+      "comment": "Guided fix preview: label of the face as entered.",
+      "en": "Now",
+      "de": "Jetzt"
+    },
+    "fix.after": {
+      "comment": "Guided fix preview: label of the face after the fix.",
+      "en": "After",
+      "de": "Danach"
+    },
+    "fix.ambiguous": {
+      "comment": "Review: shown instead of suggestions when many fixes are equally likely.",
+      "en": "No single fix stands out. Compare the highlighted stickers with your cube, or edit the colours.",
+      "de": "Keine einzelne Korrektur sticht heraus. Vergleiche die markierten Aufkleber mit deinem Würfel oder bearbeite die Farben."
+    },
+    "failure.unsolvable.really": {
+      "comment": "TDD §2.4 secondary action for a twist, flip or parity failure: the entry is right, the physical cube is wrong.",
+      "en": "My cube really looks like this",
+      "de": "Mein Würfel sieht wirklich so aus"
+    },
+    "assist.title": {
+      "comment": "Unsolvable-cube assistant (TDD §7.2): title.",
+      "en": "Correct the cube itself",
+      "de": "Den Würfel selbst korrigieren"
+    },
+    "assist.intro": {
+      "comment": "Unsolvable-cube assistant: why the cube cannot be solved.",
+      "en": "A piece of your cube has been twisted, flipped or put back in the wrong place, so no turns can solve it. Do this on your cube, then tell the app.",
+      "de": "Ein Teil deines Würfels wurde verdreht, gekippt oder falsch eingesetzt, deshalb kann ihn keine Drehung lösen. Mach Folgendes an deinem Würfel und sag es dann der App."
+    },
+    "assist.any": {
+      "comment": "Unsolvable-cube assistant: any piece of that kind works.",
+      "en": "Any piece of the same kind works. The highlighted one is only a suggestion.",
+      "de": "Jedes Teil derselben Art funktioniert. Das markierte ist nur ein Vorschlag."
+    },
+    "assist.how": {
+      "comment": "Unsolvable-cube assistant: how to do it physically.",
+      "en": "Turn the top layer a little, then carefully lever the piece out and press it back in the new way.",
+      "de": "Dreh die obere Ebene ein wenig, hebel das Teil vorsichtig heraus und drück es neu ausgerichtet wieder hinein."
+    },
+    "assist.twist.cw": {
+      "comment": "Assistant step. Arguments: the colours of the three centres around the corner.",
+      "en": "Twist the corner between the %@, %@ and %@ centres a third of a turn clockwise, looking at that corner.",
+      "de": "Drehe die Ecke zwischen den Mittelteilen %@, %@ und %@ um eine Dritteldrehung im Uhrzeigersinn, mit Blick auf diese Ecke."
+    },
+    "assist.twist.ccw": {
+      "comment": "Assistant step. Arguments: the colours of the three centres around the corner.",
+      "en": "Twist the corner between the %@, %@ and %@ centres a third of a turn counterclockwise, looking at that corner.",
+      "de": "Drehe die Ecke zwischen den Mittelteilen %@, %@ und %@ um eine Dritteldrehung gegen den Uhrzeigersinn, mit Blick auf diese Ecke."
+    },
+    "assist.flip": {
+      "comment": "Assistant step. Arguments: the colours of the two centres beside the edge.",
+      "en": "Flip the edge between the %@ and %@ centres in place.",
+      "de": "Kippe die Kante zwischen den Mittelteilen %@ und %@ an ihrem Platz."
+    },
+    "assist.swap": {
+      "comment": "Assistant step. Arguments: centre colours beside the first edge, then beside the second.",
+      "en": "Swap the edge between the %@ and %@ centres with the edge between the %@ and %@ centres.",
+      "de": "Tausche die Kante zwischen den Mittelteilen %@ und %@ mit der Kante zwischen %@ und %@."
+    },
+    "assist.done": {
+      "comment": "Assistant: button after correcting the physical cube; updates the entry to match.",
+      "en": "I've corrected my cube",
+      "de": "Ich habe meinen Würfel korrigiert"
+    },
+    "assist.cancel": {
+      "comment": "Assistant: button that closes it without changes.",
+      "en": "Not now",
+      "de": "Jetzt nicht"
     }
   }
 }

@@ -1,6 +1,6 @@
 {
   "spec": "rubik-session",
-  "version": 4,
+  "version": 5,
   "description": "Shared session controller specification (TDD §5.2, S1-10). The controller is a pure function (state, event) -> (state, effects, transition). It never interprets facelets: validation and solving are effects whose results come back as events tagged with the input revision and request ID. Swift and Kotlin implementations must pass spec/session/vectors.json.",
   "screens": ["home", "entry", "review", "solving", "player", "solved"],
   "state": {
@@ -20,7 +20,7 @@
   "events": {
     "start": "{source, facelets}: begin a new draft",
     "resume": "continue the existing draft",
-    "edit": "{facelets}: a committed edit of the draft",
+    "edit": "{facelets}: a committed edit of the draft (in entry, or a guided fix applied in review)",
     "assembled": "all six faces are entered; go to review",
     "back_to_entry": "edit or rescan from review",
     "validated": "{revision, valid, failures}: result of a validate effect",
@@ -59,6 +59,7 @@
     {"id": "entry.leave", "from": "entry", "event": "leave", "to": "home", "effects": [], "note": "draft kept (already persisted)"},
     {"id": "entry.assembled", "from": "entry", "event": "assembled", "to": "review", "effects": ["validate"], "note": "validation and failure cleared"},
     {"id": "review.validated", "from": "review", "event": "validated", "to": "review", "effects": [], "precondition": "revision is current", "note": "validation = {valid, failures}"},
+    {"id": "review.edit", "from": "review", "event": "edit", "to": "review", "effects": ["persist_draft", "validate"], "note": "a guided fix the user chose (TDD §7.2): revision + 1; draft.facelets replaced; validation and failure cleared; validate the new revision"},
     {"id": "review.back_to_entry", "from": "review", "event": "back_to_entry", "to": "entry", "effects": [], "note": "validation and failure cleared"},
     {"id": "review.leave", "from": "review", "event": "leave", "to": "home", "effects": [], "note": "draft kept; validation and failure cleared"},
     {"id": "review.confirm", "from": "review", "event": "confirm", "to": "solving", "effects": ["start_solve"], "precondition": "validation.valid", "note": "solve = {next_request_id, revision, budget_ms}; next_request_id + 1; failure cleared"},

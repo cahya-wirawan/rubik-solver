@@ -2,7 +2,8 @@ import Foundation
 import RubikCore
 
 /// Maps a structured core result to the TDD §2.4 title, explanation and actions. Release 1
-/// rows only: guided fixes (§7.2), camera and Bluetooth rows arrive with their features.
+/// rows only: camera and Bluetooth rows arrive with their features. Guided fixes (§7.2) are
+/// listed under the message by `ReviewView`.
 struct FailureMessage: Equatable {
     enum Kind: Equatable {
         case count(FaceLetter)
@@ -16,6 +17,8 @@ struct FailureMessage: Equatable {
 
     enum Action: Equatable {
         case editEntry, retry, leave, repair, help, copyDiagnosticID
+        /// Open the unsolvable-cube assistant (TDD §7.2): the entry is right, the cube is not.
+        case physicalFix
     }
 
     let kind: Kind
@@ -93,6 +96,7 @@ struct FailureMessage: Equatable {
         case .budget: return (.leave, Strings.failureBudgetCancel)
         case .tables: return (.help, Strings.failureTablesHelp)
         case .internalError: return (.copyDiagnosticID, Strings.failureInternalCopy)
+        case .unsolvable: return (.physicalFix, Strings.failureUnsolvableReally)
         default: return nil
         }
     }

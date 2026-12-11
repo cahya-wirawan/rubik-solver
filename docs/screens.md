@@ -1,6 +1,6 @@
 # Release 1 screens and their states
 
-S1-22 asks that every release 1.0 screen has its empty and failure states drawn. Each state
+S1-22 asks that every release 1.0 screen has its empty and failure states drawn; M2 screens are added as they arrive. Each state
 in this table is reached and captured, in light and dark, by
 `ios/RubikSolverUITests/ScreenStatesUITests.swift`. The screenshots are attached to the test
 results in CI. `make store-screenshots` writes them as PNG files from a 6.9-inch simulator,
@@ -12,7 +12,8 @@ for App Store Connect.
 | Entry coach | three steps, glyph switch | — | — | 03 |
 | Face editor | palette counts, mini net | blank cube (48 unset stickers) | "Too many" on a palette chip (`FaceEditorUITests`) | 04 |
 | Notation entry | live preview, keypad | empty text | rejected token underlined with its reason | 06, 07 |
-| Review | valid: Solve | — | count, piece, unsolvable, solver timeout, tables, internal (TDD §2.4) | 08–14 |
+| Review | valid: Solve | — | count, piece, unsolvable, solver timeout, tables, internal (TDD §2.4); guided-fix suggestions (TDD §7.2) | 08–14, 24 |
+| Unsolvable-cube assistant | physical corrections, highlighted pieces | — | — | 25 |
 | Solving | progress on the cube | — | "Still working" after 1 s | 15 |
 | Player | move as arrow, sentence, notation | — | — | 16, 17 (glossary) |
 | Solved | saved confirmation, Share | — | not saved (storage unavailable) | 18, 23 |
