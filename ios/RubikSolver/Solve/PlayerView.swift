@@ -288,9 +288,15 @@ struct Transport: View {
     var autoplaying: Binding<Bool>?
     let back: () -> Void
     let forward: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: Tokens.Spacing.unit * 3) {
+        // At accessibility text sizes three buttons in a row leave each label a sliver, so
+        // they stack (TDD §4).
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: Tokens.Spacing.unit * 2))
+            : AnyLayout(HStackLayout(spacing: Tokens.Spacing.unit * 3))
+        layout {
             Button(action: back) {
                 Label { Text(Strings.playerPrevious) } icon: { Image(systemName: "backward.end.fill") }
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -304,7 +310,7 @@ struct Transport: View {
                         Image(systemName: autoplaying.wrappedValue ? "pause.fill" : "play.fill")
                     }
                     .labelStyle(.iconOnly)
-                    .frame(minWidth: 44, minHeight: 44)
+                    .frame(minWidth: 44, maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("player.play")
