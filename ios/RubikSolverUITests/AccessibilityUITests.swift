@@ -129,20 +129,19 @@ final class AccessibilityUITests: XCTestCase {
             app.swipeUp()
             audit(app, "settings, scrolled \(pass)")
         }
+        // The Dynamic Type audit can leave the app at another text size with a stale
+        // element tree, so taps land where rows used to be. Start fresh for the licences.
+        app.terminate()
+        app = launch([], largestText: largestText)
+        tapWhenReady(app.buttons["settings.open"].firstMatch)
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         let licences = app.buttons["settings.licences"]
-        // The passes above may have scrolled past it.
-        for _ in 0..<5 where !(licences.exists && licences.isHittable) { app.swipeDown() }
-        for _ in 0..<5 where !(licences.exists && licences.isHittable) { app.swipeUp() }
-        // A tap while the list is still settling after the swipes can be lost; tap again.
+        for _ in 0..<8 where !(licences.exists && licences.isHittable) { app.swipeUp() }
         // The screen's title, not a licence heading: at the largest text size the intro can
         // push the first heading off a small screen, and the list only creates visible rows.
-        let opened = { app.navigationBars["Open-source licences"].waitForExistence(timeout: 5) }
-        var shown = false
-        for _ in 0..<3 where !shown {
-            if licences.exists && licences.isHittable { licences.tap() }
-            shown = opened()
-        }
-        XCTAssertTrue(shown, "the licences screen did not open")
+        licences.tap()
+        XCTAssertTrue(app.navigationBars["Open-source licences"].waitForExistence(timeout: 5),
+                      "the licences screen did not open")
         audit(app, "licences")
         app.terminate()
 

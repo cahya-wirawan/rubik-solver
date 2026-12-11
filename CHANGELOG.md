@@ -33,6 +33,8 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- At accessibility text sizes the player's Previous, Play and Next buttons stack instead of
+  sharing a row, where the labels were squeezed to one letter per line.
 - "My cube doesn't match" recovery (S2-08, #43, TDD §8): from the player, a sheet shows the
   expected state at the current step as a net with the grip, **Go back one move** to find the
   last point that matches, and **Enter my cube as it is now**, which opens the face editor on
