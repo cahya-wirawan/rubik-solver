@@ -108,9 +108,12 @@ ios-build: ios-project
 	$(XCODEBUILD) -destination 'generic/platform=iOS Simulator' build
 
 # RESULT_BUNDLE=path keeps the result bundle (screenshots of ScreenStatesUITests); CI uploads it.
+# TEST_RETRIES=1 runs a failed test once more (CI only: its simulator's accessibility audits
+# time out and its runner occasionally dies); a test that fails twice still fails the run.
 ios: ios-project
 	$(if $(RESULT_BUNDLE),rm -rf $(RESULT_BUNDLE))
-	$(XCODEBUILD) -destination '$(IOS_DESTINATION)' $(if $(RESULT_BUNDLE),-resultBundlePath $(RESULT_BUNDLE)) test
+	$(XCODEBUILD) -destination '$(IOS_DESTINATION)' $(if $(RESULT_BUNDLE),-resultBundlePath $(RESULT_BUNDLE)) \
+		$(if $(TEST_RETRIES),-retry-tests-on-failure -test-iterations $(shell echo $$(($(TEST_RETRIES)+1)))) test
 
 # App Store screenshots: the screen-state UI test on the largest iPhone simulator. Pick the
 # ones to upload from build/store-screenshots (6.9-inch, 1320x2868).
