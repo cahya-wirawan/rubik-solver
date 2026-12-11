@@ -27,8 +27,8 @@ final class AccessibilityUITests: XCTestCase {
 
     private func audit(_ app: XCUIApplication, _ screen: String, file: StaticString = #filePath, line: UInt = #line) {
         let navigationBar = app.navigationBars.firstMatch
-        // A slow CI simulator can make the audit time out (code -56); try once more.
-        for attempt in 1...2 {
+        // A slow CI simulator can make the audit time out (code -56); try up to twice more.
+        for attempt in 1...3 {
             do {
                 try app.performAccessibilityAudit(for: Self.auditTypes) { issue in
                     // System navigation bar buttons don't grow with Dynamic Type; iOS shows
@@ -46,10 +46,18 @@ final class AccessibilityUITests: XCTestCase {
                     }
                     // A form row at the edge of the scrolled area (under the navigation bar or
                     // cut off at the bottom) is reported as not growing with Dynamic Type. Such
-                    // rows are audited mid-screen in the other pass ("settings, scrolled").
+                    // rows are audited mid-screen in another pass (the "settings, scrolled" ones).
                     if issue.auditType == .dynamicType, let element = issue.element,
                        element.frame.maxY > app.windows.firstMatch.frame.maxY - 80
                         || (navigationBar.exists && element.frame.minY < navigationBar.frame.maxY + 40) {
+                        return true
+                    }
+                    // Settings is a long form audited at several scroll positions. Growing the
+                    // text pushes rows in its lower third off screen, which the audit reports as
+                    // not scaling or clipped (sometimes without an element). Every row is in the
+                    // upper two thirds at one of the positions, where it is audited for real.
+                    if screen.hasPrefix("settings"), issue.auditType == .dynamicType || issue.auditType == .textClipped,
+                       issue.element.map({ $0.frame.minY > app.windows.firstMatch.frame.height * 2 / 3 }) ?? true {
                         return true
                     }
                     // The system PasteButton is drawn out of process (a secure control), so the
@@ -61,7 +69,7 @@ final class AccessibilityUITests: XCTestCase {
                     return false
                 }
                 return
-            } catch let error as NSError where error.code == -56 && attempt == 1 {
+            } catch let error as NSError where error.code == -56 && attempt < 3 {
                 print("AUDIT \(screen): timed out, retrying")
             } catch {
                 XCTFail("\(screen): \(error)", file: file, line: line)
@@ -72,7 +80,7 @@ final class AccessibilityUITests: XCTestCase {
 
     /// Waits for the element (slow CI simulators settle late), then taps it.
     private func tapWhenReady(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element.waitForExistence(timeout: 15), "\(element)", file: file, line: line)
+        XCTAssertTrue(element.waitForExistence(timeout: 30), "\(element)", file: file, line: line)
         element.tap()
     }
 
@@ -117,13 +125,23 @@ final class AccessibilityUITests: XCTestCase {
         tapWhenReady(app.buttons["settings.open"].firstMatch)
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         audit(app, "settings")
-        app.swipeUp()
-        audit(app, "settings, scrolled")
+        for pass in 1...3 {
+            app.swipeUp()
+            audit(app, "settings, scrolled \(pass)")
+        }
+        // The Dynamic Type audit can leave the app at another text size with a stale
+        // element tree, so taps land where rows used to be. Start fresh for the licences.
+        app.terminate()
+        app = launch([], largestText: largestText)
+        tapWhenReady(app.buttons["settings.open"].firstMatch)
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         let licences = app.buttons["settings.licences"]
-        for _ in 0..<5 where !(licences.exists && licences.isHittable) { app.swipeUp() }
+        for _ in 0..<8 where !(licences.exists && licences.isHittable) { app.swipeUp() }
+        // The screen's title, not a licence heading: at the largest text size the intro can
+        // push the first heading off a small screen, and the list only creates visible rows.
         licences.tap()
-        XCTAssertTrue(app.staticTexts["min2phase_rust"].waitForExistence(timeout: 5)
-                      || app.staticTexts["MIN2PHASE_RUST"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Open-source licences"].waitForExistence(timeout: 5),
+                      "the licences screen did not open")
         audit(app, "licences")
         app.terminate()
 

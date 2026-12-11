@@ -1,4 +1,6 @@
+import RubikPersistence
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Settings (TDD §2.3). S1-09 provides the appearance choice; S1-19 adds the other settings.
 struct SettingsView: View {
@@ -17,6 +19,9 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var confirmingDeleteAll = false
     @State private var deletedAll = false
+    @State private var exports: (json: URL, csv: URL)?
+    @State private var importing = false
+    @State private var importMessage: LocalizedStringResource?
 
     var body: some View {
         NavigationStack {
@@ -83,6 +88,8 @@ struct SettingsView: View {
                     Button(Strings.settingsCoach) { coachSeen = false }
                         .disabled(!coachSeen)
                         .accessibilityIdentifier("settings.coach")
+                    NavigationLink { LicencesView() } label: { Text(Strings.settingsLicences) }
+                        .accessibilityIdentifier("settings.licences")
                 }
 
                 Section {
@@ -91,12 +98,6 @@ struct SettingsView: View {
                     }
                     .disabled(model.store == nil || deletedAll)
                     .accessibilityIdentifier("settings.deleteall")
-                    Text(Strings.settingsDataFooter)
-                        .font(.footnote)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .foregroundStyle(Tokens.Colors.textSecondary)
-                    NavigationLink { LicencesView() } label: { Text(Strings.settingsLicences) }
-                        .accessibilityIdentifier("settings.licences")
                     .confirmationDialog(Text(Strings.settingsDeleteallConfirm), isPresented: $confirmingDeleteAll,
                                         titleVisibility: .visible) {
                         Button(role: .destructive) {
@@ -104,8 +105,37 @@ struct SettingsView: View {
                         } label: { Text(Strings.settingsDeleteallAction) }
                             .accessibilityIdentifier("settings.deleteall.confirm")
                     }
+                    Text(Strings.settingsDataFooter)
+                        .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(Tokens.Colors.textSecondary)
+                    // Two plain rows rather than a menu: Form menus don't scale with Dynamic Type.
+                    // The rows stay in place (disabled) while there is nothing to export.
+                    ShareLink(item: exports?.json ?? HistoryTransfer.placeholder) { Text(Strings.settingsExportJson) }
+                        .disabled(exports == nil)
+                        .accessibilityIdentifier("settings.export.json")
+                    ShareLink(item: exports?.csv ?? HistoryTransfer.placeholder) { Text(Strings.settingsExportCsv) }
+                        .disabled(exports == nil)
+                        .accessibilityIdentifier("settings.export.csv")
+                    Button { importing = true } label: { Text(Strings.settingsImport) }
+                        .disabled(model.store == nil)
+                        .accessibilityIdentifier("settings.import")
                 } header: {
                     Text(Strings.settingsData)
+                }
+                .task(id: model.store?.recordsRevision) {
+                    guard let records = try? model.store?.records(), !records.isEmpty else {
+                        exports = nil
+                        return
+                    }
+                    exports = HistoryTransfer.writeExports(records)
+                }
+                .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+                    importFile(result)
+                }
+                .alert(Text(importMessage ?? Strings.importFailed), isPresented: Binding(
+                    get: { importMessage != nil }, set: { if !$0 { importMessage = nil } })) {
+                    Button(Strings.settingsDone) {}
                 }
 
 
@@ -138,4 +168,20 @@ struct SettingsView: View {
 
 #Preview {
     SettingsView().environment(AppModel(arguments: ["-in-memory-store"]))
+}
+
+extension SettingsView {
+    /// Reads a picked file (security-scoped), then parses, checks and stores it.
+    fileprivate func importFile(_ result: Result<URL, Error>) {
+        guard case .success(let url) = result, let store = model.store else { return }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard size <= HistoryExport.maxBytes, let data = try? Data(contentsOf: url),
+              let outcome = try? HistoryTransfer.importFile(data, into: store) else {
+            importMessage = Strings.importFailed
+            return
+        }
+        importMessage = Strings.importResult(outcome.added, outcome.skipped)
+    }
 }

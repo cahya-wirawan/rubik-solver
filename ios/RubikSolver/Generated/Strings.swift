@@ -252,6 +252,12 @@ enum Strings {
     static let homeStorageBody = LocalizedStringResource("home.storage.body", defaultValue: "Solving still works. Restart the app to try again. If this keeps happening, free up some space on your iPhone.")
     /// Solve home: banner when the local store could not be opened.
     static let homeStorageTitle = LocalizedStringResource("home.storage.title", defaultValue: "Solves can't be saved right now")
+    /// Alert when the chosen file is not a history export or is damaged.
+    static let importFailed = LocalizedStringResource("import.failed", defaultValue: "This file isn't a history export from this app, or it is damaged. Nothing was imported.")
+    /// Alert after an import. Arguments: solves added, solves skipped (already present or failed the check).
+    static func importResult(_ a1: Int, _ a2: Int) -> LocalizedStringResource {
+        LocalizedStringResource("import.result", defaultValue: "Imported \(a1) solves. Skipped \(a2).")
+    }
     /// Licence screen: explanation above the list.
     static let licencesIntro = LocalizedStringResource("licences.intro", defaultValue: "This app includes the following open-source software. Each licence is shown in full, as its authors require.")
     /// Solving method shown in History: the computer's two-phase solver.
@@ -460,6 +466,10 @@ enum Strings {
     static func settingsDwell(_ a1: Int) -> LocalizedStringResource {
         LocalizedStringResource("settings.dwell", defaultValue: "Pause between moves: \(a1) s")
     }
+    /// Settings, Data: shares the solve history as a CSV file for spreadsheets (TDD §9).
+    static let settingsExportCsv = LocalizedStringResource("settings.export.csv", defaultValue: "Export history as CSV")
+    /// Settings, Data: shares the solve history as a JSON file, which this app can import again (TDD §9).
+    static let settingsExportJson = LocalizedStringResource("settings.export.json", defaultValue: "Export history as JSON")
     /// Settings: section header for haptics and sound (TDD §3.4).
     static let settingsFeedback = LocalizedStringResource("settings.feedback", defaultValue: "Sound and haptics")
     /// Settings and first-run coach: switch that shows a symbol on every sticker.
@@ -468,6 +478,8 @@ enum Strings {
     static let settingsGlyphsFooter = LocalizedStringResource("settings.glyphs.footer", defaultValue: "Each colour has its own symbol, so you never need to tell colours apart. Colour pickers always show symbols and names.")
     /// Settings: vibration feedback on moves, failures and a solved cube.
     static let settingsHaptics = LocalizedStringResource("settings.haptics", defaultValue: "Haptics")
+    /// Settings, Data: button that picks a history export file to import.
+    static let settingsImport = LocalizedStringResource("settings.import", defaultValue: "Import history")
     /// Settings: link to the open-source licence texts.
     static let settingsLicences = LocalizedStringResource("settings.licences", defaultValue: "Open-source licences")
     /// Settings: section header for playback defaults (3D cube, speed).

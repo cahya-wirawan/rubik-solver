@@ -33,6 +33,17 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- At accessibility text sizes the player's Previous, Play and Next buttons stack instead of
+  sharing a row, where the labels were squeezed to one letter per line.
+- History export and import (S2-07, #42, TDD §9): **Settings › Data › Export history as JSON / as CSV** shares
+  the history as JSON (which can be imported again) or CSV (for spreadsheets, with formulas
+  defused); **Import history** reads a JSON export. Imports are untrusted input: the file
+  size, record count and every field are bounded and typed, unknown keys are rejected, and a
+  record is kept only if the core finds its states legal and its moves replay to the target.
+  Records already present are skipped. Format `rubik-solver-history` version 1
+  (`RubikPersistence/HistoryExport.swift`); an export imported into a fresh store restores
+  the history exactly.
+
 - Haptics and sound (S2-06, #41, TDD §3.4): a light tick on each committed move, a warning
   pattern when validation fails, a success pattern when solved; a soft click and a short
   chime when **Settings › Sound and haptics › Sounds** is on (off by default). Haptics have
