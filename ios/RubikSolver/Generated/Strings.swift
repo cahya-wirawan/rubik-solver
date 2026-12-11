@@ -6,6 +6,34 @@ import Foundation
 enum Strings {
     static let version = 1
 
+    /// Unsolvable-cube assistant: any piece of that kind works.
+    static let assistAny = LocalizedStringResource("assist.any", defaultValue: "Any piece of the same kind works. The highlighted one is only a suggestion.")
+    /// Assistant: button that closes it without changes.
+    static let assistCancel = LocalizedStringResource("assist.cancel", defaultValue: "Not now")
+    /// Assistant: button after correcting the physical cube; updates the entry to match.
+    static let assistDone = LocalizedStringResource("assist.done", defaultValue: "I've corrected my cube")
+    /// Assistant step. Arguments: the colours of the two centres beside the edge.
+    static func assistFlip(_ a1: String, _ a2: String) -> LocalizedStringResource {
+        LocalizedStringResource("assist.flip", defaultValue: "Flip the edge between the \(a1) and \(a2) centres in place.")
+    }
+    /// Unsolvable-cube assistant: how to do it physically.
+    static let assistHow = LocalizedStringResource("assist.how", defaultValue: "Turn the top layer a little, then carefully lever the piece out and press it back in the new way.")
+    /// Unsolvable-cube assistant: why the cube cannot be solved.
+    static let assistIntro = LocalizedStringResource("assist.intro", defaultValue: "A piece of your cube has been twisted, flipped or put back in the wrong place, so no turns can solve it. Do this on your cube, then tell the app.")
+    /// Assistant step. Arguments: centre colours beside the first edge, then beside the second.
+    static func assistSwap(_ a1: String, _ a2: String, _ a3: String, _ a4: String) -> LocalizedStringResource {
+        LocalizedStringResource("assist.swap", defaultValue: "Swap the edge between the \(a1) and \(a2) centres with the edge between the \(a3) and \(a4) centres.")
+    }
+    /// Unsolvable-cube assistant (TDD §7.2): title.
+    static let assistTitle = LocalizedStringResource("assist.title", defaultValue: "Correct the cube itself")
+    /// Assistant step. Arguments: the colours of the three centres around the corner.
+    static func assistTwistCcw(_ a1: String, _ a2: String, _ a3: String) -> LocalizedStringResource {
+        LocalizedStringResource("assist.twist.ccw", defaultValue: "Twist the corner between the \(a1), \(a2) and \(a3) centres a third of a turn counterclockwise, looking at that corner.")
+    }
+    /// Assistant step. Arguments: the colours of the three centres around the corner.
+    static func assistTwistCw(_ a1: String, _ a2: String, _ a3: String) -> LocalizedStringResource {
+        LocalizedStringResource("assist.twist.cw", defaultValue: "Twist the corner between the \(a1), \(a2) and \(a3) centres a third of a turn clockwise, looking at that corner.")
+    }
     /// Coach: last step's button.
     static let coachDone = LocalizedStringResource("coach.done", defaultValue: "Start")
     /// Coach: next step.
@@ -150,8 +178,52 @@ enum Strings {
     static let failureUnsolvableAction = LocalizedStringResource("failure.unsolvable.action", defaultValue: "Check the colours")
     /// TDD §2.4 explanation for a twist, flip or parity failure.
     static let failureUnsolvableBody = LocalizedStringResource("failure.unsolvable.body", defaultValue: "A sticker may have been read wrongly, or a piece on the cube has been twisted or reassembled.")
+    /// TDD §2.4 secondary action for a twist, flip or parity failure: the entry is right, the physical cube is wrong.
+    static let failureUnsolvableReally = LocalizedStringResource("failure.unsolvable.really", defaultValue: "My cube really looks like this")
     /// TDD §2.4 failure title for a twist, flip or parity failure.
     static let failureUnsolvableTitle = LocalizedStringResource("failure.unsolvable.title", defaultValue: "This cube can't be solved by turning")
+    /// Guided fix preview: label of the face after the fix.
+    static let fixAfter = LocalizedStringResource("fix.after", defaultValue: "After")
+    /// Review: shown instead of suggestions when many fixes are equally likely.
+    static let fixAmbiguous = LocalizedStringResource("fix.ambiguous", defaultValue: "No single fix stands out. Compare the highlighted stickers with your cube, or edit the colours.")
+    /// VoiceOver announcement after a guided fix is applied.
+    static let fixApplied = LocalizedStringResource("fix.applied", defaultValue: "Fix applied. Checking the cube again.")
+    /// Guided fix: button that applies one suggestion as an edit.
+    static let fixApply = LocalizedStringResource("fix.apply", defaultValue: "Apply")
+    /// VoiceOver label of the apply button. Argument: the suggestion text.
+    static func fixApplyA11y(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("fix.apply.a11y", defaultValue: "Apply: \(a1)")
+    }
+    /// Guided fix preview: label of the face as entered.
+    static let fixBefore = LocalizedStringResource("fix.before", defaultValue: "Now")
+    /// Review: heading above the guided-fix suggestions (TDD §7.2).
+    static let fixHeading = LocalizedStringResource("fix.heading", defaultValue: "Suggested fixes")
+    /// Review: explanation above the guided-fix suggestions.
+    static let fixIntro = LocalizedStringResource("fix.intro", defaultValue: "Each of these changes makes the cube solvable. Apply one only if it matches your cube.")
+    /// Guided fix: where a sticker is. Arguments: face name, row number, column number.
+    static func fixLocation(_ a1: String, _ a2: Int, _ a3: Int) -> LocalizedStringResource {
+        LocalizedStringResource("fix.location", defaultValue: "\(a1) face, row \(a2), column \(a3)")
+    }
+    /// Guided fix: change one sticker. Arguments: current colour, location (fix.location), new colour.
+    static func fixRecolor(_ a1: String, _ a2: String, _ a3: String) -> LocalizedStringResource {
+        LocalizedStringResource("fix.recolor", defaultValue: "Change the \(a1) sticker at \(a2) to \(a3)")
+    }
+    /// Guided fix: the face was entered turned. Argument: face name.
+    static func fixRotateCcw(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("fix.rotate.ccw", defaultValue: "Turn the colours of the \(a1) face a quarter turn counterclockwise")
+    }
+    /// Guided fix: the face was entered turned. Argument: face name.
+    static func fixRotateCw(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("fix.rotate.cw", defaultValue: "Turn the colours of the \(a1) face a quarter turn clockwise")
+    }
+    /// Guided fix: the face was entered upside down. Argument: face name.
+    static func fixRotateHalf(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("fix.rotate.half", defaultValue: "Turn the colours of the \(a1) face a half turn")
+    }
+    /// Guided fix: swap two stickers. Arguments: colour, location, colour, location.
+    static func fixSwap(_ a1: String, _ a2: String, _ a3: String, _ a4: String) -> LocalizedStringResource {
+        LocalizedStringResource("fix.swap", defaultValue: "Swap the \(a1) sticker at \(a2) with the \(a3) sticker at \(a4)")
+    }
     /// History: swipe action that deletes one solve.
     static let historyDelete = LocalizedStringResource("history.delete", defaultValue: "Delete")
     /// History empty state: explains local-only storage (TDD §2.3).

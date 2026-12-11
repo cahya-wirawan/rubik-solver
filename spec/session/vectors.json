@@ -1,6 +1,6 @@
 {
   "spec": "rubik-session",
-  "spec_version": 4,
+  "spec_version": 5,
   "format": "Each vector starts from 'initial' merged over the fresh state {screen: home, revision: 0, draft: null, validation: null, solve: null, next_request_id: 1, failure: null, player: null}. Each step applies 'event' and expects the 'transition' ID, exactly the listed 'effects' in order, and either 'unchanged': true (state equals the state before the step) or 'state': the listed keys equal, compared as whole values. Facelets are opaque labels to the controller.",
   "vectors": [
     {
@@ -248,6 +248,23 @@
          "state": {"validation": {"valid": true, "failures": []}, "failure": "budget_exhausted"}, "effects": []},
         {"event": {"type": "restored"}, "transition": "review.restored",
          "state": {"validation": null}, "effects": [{"type": "validate", "revision": 2, "facelets": "C"}]}
+      ]
+    },
+    {
+      "name": "a guided fix applied in review is a new revision that is validated again",
+      "initial": {"screen": "review", "revision": 3, "draft": {"facelets": "BAD", "source": "editor"},
+                  "validation": {"valid": false, "failures": ["edge_flip"]}, "failure": null, "next_request_id": 2},
+      "steps": [
+        {"event": {"type": "edit", "facelets": "FIXED"}, "transition": "review.edit",
+         "state": {"screen": "review", "revision": 4, "draft": {"facelets": "FIXED", "source": "editor"}, "validation": null, "failure": null},
+         "effects": [{"type": "persist_draft"}, {"type": "validate", "revision": 4, "facelets": "FIXED"}]},
+        {"event": {"type": "validated", "revision": 3, "valid": false, "failures": ["edge_flip"]}, "transition": "stale_result",
+         "unchanged": true, "effects": []},
+        {"event": {"type": "validated", "revision": 4, "valid": true, "failures": []}, "transition": "review.validated",
+         "state": {"validation": {"valid": true, "failures": []}}, "effects": []},
+        {"event": {"type": "confirm"}, "transition": "review.confirm",
+         "state": {"screen": "solving", "solve": {"request_id": 2, "revision": 4, "budget_ms": 2000}},
+         "effects": [{"type": "start_solve", "request_id": 2, "revision": 4, "facelets": "FIXED", "budget_ms": 2000}]}
       ]
     }
   ]

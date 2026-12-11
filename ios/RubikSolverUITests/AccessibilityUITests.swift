@@ -112,7 +112,16 @@ final class AccessibilityUITests: XCTestCase {
 
         app = launch(["-ui-test-draft", "RUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"], largestText: largestText)
         XCTAssertTrue(app.staticTexts["failure.title"].waitForExistence(timeout: 10))
-        audit(app, "review failure")
+        audit(app, "review failure")  // includes the guided-fix suggestion
+        app.terminate()
+
+        app = launch(["-ui-test-draft", "UUUUURUUURURRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"], largestText: largestText)
+        let really = app.buttons["failure.secondary"]
+        XCTAssertTrue(really.waitForExistence(timeout: 10))
+        for _ in 0..<8 where !really.isHittable { app.swipeUp() }
+        really.tap()
+        XCTAssertTrue(app.buttons["assist.done"].waitForExistence(timeout: 5))
+        audit(app, "assistant")
         app.terminate()
 
         app = launch(["-ui-test-draft", cube, "-solver-fault", "ok", "-solver-delay-ms", "60000"], largestText: largestText)

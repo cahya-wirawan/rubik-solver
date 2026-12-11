@@ -53,3 +53,8 @@ private func message(_ facelets: String) throws -> FailureMessage? {
     #expect(FailureMessage.forOutcome("ok") == nil)
     #expect(FailureMessage.forOutcome("cancelled") == nil)
 }
+
+@Test func unsolvableOffersTheAssistant() throws {
+    let found = try #require(try message(flippedEdge))
+    #expect(found.secondary?.0 == .physicalFix)
+}
