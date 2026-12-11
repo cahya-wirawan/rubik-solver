@@ -134,8 +134,9 @@ final class AccessibilityUITests: XCTestCase {
         for _ in 0..<5 where !(licences.exists && licences.isHittable) { app.swipeDown() }
         for _ in 0..<5 where !(licences.exists && licences.isHittable) { app.swipeUp() }
         // A tap while the list is still settling after the swipes can be lost; tap again.
-        let opened = { app.staticTexts["min2phase_rust"].waitForExistence(timeout: 5)
-                       || app.staticTexts["MIN2PHASE_RUST"].waitForExistence(timeout: 1) }
+        // The screen's title, not a licence heading: at the largest text size the intro can
+        // push the first heading off a small screen, and the list only creates visible rows.
+        let opened = { app.navigationBars["Open-source licences"].waitForExistence(timeout: 5) }
         var shown = false
         for _ in 0..<3 where !shown {
             if licences.exists && licences.isHittable { licences.tap() }
