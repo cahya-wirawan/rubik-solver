@@ -33,6 +33,14 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Hands-free playback (S2-05, #40, TDD §8): **Play** in the player advances by itself after
+  each turn plus a pause of 1 to 5 s (**Settings › Playback**), stops when the app loses
+  focus and stays stopped; **Tap anywhere for the next move** and **Speak each move**
+  (on-device speech, no permission; VoiceOver users already hear each move) are opt-in
+  settings. `HandsFreeUITests` covers autoplay to the end, the pause in the background, and
+  tap anywhere. The accessibility audit checks Settings twice (top and scrolled) and skips
+  Dynamic Type findings on rows clipped at the edges of the scrolled area.
+
 - Player with the 3D cube, part 2 (S2-02, #37, TDD §3.3, §3.4): an accent arrow on the turning
   layer — curved on the face when it faces the viewer, around the layer otherwise (L, D, B) —
   hidden while a turn plays; playback speed 0.5× to 3× in the player menu and in the new

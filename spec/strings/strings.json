@@ -1066,6 +1066,31 @@
       "comment": "Settings: section header for playback defaults (3D cube, speed).",
       "en": "Playback",
       "de": "Wiedergabe"
+    },
+    "player.play": {
+      "comment": "Player: start hands-free playback that advances by itself (TDD §8).",
+      "en": "Play",
+      "de": "Abspielen"
+    },
+    "player.pause": {
+      "comment": "Player: stop hands-free playback.",
+      "en": "Pause",
+      "de": "Pause"
+    },
+    "settings.dwell": {
+      "comment": "Settings, Playback: seconds between moves in hands-free playback (1 to 5). Argument: seconds.",
+      "en": "Pause between moves: %lld s",
+      "de": "Pause zwischen Zügen: %lld s"
+    },
+    "settings.speak": {
+      "comment": "Settings, Playback: read each move aloud with on-device speech.",
+      "en": "Speak each move",
+      "de": "Züge vorlesen"
+    },
+    "settings.tapanywhere": {
+      "comment": "Settings, Playback: tapping anywhere on the player goes to the next move.",
+      "en": "Tap anywhere for the next move",
+      "de": "Irgendwo tippen für den nächsten Zug"
     }
   }
 }

@@ -8,6 +8,9 @@ struct SettingsView: View {
     @AppStorage(InstructionStyle.key) private var style: InstructionStyle = .sentences
     @AppStorage(PlayerCube.key) private var cube3D = PlayerCube.defaultValue
     @AppStorage(PlaybackSpeed.key) private var speed = PlaybackSpeed.defaultValue
+    @AppStorage(HandsFree.dwellKey) private var dwell = HandsFree.dwellDefault
+    @AppStorage(HandsFree.speakKey) private var speak = false
+    @AppStorage(HandsFree.tapAnywhereKey) private var tapAnywhere = false
     @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var model
     @State private var confirmingDeleteAll = false
@@ -52,6 +55,15 @@ struct SettingsView: View {
                         Text(Strings.playerSpeed)
                     }
                     .accessibilityIdentifier("settings.speed")
+                    Stepper(value: $dwell, in: HandsFree.dwellRange) { Text(Strings.settingsDwell(dwell)) }
+                        .accessibilityIdentifier("settings.dwell")
+                    Toggle(isOn: $speak) { Text(Strings.settingsSpeak) }
+                        .accessibilityIdentifier("settings.speak")
+                    Toggle(isOn: $tapAnywhere) {
+                        // Long enough to need a second line at larger sizes; let it wrap.
+                        Text(Strings.settingsTapanywhere).fixedSize(horizontal: false, vertical: true)
+                    }
+                        .accessibilityIdentifier("settings.tapanywhere")
                 } header: {
                     Text(Strings.settingsPlayback)
                 }

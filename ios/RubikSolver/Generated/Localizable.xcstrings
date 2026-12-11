@@ -2629,6 +2629,42 @@
         }
       }
     },
+    "player.pause": {
+      "comment": "Player: stop hands-free playback.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        }
+      }
+    },
+    "player.play": {
+      "comment": "Player: start hands-free playback that advances by itself (TDD §8).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abspielen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
+          }
+        }
+      }
+    },
     "player.previous": {
       "comment": "Player: button that goes back one move.",
       "extractionState": "manual",
@@ -3133,6 +3169,24 @@
         }
       }
     },
+    "settings.dwell": {
+      "comment": "Settings, Playback: seconds between moves in hands-free playback (1 to 5). Argument: seconds.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause zwischen Zügen: %lld s"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause between moves: %lld s"
+          }
+        }
+      }
+    },
     "settings.glyphs": {
       "comment": "Settings and first-run coach: switch that shows a symbol on every sticker.",
       "extractionState": "manual",
@@ -3201,6 +3255,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Playback"
+          }
+        }
+      }
+    },
+    "settings.speak": {
+      "comment": "Settings, Playback: read each move aloud with on-device speech.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Züge vorlesen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speak each move"
+          }
+        }
+      }
+    },
+    "settings.tapanywhere": {
+      "comment": "Settings, Playback: tapping anywhere on the player goes to the next move.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Irgendwo tippen für den nächsten Zug"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap anywhere for the next move"
           }
         }
       }

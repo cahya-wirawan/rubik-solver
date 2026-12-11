@@ -11,6 +11,11 @@ struct PlayerView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(InstructionStyle.key) private var style: InstructionStyle = .sentences
     @AppStorage(PlaybackSpeed.key) private var speed = PlaybackSpeed.defaultValue
+    @AppStorage(HandsFree.dwellKey) private var dwell = HandsFree.dwellDefault
+    @AppStorage(HandsFree.speakKey) private var speak = false
+    @AppStorage(HandsFree.tapAnywhereKey) private var tapAnywhere = false
+    /// Hands-free playback: opt-in, never restored, paused when the app loses focus (TDD §8).
+    @State private var autoplaying = false
     @State private var showingGlossary = false
     /// Set after a pause, so the grip reminder asks the user to check their hold.
     @State private var checkGrip = false
@@ -41,11 +46,13 @@ struct PlayerView: View {
                     }
                     Scrubber(position: player.position, count: player.moves.count) { seek(to: $0) }
                     MoveList(moves: player.moves, position: player.position) { seek(to: $0) }
-                    Transport(position: player.position,
+                    Transport(position: player.position, autoplaying: $autoplaying,
                               back: { session.send(.stepBack) },
                               forward: { session.send(.stepForward) })
                 }
                 .padding(Tokens.Spacing.unit * 4)
+                .contentShape(Rectangle())
+                .onTapGesture { if tapAnywhere { session.send(.stepForward) } }
             }
             .navigationTitle(Text(Strings.playerTitle))
             .navigationBarTitleDisplayMode(.inline)
@@ -78,13 +85,27 @@ struct PlayerView: View {
             .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
             .onChange(of: scenePhase) { _, phase in
                 UIApplication.shared.isIdleTimerDisabled = phase == .active
+                if phase != .active {
+                    autoplaying = false
+                    MoveSpeaker.shared.stop()
+                }
                 if phase == .background { checkGrip = true }
             }
             .onChange(of: player.position, initial: true) { _, position in drawnPosition = position }
+            .task(id: AutoplayStep(on: autoplaying, position: player.position)) {
+                guard autoplaying, let current, let move = Self.renderMove(current) else { return }
+                let turn = reduceMotion ? 0 : PlaybackSpeed.duration(of: move, speed: speed)
+                try? await Task.sleep(for: HandsFree.wait(dwell: dwell, turn: turn))
+                guard !Task.isCancelled, autoplaying, scenePhase == .active else { return }
+                session.send(.stepForward)
+            }
+            .onDisappear { MoveSpeaker.shared.stop() }
             .task(id: player.position) {
                 checkGrip = false
                 if let current, UIAccessibility.isVoiceOverRunning {
                     UIAccessibility.post(notification: .announcement, argument: String(localized: current.sentence))
+                } else if let current, speak {
+                    MoveSpeaker.shared.speak(String(localized: current.sentence))
                 }
                 try? await Task.sleep(for: Self.gripPause)
                 if !Task.isCancelled { checkGrip = true }
@@ -232,11 +253,13 @@ struct Scrubber: View {
 
 struct Transport: View {
     let position: Int
+    /// Hands-free playback switch; nil hides it (replay).
+    var autoplaying: Binding<Bool>?
     let back: () -> Void
     let forward: () -> Void
 
     var body: some View {
-        HStack(spacing: Tokens.Spacing.unit * 4) {
+        HStack(spacing: Tokens.Spacing.unit * 3) {
             Button(action: back) {
                 Label { Text(Strings.playerPrevious) } icon: { Image(systemName: "backward.end.fill") }
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -244,6 +267,17 @@ struct Transport: View {
             .buttonStyle(.bordered)
             .disabled(position == 0)
             .accessibilityIdentifier("player.previous")
+            if let autoplaying {
+                Button { autoplaying.wrappedValue.toggle() } label: {
+                    Label { Text(autoplaying.wrappedValue ? Strings.playerPause : Strings.playerPlay) } icon: {
+                        Image(systemName: autoplaying.wrappedValue ? "pause.fill" : "play.fill")
+                    }
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("player.play")
+            }
             Button(action: forward) {
                 Label { Text(Strings.playerNext) } icon: { Image(systemName: "forward.end.fill") }
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -402,4 +436,10 @@ enum PlaybackSpeed {
     static func label(_ speed: Double) -> LocalizedStringResource {
         Strings.playerSpeedValue(speed.formatted(.number.precision(.fractionLength(0...1))))
     }
+}
+
+/// Restarts the autoplay wait whenever playback is switched or a move is committed.
+private struct AutoplayStep: Hashable {
+    let on: Bool
+    let position: Int
 }
