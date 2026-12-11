@@ -1106,6 +1106,31 @@
       "comment": "Settings: soft click on moves and a chime when solved. Off by default.",
       "en": "Sounds",
       "de": "Töne"
+    },
+    "settings.export.json": {
+      "comment": "Settings, Data: shares the solve history as a JSON file, which this app can import again (TDD §9).",
+      "en": "Export history as JSON",
+      "de": "Verlauf als JSON exportieren"
+    },
+    "settings.export.csv": {
+      "comment": "Settings, Data: shares the solve history as a CSV file for spreadsheets (TDD §9).",
+      "en": "Export history as CSV",
+      "de": "Verlauf als CSV exportieren"
+    },
+    "settings.import": {
+      "comment": "Settings, Data: button that picks a history export file to import.",
+      "en": "Import history",
+      "de": "Verlauf importieren"
+    },
+    "import.result": {
+      "comment": "Alert after an import. Arguments: solves added, solves skipped (already present or failed the check).",
+      "en": "Imported %lld solves. Skipped %lld.",
+      "de": "%lld Lösungen importiert. %lld übersprungen."
+    },
+    "import.failed": {
+      "comment": "Alert when the chosen file is not a history export or is damaged.",
+      "en": "This file isn't a history export from this app, or it is damaged. Nothing was imported.",
+      "de": "Diese Datei ist kein Verlaufsexport dieser App oder ist beschädigt. Es wurde nichts importiert."
     }
   }
 }

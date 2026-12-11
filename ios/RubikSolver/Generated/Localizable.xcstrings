@@ -1855,6 +1855,42 @@
         }
       }
     },
+    "import.failed": {
+      "comment": "Alert when the chosen file is not a history export or is damaged.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei ist kein Verlaufsexport dieser App oder ist beschädigt. Es wurde nichts importiert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file isn't a history export from this app, or it is damaged. Nothing was imported."
+          }
+        }
+      }
+    },
+    "import.result": {
+      "comment": "Alert after an import. Arguments: solves added, solves skipped (already present or failed the check).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Lösungen importiert. %lld übersprungen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported %lld solves. Skipped %lld."
+          }
+        }
+      }
+    },
     "licences.intro": {
       "comment": "Licence screen: explanation above the list.",
       "extractionState": "manual",
@@ -3187,6 +3223,42 @@
         }
       }
     },
+    "settings.export.csv": {
+      "comment": "Settings, Data: shares the solve history as a CSV file for spreadsheets (TDD §9).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlauf als CSV exportieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export history as CSV"
+          }
+        }
+      }
+    },
+    "settings.export.json": {
+      "comment": "Settings, Data: shares the solve history as a JSON file, which this app can import again (TDD §9).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlauf als JSON exportieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export history as JSON"
+          }
+        }
+      }
+    },
     "settings.feedback": {
       "comment": "Settings: section header for haptics and sound (TDD §3.4).",
       "extractionState": "manual",
@@ -3255,6 +3327,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Haptics"
+          }
+        }
+      }
+    },
+    "settings.import": {
+      "comment": "Settings, Data: button that picks a history export file to import.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlauf importieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import history"
           }
         }
       }

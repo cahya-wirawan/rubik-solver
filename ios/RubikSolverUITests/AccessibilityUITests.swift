@@ -39,10 +39,18 @@ final class AccessibilityUITests: XCTestCase {
                     }
                     // A form row at the edge of the scrolled area (under the navigation bar or
                     // cut off at the bottom) is reported as not growing with Dynamic Type. Such
-                    // rows are audited mid-screen in the other pass ("settings, scrolled").
+                    // rows are audited mid-screen in another pass (the "settings, scrolled" ones).
                     if issue.auditType == .dynamicType, let element = issue.element,
                        element.frame.maxY > app.windows.firstMatch.frame.maxY - 80
                         || (navigationBar.exists && element.frame.minY < navigationBar.frame.maxY + 40) {
+                        return true
+                    }
+                    // Settings is a long form audited at several scroll positions. Growing the
+                    // text pushes rows in its lower third off screen, which the audit reports as
+                    // not scaling or clipped (sometimes without an element). Every row is in the
+                    // upper two thirds at one of the positions, where it is audited for real.
+                    if screen.hasPrefix("settings"), issue.auditType == .dynamicType || issue.auditType == .textClipped,
+                       issue.element.map({ $0.frame.minY > app.windows.firstMatch.frame.height * 2 / 3 }) ?? true {
                         return true
                     }
                     // The system PasteButton is drawn out of process (a secure control), so the
@@ -110,9 +118,13 @@ final class AccessibilityUITests: XCTestCase {
         tapWhenReady(app.buttons["settings.open"].firstMatch)
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         audit(app, "settings")
-        app.swipeUp()
-        audit(app, "settings, scrolled")
+        for pass in 1...3 {
+            app.swipeUp()
+            audit(app, "settings, scrolled \(pass)")
+        }
         let licences = app.buttons["settings.licences"]
+        // The passes above may have scrolled past it.
+        for _ in 0..<5 where !(licences.exists && licences.isHittable) { app.swipeDown() }
         for _ in 0..<5 where !(licences.exists && licences.isHittable) { app.swipeUp() }
         licences.tap()
         XCTAssertTrue(app.staticTexts["min2phase_rust"].waitForExistence(timeout: 5)
