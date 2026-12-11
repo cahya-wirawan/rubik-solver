@@ -20,6 +20,8 @@ struct CubeTurn: Equatable {
 struct Cube3DView: UIViewRepresentable {
     let facelets: String
     var turn: CubeTurn?
+    /// The move to mark with an arrow on its layer (S2-02); hidden while a turn plays.
+    var arrow: CubeModel.Move?
     @Binding var showHidden: Bool
     /// Yaw steps requested by the orbit buttons; each change turns the view by 45 degrees.
     var yawSteps: Int = 0
@@ -40,6 +42,7 @@ struct Cube3DView: UIViewRepresentable {
         scene.setHidden(showHidden)
         scene.setYawSteps(yawSteps)
         scene.show(facelets, turn: turn)
+        scene.setArrow(arrow)
     }
 
     /// False when the device cannot run the renderer, so the app shows the net instead.
@@ -67,6 +70,8 @@ final class CubeScene: NSObject {
     private var recording: [TimeInterval]?
     private var turnSamples: [TimeInterval] = []
     private var reportedSlow = false
+    private var arrowMove: CubeModel.Move?
+    private var arrowEntity: Entity?
 
     static let cameraPosition: SIMD3<Float> = [0.75, 0.68, 1.0]
     /// At least this many frames over several turns before judging frame pacing.
@@ -126,6 +131,7 @@ final class CubeScene: NSObject {
 
     private func start(_ turn: CubeTurn, in view: ARView) {
         animating = turn
+        drawArrow()
         shown = turn.target
         recording = []
         let (pivot, target) = model.beginTurn(turn.move)
@@ -144,6 +150,29 @@ final class CubeScene: NSObject {
         shown = turn.target
         if let recording { checkPacing(recording) }
         recording = nil
+        drawArrow()
+    }
+
+    // MARK: Arrow
+
+    func setArrow(_ move: CubeModel.Move?) {
+        guard move != arrowMove else { return }
+        arrowMove = move
+        drawArrow()
+    }
+
+    /// The camera's direction in cube grid space under the current orbit.
+    private var cameraInCube: SIMD3<Float> {
+        orientation().inverse.act(Self.cameraPosition)
+    }
+
+    private func drawArrow() {
+        arrowEntity?.removeFromParent()
+        arrowEntity = nil
+        guard animating == nil, let move = arrowMove else { return }
+        let entity = MoveArrow.entity(for: MoveArrow.path(for: move, camera: cameraInCube))
+        model.root.addChild(entity)
+        arrowEntity = entity
     }
 
     /// TDD §10.1: at least 95% of frames within budget during turns. Judged over the turns so
@@ -181,7 +210,7 @@ final class CubeScene: NSObject {
         pan.setTranslation(.zero, in: view)
         dragYaw += Float(delta.x) * 0.01
         dragPitch = max(-1.0, min(1.0, dragPitch + Float(delta.y) * 0.01))
-        applyOrientation(animated: false)
+        applyOrientation(animated: false, redrawArrow: pan.state == .ended || pan.state == .cancelled)
     }
 
     /// The camera's right axis in world space, for pitching the cube towards or away from it.
@@ -208,13 +237,14 @@ final class CubeScene: NSObject {
         return pitch * base * yaw
     }
 
-    private func applyOrientation(animated: Bool) {
+    private func applyOrientation(animated: Bool, redrawArrow: Bool = true) {
         let target = Transform(scale: .one, rotation: orientation(), translation: .zero)
         if animated, view != nil, !UIAccessibility.isReduceMotionEnabled {
             orbit.move(to: target, relativeTo: orbit.parent, duration: 0.35, timingFunction: .easeInOut)
         } else {
             orbit.transform = target
         }
+        if redrawArrow { drawArrow() }  // which side of a layer faces the camera may have changed
     }
 }
 

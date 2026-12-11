@@ -1051,6 +1051,21 @@
       "comment": "Settings, Cube section: switch between the 3D cube and the flat net in the player.",
       "en": "3D cube in the player",
       "de": "3D-Würfel im Player"
+    },
+    "player.speed": {
+      "comment": "Player menu and Settings: playback speed of the 3D turns (TDD §3.4: 0.5× to 3×).",
+      "en": "Speed",
+      "de": "Geschwindigkeit"
+    },
+    "player.speed.value": {
+      "comment": "A playback speed. Argument: the factor, e.g. 1.5.",
+      "en": "%@×",
+      "de": "%@×"
+    },
+    "settings.playback": {
+      "comment": "Settings: section header for playback defaults (3D cube, speed).",
+      "en": "Playback",
+      "de": "Wiedergabe"
     }
   }
 }
