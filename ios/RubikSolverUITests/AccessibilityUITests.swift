@@ -27,9 +27,10 @@ final class AccessibilityUITests: XCTestCase {
 
     private func audit(_ app: XCUIApplication, _ screen: String, file: StaticString = #filePath, line: UInt = #line) {
         let navigationBar = app.navigationBars.firstMatch
-        // A slow CI simulator can make the audit time out (code -56); try up to twice more.
+        // A slow CI simulator can make the audit time out (code -56), most often right after
+        // launch; pause and try again, up to five attempts.
         var timedOut = false
-        for attempt in 1...3 {
+        for attempt in 1...5 {
             do {
                 try app.performAccessibilityAudit(for: Self.auditTypes) { issue in
                     // After a timed-out attempt the retry can report text issues with no
@@ -77,9 +78,10 @@ final class AccessibilityUITests: XCTestCase {
                     return false
                 }
                 return
-            } catch let error as NSError where error.code == -56 && attempt < 3 {
+            } catch let error as NSError where error.code == -56 && attempt < 5 {
                 print("AUDIT \(screen): timed out, retrying")
                 timedOut = true
+                Thread.sleep(forTimeInterval: 3)
             } catch {
                 XCTFail("\(screen): \(error)", file: file, line: line)
                 return
