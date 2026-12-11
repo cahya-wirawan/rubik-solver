@@ -24,7 +24,7 @@ extern "C" {
 #endif
 
 #define RUBIK_API_VERSION_MAJOR 0
-#define RUBIK_API_VERSION_MINOR 6
+#define RUBIK_API_VERSION_MINOR 7
 #define RUBIK_API_VERSION_PATCH 0
 
 /* API version of the linked library as MAJOR * 10000 + MINOR * 100 + PATCH. */
@@ -119,6 +119,102 @@ typedef struct {
  * Thread-safe; does not retain `facelets` after returning.
  */
 rubik_status rubik_validate(const char *facelets, size_t length, rubik_validation *out);
+
+/* ---- Guided fixes and the unsolvable-cube assistant (TDD §5.1, §7.2) ----------------- */
+
+#define RUBIK_MAX_FIXES 3        /* Suggestions returned at most. */
+#define RUBIK_MAX_FIX_CHANGES 8  /* Stickers one suggestion changes at most (a face rotation). */
+
+/* What a suggested edit does. Values are stable; new kinds are only added. */
+typedef int32_t rubik_fix_kind;
+enum {
+    RUBIK_FIX_RECOLOR = 1,     /* positions[0] gets colour `symbol`. */
+    RUBIK_FIX_SWAP = 2,        /* The colours at positions[0] < positions[1] trade places. */
+    RUBIK_FIX_ROTATE_FACE = 3  /* Face `symbol`'s grid turns quarter_turns clockwise (1-3), as
+                                  seen from outside: undoes a face captured or typed rotated. */
+};
+
+/* One suggested edit and the legal state it produces. */
+typedef struct {
+    rubik_fix_kind kind;
+    uint8_t positions[2];    /* Recolor: [sticker, 0]; swap: the two stickers; rotate: 0, 0. */
+    uint8_t symbol;          /* Recolor: the new colour letter; rotate: the face letter; else 0. */
+    uint8_t quarter_turns;   /* Rotate: 1-3; else 0. */
+    uint8_t changed_count;   /* Stickers whose colour changes, listed in `changed` (ascending). */
+    uint8_t changed[RUBIK_MAX_FIX_CHANGES];
+    char facelets[RUBIK_FACELET_COUNT]; /* The state after the edit; legal and solvable. */
+} rubik_fix;
+
+typedef struct {
+    uint32_t fix_count;        /* Entries in `fixes`, best first; 0 if nothing small fixes it. */
+    uint32_t candidate_count;  /* Legal candidates found in all. */
+    uint32_t tied_count;       /* Candidates sharing the best rank. More than RUBIK_MAX_FIXES
+                                  means there is no clear favourite: show the flagged areas and
+                                  offer a rescan instead of a list (TDD §7.2). */
+    rubik_fix fixes[RUBIK_MAX_FIXES];
+} rubik_fix_result;
+
+/*
+ * Suggest up to RUBIK_MAX_FIXES small edits that each turn the invalid cube `facelets`
+ * (`length` bytes, URFDLB order) into a legal, solvable one (TDD §7.2). Candidates:
+ *   - one sticker recolour, when exactly one colour has ten stickers and one has eight;
+ *   - a swap of two non-centre stickers, when every colour has nine;
+ *   - a 90, 180 or 270 degree rotation of one face's grid, when every colour has nine.
+ * No candidates are tried if the input fails on length, alphabet or centres; a legal input
+ * gets none either. Fewer than two thousand candidates are checked.
+ *
+ * `confidence` is NULL (manual input) or 54 per-sticker values in [0, 1] from a scan.
+ * Ranking: with confidence, the lowest mean confidence of the changed stickers first; then
+ * the fewest stickers changed; then a fixed enumeration order (recolours, swaps by first
+ * then second position, rotations by face and turns). Two candidates with the same result
+ * are reported once, as the one ranked higher.
+ *
+ * RUBIK_STATUS_INVALID_ARGUMENT if `out` is NULL, `facelets` is NULL with a non-zero length,
+ * or a confidence value is outside [0, 1] or NaN. Thread-safe; retains nothing. Added in 0.7.0.
+ */
+rubik_status rubik_suggest_fixes(const char *facelets, size_t length, const float *confidence,
+                                 rubik_fix_result *out);
+
+#define RUBIK_MAX_CORRECTIONS 3
+
+/* A physical correction of a twisted, flipped or reassembled cube. Values are stable. */
+typedef int32_t rubik_correction_kind;
+enum {
+    RUBIK_CORRECTION_TWIST_CORNER = 1, /* Twist corner pieces[0] by quarter_turns thirds of a
+                                          turn: 1 clockwise, 2 counterclockwise, looking at the
+                                          corner from outside. */
+    RUBIK_CORRECTION_FLIP_EDGE = 2,    /* Flip edge pieces[0] in place. */
+    RUBIK_CORRECTION_SWAP_EDGES = 3    /* Swap edges pieces[0] and pieces[1], each keeping the
+                                          way its stickers face. */
+};
+
+typedef struct {
+    rubik_correction_kind kind;
+    uint8_t pieces[2];      /* Position numbers: corners URF..DRB, edges UR..BR (see
+                               rubik_cubies); the second is used by swaps only. */
+    uint8_t quarter_turns;  /* Twist direction (see above); 0 for other kinds. */
+    uint8_t position_count; /* Facelets of the piece(s), to highlight. */
+    uint8_t positions[6];
+} rubik_correction;
+
+typedef struct {
+    uint32_t correction_count; /* 0 unless the cube fails only TDD §6 step 3 or 4. */
+    rubik_correction corrections[RUBIK_MAX_CORRECTIONS];
+    char facelets[RUBIK_FACELET_COUNT]; /* After every correction: legal. Zero if none. */
+} rubik_unsolvable_help;
+
+/*
+ * The unsolvable-cube assistant (TDD §7.2): for a cube whose pieces are all real and unique
+ * but which cannot be solved by turning (twist, flip or parity failure), the physical
+ * corrections that make it solvable, in order: at most one corner twist, one edge flip, and
+ * one edge swap. Any piece of the stated type would do; the core suggests the front-top-
+ * right corner (URF) and the front-top edge (UF), swapped with the top-right edge (UR).
+ * correction_count is 0 for every other input, including legal cubes.
+ *
+ * RUBIK_STATUS_INVALID_ARGUMENT if `out` is NULL or `facelets` is NULL with a non-zero
+ * length. Thread-safe; retains nothing. Added in 0.7.0.
+ */
+rubik_status rubik_explain_unsolvable(const char *facelets, size_t length, rubik_unsolvable_help *out);
 
 /* ---- Moves and notation (TDD §5.1, §6) ---------------------------------------------- */
 

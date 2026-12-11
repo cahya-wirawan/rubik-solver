@@ -1,5 +1,6 @@
 // Command-line front end to the core library. Each core operation gets a subcommand
 // here before it is wired into the app (Implementation Plan §4.1: core first, on the desktop).
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -8,6 +9,7 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <vector>
 
 #include "cube_model.h"
 #include "moves.h"
@@ -31,7 +33,10 @@ static int usage() {
                  "  solve-batch [--budget-ms N] [--max-length N] [--fallback-length N]   stdin: LABEL<TAB>FACELETS[<TAB>TARGET]\n"
                  "                       read <label>TAB<facelets> lines on stdin, print\n"
                  "                       <label>TAB<outcome>TAB<microseconds>TAB<moves> per line\n"
-                 "  tables               build the solver tables and verify format, bounds, checksum\n");
+                 "  tables               build the solver tables and verify format, bounds, checksum\n"
+                 "  fixes FACELETS       suggest guided fixes for an invalid cube (TDD §7.2)\n"
+                 "  explain FACELETS     physical corrections for a cube that cannot be solved by turning\n"
+                 "  fix-bench            stdin: the invalid-state corpus; time validate + suggest fixes\n");
     return 2;
 }
 
@@ -274,6 +279,75 @@ static int solve_batch(const SolveOptions &options) {
     return failures ? 1 : 0;
 }
 
+static void print_fix(const rubik_fix &fix) {
+    switch (fix.kind) {
+        case RUBIK_FIX_RECOLOR: std::printf("recolor %d %c", fix.positions[0], fix.symbol); break;
+        case RUBIK_FIX_SWAP: std::printf("swap %d %d", fix.positions[0], fix.positions[1]); break;
+        case RUBIK_FIX_ROTATE_FACE: std::printf("rotate %c %d", fix.symbol, fix.quarter_turns); break;
+        default: std::printf("kind %d", static_cast<int>(fix.kind)); break;
+    }
+    std::printf("\t%.*s\n", RUBIK_FACELET_COUNT, fix.facelets);
+}
+
+static int fixes_cmd(const std::string &facelets) {
+    rubik_fix_result r;
+    if (rubik_suggest_fixes(facelets.data(), facelets.size(), nullptr, &r) != RUBIK_STATUS_OK) return 2;
+    for (uint32_t i = 0; i < r.fix_count; ++i) print_fix(r.fixes[i]);
+    std::printf("candidates=%u tied=%u\n", r.candidate_count, r.tied_count);
+    return r.fix_count ? 0 : 1;
+}
+
+static int explain_cmd(const std::string &facelets) {
+    static const char *const kCorners[] = {"URF", "UFL", "ULB", "UBR", "DFR", "DLF", "DBL", "DRB"};
+    static const char *const kEdges[] = {"UR", "UF", "UL", "UB", "DR", "DF", "DL", "DB", "FR", "FL", "BL", "BR"};
+    rubik_unsolvable_help h;
+    if (rubik_explain_unsolvable(facelets.data(), facelets.size(), &h) != RUBIK_STATUS_OK) return 2;
+    for (uint32_t i = 0; i < h.correction_count; ++i) {
+        const rubik_correction &c = h.corrections[i];
+        switch (c.kind) {
+            case RUBIK_CORRECTION_TWIST_CORNER:
+                std::printf("twist %s %s\n", kCorners[c.pieces[0]], c.quarter_turns == 1 ? "clockwise" : "counterclockwise");
+                break;
+            case RUBIK_CORRECTION_FLIP_EDGE: std::printf("flip %s\n", kEdges[c.pieces[0]]); break;
+            case RUBIK_CORRECTION_SWAP_EDGES: std::printf("swap %s %s\n", kEdges[c.pieces[0]], kEdges[c.pieces[1]]); break;
+            default: std::printf("kind %d\n", static_cast<int>(c.kind)); break;
+        }
+    }
+    if (h.correction_count) std::printf("%.*s\n", RUBIK_FACELET_COUNT, h.facelets);
+    return h.correction_count ? 0 : 1;
+}
+
+// Times validate + suggest fixes per row of spec/fixtures/fix-corpus.txt (TDD §10.1: p95 <= 50 ms).
+static int fix_bench() {
+    std::vector<long long> micros;
+    std::string line;
+    int missing = 0;
+    while (std::getline(std::cin, line)) {
+        if (line.empty() || line[0] == '#') continue;
+        std::istringstream fields(line);
+        std::string kind, label, invalid, original;
+        std::getline(fields, kind, '\t');
+        std::getline(fields, label, '\t');
+        std::getline(fields, invalid, '\t');
+        std::getline(fields, original, '\t');
+        const auto start = std::chrono::steady_clock::now();
+        rubik_validation v;
+        rubik_fix_result r;
+        rubik_validate(invalid.data(), invalid.size(), &v);
+        rubik_suggest_fixes(invalid.data(), invalid.size(), nullptr, &r);
+        micros.push_back(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start).count());
+        bool found = false;
+        for (uint32_t i = 0; i < r.fix_count; ++i) found |= std::string(r.fixes[i].facelets, RUBIK_FACELET_COUNT) == original;
+        missing += !found && r.tied_count <= RUBIK_MAX_FIXES;
+    }
+    if (micros.empty()) return 2;
+    std::sort(micros.begin(), micros.end());
+    const auto pct = [&](double p) { return micros[static_cast<size_t>(p * static_cast<double>(micros.size() - 1))]; };
+    std::printf("cases=%zu p50=%lldus p95=%lldus max=%lldus seeded-fix-missing=%d\n", micros.size(), pct(0.5), pct(0.95),
+                micros.back(), missing);
+    return missing ? 1 : 0;
+}
+
 int main(int argc, char **argv) {
     if (argc < 2) return usage();
     if (std::strcmp(argv[1], "tables") == 0 && argc == 2) return tables_cmd();
@@ -288,6 +362,9 @@ int main(int argc, char **argv) {
     }
     if (std::strcmp(argv[1], "apply-batch") == 0 && argc == 2) return apply_batch();
     if (std::strcmp(argv[1], "parse") == 0 && argc == 3) return parse_cmd(argv[2]);
+    if (std::strcmp(argv[1], "fixes") == 0 && argc == 3) return fixes_cmd(argv[2]);
+    if (std::strcmp(argv[1], "explain") == 0 && argc == 3) return explain_cmd(argv[2]);
+    if (std::strcmp(argv[1], "fix-bench") == 0 && argc == 2) return fix_bench();
     if (std::strcmp(argv[1], "solve") == 0 && argc >= 3) {
         SolveOptions options;
         if (!parse_solve_options(argc, argv, 3, true, options)) return usage();

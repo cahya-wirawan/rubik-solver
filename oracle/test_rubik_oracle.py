@@ -13,6 +13,7 @@ FIXTURE_FILE = ROOT / "spec" / "fixtures" / "moves.txt"
 CUBIE_FIXTURE_FILE = ROOT / "spec" / "fixtures" / "cubies.txt"
 VALIDATION_FIXTURE_FILE = ROOT / "spec" / "fixtures" / "validation.txt"
 CORPUS_FILE = ROOT / "spec" / "fixtures" / "solver-corpus.txt"
+FIX_CORPUS_FILE = ROOT / "spec" / "fixtures" / "fix-corpus.txt"
 
 # --- Independent source: Kociemba's cubie-level definitions --------------------------------
 #
@@ -226,6 +227,42 @@ class ValidationFixtures(unittest.TestCase):
                 continue
             with self.subTest(name=name):
                 self.assertTrue(all(facelets.count(c) == 9 for c in o.FACES))
+
+
+class FixCorpus(unittest.TestCase):
+    def test_committed_fix_corpus_matches_oracle(self):
+        committed = FIX_CORPUS_FILE.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(committed, o.fix_corpus_lines(),
+                         "spec/fixtures/fix-corpus.txt is stale; regenerate it with `make fixtures`")
+
+    def test_face_grid_rotation(self):
+        # Clockwise as seen from outside: the top row comes from the left column, bottom up.
+        f = "abcdUfghi" + o.SOLVED[9:]
+        self.assertEqual(o.rotate_face_grid(f, "U", 1)[:9], "gdahUbifc")
+        self.assertEqual(o.rotate_face_grid(f, "U", 4), f)
+        self.assertEqual(o.rotate_face_grid(o.rotate_face_grid(f, "U", 1), "U", 3), f)
+        self.assertEqual(o.rotate_face_grid(o.SOLVED, "R", 2), o.SOLVED)
+
+    def test_rows_are_invalid_and_undone_by_their_edit(self):
+        rows = [line.split("\t") for line in o.fix_corpus_lines() if not line.startswith("#")]
+        self.assertEqual(len(rows), 3 * o.FIX_CORPUS_PER_KIND)
+        for kind, label, invalid, original, edit in rows:
+            with self.subTest(label=label):
+                self.assertTrue(o.is_legal(original))
+                self.assertFalse(o.is_legal(invalid))
+                words = edit.split()
+                self.assertEqual(words[0], kind)
+                f = list(original)
+                if kind == "recolor":
+                    f[int(words[1])] = words[2]
+                    self.assertNotEqual(original[int(words[1])], words[2])
+                elif kind == "swap":
+                    a, b = int(words[1]), int(words[2])
+                    f[a], f[b] = f[b], f[a]
+                else:
+                    f = list(o.rotate_face_grid(original, words[1], int(words[2])))
+                self.assertEqual("".join(f), invalid)
+                self.assertTrue(all(invalid[9 * k + 4] == c for k, c in enumerate(o.FACES)))
 
 
 class Geometry(unittest.TestCase):

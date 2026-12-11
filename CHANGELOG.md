@@ -33,6 +33,18 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Guided fixes and the unsolvable-cube assistant in the core (S2-03, #38, TDD §7.2):
+  - `rubik_suggest_fixes` ranks up to three edits (one recolour, a swap of two stickers, or a
+    face-grid rotation) that each make an invalid cube legal, by scan confidence when given,
+    then fewest stickers changed. `tied_count` says when no suggestion stands out.
+  - `rubik_explain_unsolvable` states the physical corrections (twist a corner, flip an edge,
+    swap two edges) for a cube that fails only on twist, flip or parity.
+  - C API 0.7.0. Swift: `RubikCore.suggestFixes`, `RubikCore.explainUnsolvable`.
+  - Invalid-state corpus `spec/fixtures/fix-corpus.txt` (oracle-generated, 300 seeded errors):
+    every suggestion is legal and the seeded error is always among the suggestions, or tied
+    with them when ambiguous; 285 rank first. CLI `rubik fixes`, `rubik explain`,
+    `rubik fix-bench` (p95 0.2 ms on a Mac; nightly with `make solver-corpus`).
+
 - Release preparation for M1 (S1-26, #35, partial):
   - **Settings › Data › Open-source licences** shows every bundled `licenses/*.txt` in full.
   - `make privacy-check` (also in CI) checks that the privacy manifest declares exactly the
