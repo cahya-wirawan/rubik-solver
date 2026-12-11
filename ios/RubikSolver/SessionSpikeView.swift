@@ -28,7 +28,7 @@ struct SessionSpikeView: View {
                 button("restored", .restored)
                 button("step forward", .stepForward)
                 button("step back", .stepBack)
-                button("my cube doesn't match", .mismatch)
+                button("my cube doesn't match", .mismatch(facelets: "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"))
                 button("done", .done)
                 button("reset", .reset)
                 button("leave", .leave)

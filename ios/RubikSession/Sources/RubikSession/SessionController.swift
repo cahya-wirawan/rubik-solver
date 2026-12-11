@@ -156,14 +156,14 @@ public enum SessionController {
             s.player = player
             return step("player.step_back", [.persistPlayer])
 
-        case (.player, .mismatch):
-            guard let draft = state.draft else { return ignored }
+        case let (.player, .mismatch(facelets)):
             s.revision += 1
+            s.draft = Draft(facelets: facelets, source: "recovery")
             s.player = nil
             s.validation = nil
             s.failure = nil
-            s.screen = .review
-            return step("player.mismatch", [.persistDraft, .validate(revision: s.revision, facelets: draft.facelets)])
+            s.screen = .entry
+            return step("player.mismatch", [.persistDraft])
 
         case (.solved, .done):
             s = cleared(state)

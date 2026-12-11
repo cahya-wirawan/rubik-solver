@@ -78,6 +78,18 @@ final class AccessibilityUITests: XCTestCase {
         }
     }
 
+    /// Taps until `expected` shows. After an audit the app can be at another text size with
+    /// a stale element tree, so a tap may land where the element used to be; tap again.
+    private func tap(_ element: XCUIElement, until expected: XCUIElement,
+                     file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 30), "\(element)", file: file, line: line)
+        for _ in 0..<3 where !expected.waitForExistence(timeout: 1) {
+            if element.exists && element.isHittable { element.tap() }
+            _ = expected.waitForExistence(timeout: 10)
+        }
+        XCTAssertTrue(expected.exists, "\(expected)", file: file, line: line)
+    }
+
     /// Waits for the element (slow CI simulators settle late), then taps it.
     private func tapWhenReady(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: 30), "\(element)", file: file, line: line)
@@ -88,25 +100,21 @@ final class AccessibilityUITests: XCTestCase {
         var app = launch([], largestText: largestText)
         audit(app, "home")
 
-        tapWhenReady(app.buttons["solve.entry.editor"])
-        XCTAssertTrue(app.buttons["editor.done"].waitForExistence(timeout: 10))
+        tap(app.buttons["solve.entry.editor"], until: app.buttons["editor.done"])
         audit(app, "editor")
-        tapWhenReady(app.buttons["editor.close"])
+        tap(app.buttons["editor.close"], until: app.buttons["solve.discard"])
         tapWhenReady(app.buttons["solve.discard"])
 
-        tapWhenReady(app.buttons["solve.entry.notation"])
-        XCTAssertTrue(app.buttons["notation.done"].waitForExistence(timeout: 10))
+        tap(app.buttons["solve.entry.notation"], until: app.buttons["notation.done"])
         audit(app, "notation")
         app.terminate()
 
         app = launch(["-ui-test-draft", cube], largestText: largestText)
         XCTAssertTrue(app.buttons["review.solve"].waitForExistence(timeout: 10))
         audit(app, "review")
-        tapWhenReady(app.buttons["review.solve"])
-        XCTAssertTrue(app.buttons["player.next"].waitForExistence(timeout: 10))
+        tap(app.buttons["review.solve"], until: app.buttons["player.next"])
         audit(app, "player")
-        tapWhenReady(app.buttons["player.glossary"])
-        XCTAssertTrue(app.buttons["glossary.done"].waitForExistence(timeout: 5))
+        tap(app.buttons["player.glossary"], until: app.buttons["glossary.done"])
         audit(app, "glossary")
         tapWhenReady(app.buttons["glossary.done"])
         for _ in 0..<3 { app.buttons["player.next"].tap() }
@@ -114,16 +122,13 @@ final class AccessibilityUITests: XCTestCase {
         audit(app, "solved")
         tapWhenReady(app.buttons["solved.new"])
 
-        tapWhenReady(app.tabBars.buttons.element(boundBy: 1))
-        XCTAssertTrue(app.buttons["history.row"].firstMatch.waitForExistence(timeout: 5))
+        tap(app.tabBars.buttons.element(boundBy: 1), until: app.buttons["history.row"].firstMatch)
         audit(app, "history")
-        tapWhenReady(app.buttons["history.row"].firstMatch)
-        XCTAssertTrue(app.buttons["player.next"].waitForExistence(timeout: 5))
+        tap(app.buttons["history.row"].firstMatch, until: app.buttons["player.next"])
         audit(app, "replay")
         tapWhenReady(app.navigationBars.buttons.firstMatch)
 
-        tapWhenReady(app.buttons["settings.open"].firstMatch)
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        tap(app.buttons["settings.open"].firstMatch, until: app.navigationBars["Settings"])
         audit(app, "settings")
         for pass in 1...3 {
             app.swipeUp()
@@ -133,8 +138,7 @@ final class AccessibilityUITests: XCTestCase {
         // element tree, so taps land where rows used to be. Start fresh for the licences.
         app.terminate()
         app = launch([], largestText: largestText)
-        tapWhenReady(app.buttons["settings.open"].firstMatch)
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        tap(app.buttons["settings.open"].firstMatch, until: app.navigationBars["Settings"])
         let licences = app.buttons["settings.licences"]
         for _ in 0..<8 where !(licences.exists && licences.isHittable) { app.swipeUp() }
         // The screen's title, not a licence heading: at the largest text size the intro can
@@ -160,8 +164,7 @@ final class AccessibilityUITests: XCTestCase {
         app.terminate()
 
         app = launch(["-ui-test-draft", cube, "-solver-fault", "ok", "-solver-delay-ms", "60000"], largestText: largestText)
-        tapWhenReady(app.buttons["review.solve"])
-        XCTAssertTrue(app.staticTexts["solving.still"].waitForExistence(timeout: 5))
+        tap(app.buttons["review.solve"], until: app.staticTexts["solving.still"])
         audit(app, "solving")
     }
 

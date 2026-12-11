@@ -1,6 +1,6 @@
 {
   "spec": "rubik-session",
-  "version": 5,
+  "version": 6,
   "description": "Shared session controller specification (TDD §5.2, S1-10). The controller is a pure function (state, event) -> (state, effects, transition). It never interprets facelets: validation and solving are effects whose results come back as events tagged with the input revision and request ID. Swift and Kotlin implementations must pass spec/session/vectors.json.",
   "screens": ["home", "entry", "review", "solving", "player", "solved"],
   "state": {
@@ -31,7 +31,7 @@
     "restored": "the state was restored after process death or backgrounding",
     "step_forward": "commit the next move of the solution",
     "step_back": "undo the last committed move",
-    "mismatch": "the user's cube does not match the expected state",
+    "mismatch": "{facelets}: the user's cube does not match the expected state; re-enter it starting from facelets (the expected state at the current step, TDD §8)",
     "done": "leave the solved screen",
     "reset": "abandon the draft",
     "leave": "go back to home keeping the draft, to resume later"
@@ -74,7 +74,7 @@
     {"id": "player.step_forward", "from": "player", "event": "step_forward", "to": "player", "effects": ["persist_player"], "precondition": "position + 1 < number of moves"},
     {"id": "player.step_forward_last", "from": "player", "event": "step_forward", "to": "solved", "effects": ["persist_player", "save_record"], "precondition": "position + 1 == number of moves"},
     {"id": "player.step_back", "from": "player", "event": "step_back", "to": "player", "effects": ["persist_player"], "precondition": "position > 0"},
-    {"id": "player.mismatch", "from": "player", "event": "mismatch", "to": "review", "effects": ["persist_draft", "validate"], "note": "revision + 1; player and validation cleared; the draft is kept for re-entry"},
+    {"id": "player.mismatch", "from": "player", "event": "mismatch", "to": "entry", "effects": ["persist_draft"], "note": "revision + 1; draft = {facelets, source: recovery}; player, validation and failure cleared. Solving it is a new solve from the user's actual cube"},
     {"id": "solved.done", "from": "solved", "event": "done", "to": "home", "effects": ["clear_draft"], "note": "draft, validation, failure, player cleared"},
     {"id": "any.reset", "from": ["entry", "review", "solving", "player"], "event": "reset", "to": "home", "effects": ["cancel_solve if solving", "clear_draft"], "note": "revision + 1; draft, validation, failure, solve, player cleared"},
     {"id": "stale_result", "from": "any", "event": ["validated", "solve_finished"], "to": "unchanged", "effects": []},

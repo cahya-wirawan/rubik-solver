@@ -1,6 +1,6 @@
 {
   "spec": "rubik-session",
-  "spec_version": 5,
+  "spec_version": 6,
   "format": "Each vector starts from 'initial' merged over the fresh state {screen: home, revision: 0, draft: null, validation: null, solve: null, next_request_id: 1, failure: null, player: null}. Each step applies 'event' and expects the 'transition' ID, exactly the listed 'effects' in order, and either 'unchanged': true (state equals the state before the step) or 'state': the listed keys equal, compared as whole values. Facelets are opaque labels to the controller.",
   "vectors": [
     {
@@ -163,20 +163,25 @@
       ]
     },
     {
-      "name": "my cube does not match: back to review under a new revision",
+      "name": "my cube does not match: re-enter it from the expected state, then solve anew",
       "initial": {"screen": "player", "revision": 2, "draft": {"facelets": "B", "source": "editor"},
                   "validation": {"valid": true, "failures": []},
                   "player": {"revision": 2, "start": "B", "moves": ["R", "U"], "position": 1}, "next_request_id": 3},
       "steps": [
-        {"event": {"type": "mismatch"}, "transition": "player.mismatch",
-         "state": {"screen": "review", "revision": 3, "player": null, "validation": null, "draft": {"facelets": "B", "source": "editor"}},
-         "effects": [{"type": "persist_draft"}, {"type": "validate", "revision": 3, "facelets": "B"}]},
+        {"event": {"type": "mismatch", "facelets": "BR"}, "transition": "player.mismatch",
+         "state": {"screen": "entry", "revision": 3, "player": null, "validation": null, "failure": null,
+                   "draft": {"facelets": "BR", "source": "recovery"}},
+         "effects": [{"type": "persist_draft"}]},
         {"event": {"type": "step_forward"}, "transition": "ignored", "unchanged": true, "effects": []},
-        {"event": {"type": "validated", "revision": 3, "valid": true, "failures": []}, "transition": "review.validated",
+        {"event": {"type": "edit", "facelets": "BR2"}, "transition": "entry.edit",
+         "state": {"revision": 4, "draft": {"facelets": "BR2", "source": "recovery"}}, "effects": [{"type": "persist_draft"}]},
+        {"event": {"type": "assembled"}, "transition": "entry.assembled",
+         "state": {"screen": "review"}, "effects": [{"type": "validate", "revision": 4, "facelets": "BR2"}]},
+        {"event": {"type": "validated", "revision": 4, "valid": true, "failures": []}, "transition": "review.validated",
          "state": {"validation": {"valid": true, "failures": []}}, "effects": []},
         {"event": {"type": "confirm"}, "transition": "review.confirm",
-         "state": {"solve": {"request_id": 3, "revision": 3, "budget_ms": 2000}},
-         "effects": [{"type": "start_solve", "request_id": 3, "revision": 3, "facelets": "B", "budget_ms": 2000}]}
+         "state": {"solve": {"request_id": 3, "revision": 4, "budget_ms": 2000}},
+         "effects": [{"type": "start_solve", "request_id": 3, "revision": 4, "facelets": "BR2", "budget_ms": 2000}]}
       ]
     },
     {
@@ -189,7 +194,7 @@
         {"event": {"type": "cancel"}, "transition": "ignored", "unchanged": true, "effects": []},
         {"event": {"type": "restored"}, "transition": "ignored", "unchanged": true, "effects": []},
         {"event": {"type": "step_forward"}, "transition": "ignored", "unchanged": true, "effects": []},
-        {"event": {"type": "mismatch"}, "transition": "ignored", "unchanged": true, "effects": []},
+        {"event": {"type": "mismatch", "facelets": "Z"}, "transition": "ignored", "unchanged": true, "effects": []},
         {"event": {"type": "done"}, "transition": "ignored", "unchanged": true, "effects": []},
         {"event": {"type": "reset"}, "transition": "ignored", "unchanged": true, "effects": []},
         {"event": {"type": "validated", "revision": 0, "valid": true, "failures": []}, "transition": "ignored", "unchanged": true, "effects": []},

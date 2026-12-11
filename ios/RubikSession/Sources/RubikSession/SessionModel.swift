@@ -1,9 +1,9 @@
 // State, events and effects of the session controller (TDD §5.2), as defined by
-// spec/session/session-spec.json version 5 (2 adds home.discard, 3 adds leave, 4 adds review.restored, 5 adds review.edit). JSON field names follow the spec (snake_case), so
+// spec/session/session-spec.json version 6 (2 adds home.discard, 3 adds leave, 4 adds review.restored, 5 adds review.edit, 6 makes mismatch a re-entry). JSON field names follow the spec (snake_case), so
 // the conformance vectors decode directly and a Kotlin port can share them.
 
 /// Version of spec/session/session-spec.json this implementation follows.
-public let sessionSpecVersion = 5
+public let sessionSpecVersion = 6
 
 public enum Screen: String, Codable, Sendable {
     case home, entry, review, solving, player, solved
@@ -120,7 +120,8 @@ public enum SessionEvent: Equatable, Sendable {
     case restored
     case stepForward
     case stepBack
-    case mismatch
+    /// The user's cube differs from the expected state; re-enter it starting from `facelets`.
+    case mismatch(facelets: String)
     case done
     case reset
     case leave
@@ -170,7 +171,7 @@ extension SessionEvent: Codable {
         case "restored": self = .restored
         case "step_forward": self = .stepForward
         case "step_back": self = .stepBack
-        case "mismatch": self = .mismatch
+        case "mismatch": self = .mismatch(facelets: try str("facelets"))
         case "done": self = .done
         case "reset": self = .reset
         case "leave": self = .leave
@@ -200,7 +201,7 @@ extension SessionEvent: Codable {
         case .restored: try put("type", "restored")
         case .stepForward: try put("type", "step_forward")
         case .stepBack: try put("type", "step_back")
-        case .mismatch: try put("type", "mismatch")
+        case let .mismatch(facelets): try put("type", "mismatch"); try put("facelets", facelets)
         case .done: try put("type", "done")
         case .reset: try put("type", "reset")
         case .leave: try put("type", "leave")
