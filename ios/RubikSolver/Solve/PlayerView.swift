@@ -10,6 +10,7 @@ struct PlayerView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(InstructionStyle.key) private var style: InstructionStyle = .sentences
+    @AppStorage(PlaybackSpeed.key) private var speed = PlaybackSpeed.defaultValue
     @State private var showingGlossary = false
     /// Set after a pause, so the grip reminder asks the user to check their hold.
     @State private var checkGrip = false
@@ -28,7 +29,7 @@ struct PlayerView: View {
             ScrollView {
                 VStack(spacing: Tokens.Spacing.unit * 4) {
                     GripReminder(start: player.start, emphasized: checkGrip)
-                    PlayerCube(facelets: facelets, turn: turn(player, to: facelets),
+                    PlayerCube(facelets: facelets, turn: turn(player, to: facelets), arrow: current.flatMap(Self.renderMove),
                                highlighted: current.map { Self.positions(of: $0.face) } ?? [],
                                progress: progress(player))
                     Text(progress(player))
@@ -59,6 +60,9 @@ struct PlayerView: View {
                         Picker(selection: $style) {
                             ForEach(InstructionStyle.allCases, id: \.self) { Text($0.title).tag($0) }
                         } label: { Text(Strings.playerStyle) }
+                        Picker(selection: $speed) {
+                            ForEach(PlaybackSpeed.options, id: \.self) { Text(PlaybackSpeed.label($0)).tag($0) }
+                        } label: { Text(Strings.playerSpeed) }
                     } label: {
                         Label { Text(Strings.playerStyle) } icon: { Image(systemName: "textformat") }
                     }
@@ -97,7 +101,15 @@ struct PlayerView: View {
         guard case .moves(let parsed)? = try? RubikCore.parseMoves(token), let move = parsed.first,
               let cubeMove = CubeModel.Move(move) else { return nil }
         let renderMove = forward ? cubeMove : CubeModel.Move(face: cubeMove.face, quarterTurns: 4 - cubeMove.quarterTurns)
-        return CubeTurn(move: renderMove, target: facelets, duration: renderMove.quarterTurns == 2 ? 0.40 : 0.28)
+        return CubeTurn(move: renderMove, target: facelets, duration: PlaybackSpeed.duration(of: renderMove, speed: speed))
+    }
+
+    /// The renderer's move for the current instruction, for the arrow.
+    static func renderMove(_ instruction: MoveInstruction) -> CubeModel.Move? {
+        guard case .moves(let parsed)? = try? RubikCore.parseMoves(instruction.notation), let move = parsed.first else {
+            return nil
+        }
+        return CubeModel.Move(move)
     }
 
     /// Steps one move at a time, so every committed move is persisted as usual. Stops short of
@@ -317,6 +329,7 @@ struct PlayerCube: View {
 
     let facelets: String
     let turn: CubeTurn?
+    let arrow: CubeModel.Move?
     let highlighted: Set<Int>
     let progress: LocalizedStringResource
     @AppStorage(PlayerCube.key) private var use3D = PlayerCube.defaultValue
@@ -327,7 +340,7 @@ struct PlayerCube: View {
     var body: some View {
         VStack(spacing: Tokens.Spacing.unit * 2) {
             if use3D && Cube3DView.isSupported {
-                Cube3DView(facelets: facelets, turn: turn, showHidden: $showHidden, yawSteps: yawSteps) {
+                Cube3DView(facelets: facelets, turn: turn, arrow: arrow, showHidden: $showHidden, yawSteps: yawSteps) {
                     use3D = false
                     fellBack = true
                 }
@@ -371,5 +384,22 @@ struct PlayerCube: View {
                 }
             }
         }
+    }
+}
+
+/// Playback speed of the 3D turns, 0.5× to 3× (TDD §3.4): 280 ms for a quarter turn and
+/// 400 ms for a half turn at 1×.
+enum PlaybackSpeed {
+    static let key = "player.speed"
+    static let defaultValue = 1.0
+    static let options: [Double] = [0.5, 1, 1.5, 2, 3]
+
+    static func duration(of move: CubeModel.Move, speed: Double) -> TimeInterval {
+        let base = move.quarterTurns == 2 ? 0.40 : 0.28
+        return base / min(3, max(0.5, speed))
+    }
+
+    static func label(_ speed: Double) -> LocalizedStringResource {
+        Strings.playerSpeedValue(speed.formatted(.number.precision(.fractionLength(0...1))))
     }
 }

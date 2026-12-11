@@ -110,3 +110,44 @@ private func fixtures() throws -> [(moves: String, facelets: String)] {
     // The world's up stays up on screen: the cube's D face is seen from below, not upside down.
     #expect(q.act([0, -1, 0]).y < 0)
 }
+
+/// S2-02 "Arrow, sentence, notation and replay agree for all 18 moves": the arrow runs the
+/// way the move turns its layer. The move's rotation is what the renderer applies, and
+/// `rendererAgreesWithOracleFixtures` pins that to the oracle; `MoveInstructionTests` pins the
+/// sentence and notation to the same replay.
+@MainActor
+@Test func arrowsRunTheWayEveryMoveTurns() {
+    let cameras: [SIMD3<Float>] = [CubeScene.cameraPosition, CubeScene.hiddenFacesOrientation.inverse.act(CubeScene.cameraPosition)]
+    for face in CubeModel.Face.allCases {
+        for turns in 1...3 {
+            let move = CubeModel.Move(face: face, quarterTurns: turns)
+            for camera in cameras {
+                let path = MoveArrow.path(for: move, camera: camera)
+                let centre = simd_dot(path.points[0], face.normal) * face.normal
+                let p0 = path.points[0] - centre, p1 = path.points[1] - centre
+                // Angular direction of the arrow about the outward normal: + is counterclockwise.
+                let arrow = simd_dot(simd_cross(p0, p1), face.normal)
+                // A small step of the move's own rotation, taken the short way round.
+                let angle: Float = turns == 3 ? .pi / 2 : -.pi / 2
+                let stepped = simd_quatf(angle: angle * 0.05, axis: face.normal).act(p0)
+                let turning = simd_dot(simd_cross(p0, stepped), face.normal)
+                #expect(arrow * turning > 0, "\(face) \(turns)")
+                // The rotation used by the renderer agrees with that short-way step.
+                let rotated = move.rotation.act(face.right)
+                let expected = simd_quatf(angle: angle * Float(turns == 2 ? 2 : 1), axis: face.normal).act(face.right)
+                #expect(simd_distance(rotated, expected) < 1e-4, "\(face) \(turns)")
+                // The arrow sits on the face, or around the layer, never inside the cube.
+                #expect(path.points.allSatisfy { simd_length($0) > 1.6 })
+            }
+        }
+    }
+}
+
+@Test func playbackSpeedScalesTurnDurations() {
+    let quarter = CubeModel.Move(face: .R, quarterTurns: 1), half = CubeModel.Move(face: .R, quarterTurns: 2)
+    #expect(PlaybackSpeed.duration(of: quarter, speed: 1) == 0.28)
+    #expect(PlaybackSpeed.duration(of: half, speed: 1) == 0.40)
+    #expect(abs(PlaybackSpeed.duration(of: quarter, speed: 2) - 0.14) < 1e-9)
+    #expect(PlaybackSpeed.duration(of: quarter, speed: 0.5) == 0.56)
+    #expect(PlaybackSpeed.duration(of: quarter, speed: 10) == PlaybackSpeed.duration(of: quarter, speed: 3))
+}

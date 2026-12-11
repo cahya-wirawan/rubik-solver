@@ -400,6 +400,12 @@ enum Strings {
     }
     /// VoiceOver label of the player's scrubber, one step per move.
     static let playerScrubber = LocalizedStringResource("player.scrubber", defaultValue: "Step")
+    /// Player menu and Settings: playback speed of the 3D turns (TDD §3.4: 0.5× to 3×).
+    static let playerSpeed = LocalizedStringResource("player.speed", defaultValue: "Speed")
+    /// A playback speed. Argument: the factor, e.g. 1.5.
+    static func playerSpeedValue(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("player.speed.value", defaultValue: "\(a1)×")
+    }
     /// Player: shown before the first move instead of the progress.
     static let playerStart = LocalizedStringResource("player.start", defaultValue: "Ready: hold your cube as shown")
     /// Player: picker label for how moves are written.
@@ -452,6 +458,8 @@ enum Strings {
     static let settingsGlyphsFooter = LocalizedStringResource("settings.glyphs.footer", defaultValue: "Each colour has its own symbol, so you never need to tell colours apart. Colour pickers always show symbols and names.")
     /// Settings: link to the open-source licence texts.
     static let settingsLicences = LocalizedStringResource("settings.licences", defaultValue: "Open-source licences")
+    /// Settings: section header for playback defaults (3D cube, speed).
+    static let settingsPlayback = LocalizedStringResource("settings.playback", defaultValue: "Playback")
     /// Settings: label of the light/dark appearance choice.
     static let settingsTheme = LocalizedStringResource("settings.theme", defaultValue: "Appearance")
     /// Settings, appearance option: always dark.

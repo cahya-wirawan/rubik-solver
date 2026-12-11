@@ -2683,6 +2683,42 @@
         }
       }
     },
+    "player.speed": {
+      "comment": "Player menu and Settings: playback speed of the 3D turns (TDD §3.4: 0.5× to 3×).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschwindigkeit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speed"
+          }
+        }
+      }
+    },
+    "player.speed.value": {
+      "comment": "A playback speed. Argument: the factor, e.g. 1.5.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@×"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@×"
+          }
+        }
+      }
+    },
     "player.start": {
       "comment": "Player: shown before the first move instead of the progress.",
       "extractionState": "manual",
@@ -3147,6 +3183,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open-source licences"
+          }
+        }
+      }
+    },
+    "settings.playback": {
+      "comment": "Settings: section header for playback defaults (3D cube, speed).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiedergabe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playback"
           }
         }
       }

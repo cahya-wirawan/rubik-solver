@@ -6,6 +6,8 @@ struct SettingsView: View {
     @AppStorage(CoachOverlay.seenKey) private var coachSeen = false
     @AppStorage(GlyphOverlay.key) private var glyphs = GlyphOverlay.defaultValue
     @AppStorage(InstructionStyle.key) private var style: InstructionStyle = .sentences
+    @AppStorage(PlayerCube.key) private var cube3D = PlayerCube.defaultValue
+    @AppStorage(PlaybackSpeed.key) private var speed = PlaybackSpeed.defaultValue
     @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var model
     @State private var confirmingDeleteAll = false
@@ -27,18 +29,31 @@ struct SettingsView: View {
                 Section {
                     Toggle(isOn: $glyphs) { Text(Strings.settingsGlyphs) }
                         .accessibilityIdentifier("settings.glyphs")
+                    Text(Strings.settingsGlyphsFooter)
+                        .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(Tokens.Colors.textSecondary)
                     Picker(selection: $style) {
                         ForEach(InstructionStyle.allCases, id: \.self) { Text($0.title).tag($0) }
                     } label: {
                         Text(Strings.playerStyle)
                     }
                     .accessibilityIdentifier("settings.style")
-                    Text(Strings.settingsGlyphsFooter)
-                        .font(.footnote)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .foregroundStyle(Tokens.Colors.textSecondary)
                 } header: {
                     Text(Strings.settingsCube)
+                }
+
+                Section {
+                    Toggle(isOn: $cube3D) { Text(Strings.settingsCube3d) }
+                        .accessibilityIdentifier("settings.cube3d")
+                    Picker(selection: $speed) {
+                        ForEach(PlaybackSpeed.options, id: \.self) { Text(PlaybackSpeed.label($0)).tag($0) }
+                    } label: {
+                        Text(Strings.playerSpeed)
+                    }
+                    .accessibilityIdentifier("settings.speed")
+                } header: {
+                    Text(Strings.settingsPlayback)
                 }
 
                 Section {
