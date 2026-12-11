@@ -141,6 +141,8 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Fixed
 
+- Licence names on the open-source licences screen grow with Dynamic Type (the list's
+  default header style did not, per the accessibility audit).
 - Primary buttons use `onAccent` text. SwiftUI's prominent style drew white on the dark
   theme's light accent, about 2:1.
 

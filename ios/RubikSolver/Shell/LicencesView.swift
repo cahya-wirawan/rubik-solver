@@ -46,7 +46,11 @@ struct LicencesView: View {
                             .textSelection(.enabled)
                     }
                 } header: {
+                    // An explicit text style: the list's default header style does not grow
+                    // fully with Dynamic Type (accessibility audit).
                     Text(verbatim: licence.name)
+                        .font(.headline)
+                        .textCase(nil)
                 }
                 .accessibilityIdentifier("licence.\(licence.name)")
             }
