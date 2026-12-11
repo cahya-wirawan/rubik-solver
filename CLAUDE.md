@@ -16,6 +16,7 @@ Every plan task is a GitHub issue titled `[Sx-yy] …` (#1 = S0-01 … #86 = S7-
 Prerequisites: Xcode, CMake ≥ 3.20, XcodeGen (`brew install xcodegen`), Python 3. All from the repository root (`make help` lists them):
 
 ```sh
+make opencv          # pinned minimal OpenCV (core, imgproc) into deps/opencv; once, then a quick check (D-017)
 make core            # CMake configure + build core, run core tests (build/core)
 make core-sanitize   # same with ASan + UBSan (build/core-sanitize)
 make oracle          # unit tests of the independent move oracle (Python, stdlib only)
@@ -31,6 +32,7 @@ make swift-test      # swift test: compiles the core via SwiftPM and tests the S
 make ios             # xcodegen + build the app + run its tests on an iPhone simulator
 make ios-build       # xcodegen + build the app for the simulator, no tests
 make release-build   # Release configuration for devices, unsigned (compile check)
+make size-check      # Release device build against the 75 MB budget; make opencv-size adds all of OpenCV force-loaded
 make archive         # signed Release archive; needs ios/Config/Signing.local.xcconfig
 make upload          # export + upload the archive to App Store Connect
 make clean
@@ -39,6 +41,7 @@ make clean
 - Single core test case: `build/core/rubik_core_tests "<substring of case name>"`. Single Swift test: `swift test --filter <name>`.
 - Oracle CLI: `python3 oracle/rubik_oracle.py apply "R U R' U'"`, `verify FACELETS "MOVES" [--target FACELETS]`. Single oracle test: `python3 -m unittest discover -s oracle -k <name>`.
 - Core CLI: `build/core/rubik <command>` — each core operation gets a subcommand here before it reaches the app.
+- OpenCV (D-017): `scripts/build_opencv.py` pins the commit and the CMake options (only `core` and `imgproc`, every optional dependency off, nothing downloaded) and builds `deps/opencv/host` (found by `core/CMakeLists.txt`) and `deps/opencv/OpenCV.xcframework` (binary target of `CRubikCore` in `Package.swift`). `deps/` is untracked and survives `make clean`; every target that compiles the core depends on `make opencv`. OpenCV types stay inside `core/src` (`vision.h`/`vision.cpp`); never in `rubik.h`. A new module goes in the script's `MODULES` and in `test_vision.cpp`. `licenses/opencv.txt` is generated (`python3 scripts/build_opencv.py licence`); `build_opencv.py check` fails if it or a build is stale.
 - Core tests use a tiny in-repo harness (`core/tests/check.h`: `TEST_CASE`, `CHECK`, `CHECK_EQ`); any `core/tests/test_*.cpp` is picked up automatically. Warnings are errors (`-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror`).
 - `ios/RubikSolver.xcodeproj` is generated from `ios/project.yml` by XcodeGen and is not committed; edit `project.yml`, never the project. `MARKETING_VERSION` comes from `VERSION` via the generated `ios/Config/Version.xcconfig`.
 - CI (`.github/workflows/ci.yml`, GitHub Actions) runs `make core`, `make core-sanitize`, `make oracle`, and the oracle comparison on Linux with GCC and Clang, and `make swift-test`, `make ios` on macOS, for every PR and push to `main`. Code must build warning-free under GCC as well as Clang.

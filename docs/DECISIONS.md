@@ -27,6 +27,7 @@ you (or a later port) can tell whether the reasons still hold.
 | [D-014](#d-014-smart-cube-model) | Which smart cube | Open | Before M7 | Plan §6 M7 |
 | [D-015](#d-015-milestone-versions-are-0y0) | Milestone versions are 0.y.0 | Decided | – | – |
 | [D-016](#d-016-solver-falls-back-to-22-moves) | Solver falls back to 22 moves | Decided | – | S1-07 follow-up |
+| [D-017](#d-017-opencv-version-modules-and-build) | OpenCV version, modules, and build | Decided | – | S3-01 |
 
 ## Entry template
 
@@ -555,3 +556,58 @@ the one hard position used the fallback: 22 moves in 1.5 s. The uniform states a
 gets 22 moves. The nightly corpus runs with the app's setting (`--fallback-length 22`) and
 reports how many solutions used the fallback. Revisit on the A13 device pass (D-003): a
 slower phone uses the fallback more often.
+
+## D-017 OpenCV version, modules, and build
+
+- **Status:** Decided
+- **Decided on:** 2026-12-11
+
+**Context.** The scanner (M3, TDD §8) runs its image processing in the C++ core with OpenCV.
+TDD §10 and §11: the app must stay within 75 MB per device, OpenCV is built with only the
+modules the scanner uses, and every dependency is pinned with its redistribution terms checked.
+CLAUDE.md: core sources build under both CMake and SwiftPM, without CMake-only configuration.
+
+**Options.** Version: OpenCV 4.14.0 (July 2026, the latest 4.x) or 5.1.0 (November 2026).
+Build: the official prebuilt iOS framework (every module, no simulator arm64 slice to pin
+against our options), a binary committed to the repository, or a build from a pinned commit
+by a script, cached in CI.
+
+**Decision.** OpenCV 4.14.0, commit `0654a42e19215ef25b1d367d822f3c630447e7c7`, modules
+`core` and `imgproc` only, built from source by `scripts/build_opencv.py` (`make opencv`)
+into the untracked `deps/opencv`. These are static libraries with every optional dependency
+off: no image codecs, video I/O, IPP, KleidiCV, Carotene, OpenCL, LAPACK, TBB or OpenMP, the
+system zlib, and nothing downloaded at configure time (the script fails if anything is). There
+are two outputs:
+- `deps/opencv/host`: the CMake package that `core/CMakeLists.txt` finds.
+- `deps/opencv/OpenCV.xcframework`: macOS, iOS and iOS simulator, arm64 only. `Package.swift`
+  uses it as a binary target of `CRubikCore`.
+
+A stamp file holds the pin and the options; the script rebuilds only when they change. CI
+caches the output keyed on the script's hash (and the Xcode version on macOS).
+
+5.x was not chosen because it moves the contour and polygon functions into a new `geometry`
+module that `imgproc` depends on, and its API is still settling. The 4.x series is still
+released. Moving to 5.x later changes the script and the S3-02 code, nothing else.
+
+**Evidence.** Release build for iPhone, measured with `scripts/size_check.py` (zip of the app
+bundle, standing in for the store's compressed download):
+- App today: 3.6 MB on disk, 0.9 MB compressed. Nothing calls OpenCV yet, so dead stripping
+  removes all of it.
+- Upper bound (`make opencv-size`): every OpenCV object force-loaded and dead stripping off.
+  9.8 MB on disk, 3.3 MB compressed.
+
+The iOS static library is 9.5 MB. One build of all three Apple slices takes about 1 min 40 s
+on an M2 Pro; the host build takes about 50 s. Licences that ship: OpenCV (Apache 2.0, with
+its COPYRIGHT notice) and Berkeley SoftFloat (BSD-3, inside `core`), in `licenses/opencv.txt`,
+which the script generates from the pinned source (`build_opencv.py licence`).
+
+**Consequences.**
+- OpenCV stays inside `core/src` (`vision.h` exposes no OpenCV types), so the C API and an
+  Android port are unaffected. Android needs its own slice of the same build (and 16 KB
+  alignment, TDD §5.3) when D-012 says so.
+- A module S3-02 needs beyond `core` and `imgproc` is added to `MODULES` in the script, and
+  the module test in `core/tests/test_vision.cpp` is updated with it.
+- A fresh checkout needs `make opencv` once, about 3 minutes with the source fetch, before
+  Xcode or `swift build` can build the package; every make target that compiles the core
+  depends on it.
+- Intel Macs and x86_64 simulators are not supported by the Apple slices.

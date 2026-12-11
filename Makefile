@@ -10,9 +10,11 @@ IOS_DESTINATION ?= platform=iOS Simulator,id=$(shell python3 scripts/pick_simula
 XCODEBUILD := xcodebuild -project ios/RubikSolver.xcodeproj -scheme RubikSolver \
 	-derivedDataPath $(BUILD_DIR)/ios CURRENT_PROJECT_VERSION=$(BUILD_NUMBER) CODE_SIGNING_ALLOWED=NO
 
-.PHONY: release-build archive upload help all core core-sanitize oracle oracle-compare solver-corpus fixtures tokens tokens-check strings strings-check swift-test ios ios-build ios-project store-screenshots app-icon size-check privacy-check sounds clean
+.PHONY: release-build archive upload help all opencv opencv-size core core-sanitize oracle oracle-compare solver-corpus fixtures tokens tokens-check strings strings-check swift-test ios ios-build ios-project store-screenshots app-icon size-check privacy-check sounds clean
 
 help:
+	@echo "make opencv         build the pinned minimal OpenCV into deps/opencv (once; later runs check it)"
+	@echo "make opencv-size    size-check, plus the app with all of OpenCV force-loaded (S3-01 upper bound)"
 	@echo "make core           build the C++ core and run its tests"
 	@echo "make core-sanitize  same, with AddressSanitizer and UBSan"
 	@echo "make oracle         run the independent move oracle's tests"
@@ -37,14 +39,22 @@ help:
 	@echo "make all            everything above except archive and upload"
 	@echo "make clean          remove build output and the generated Xcode project"
 
-all: core core-sanitize oracle oracle-compare tokens-check swift-test ios
+all: opencv core core-sanitize oracle oracle-compare tokens-check swift-test ios
 
-core:
+# OpenCV for the scanner (D-017): the host build for CMake everywhere, plus the xcframework
+# for the Swift package and the app on macOS. Rebuilds only when the pin or options change.
+opencv:
+	python3 scripts/build_opencv.py host
+ifeq ($(shell uname),Darwin)
+	python3 scripts/build_opencv.py apple
+endif
+
+core: opencv
 	cmake -S core -B $(BUILD_DIR)/core -DCMAKE_BUILD_TYPE=Debug
 	cmake --build $(BUILD_DIR)/core -j
 	ctest --test-dir $(BUILD_DIR)/core --output-on-failure
 
-core-sanitize:
+core-sanitize: opencv
 	cmake -S core -B $(BUILD_DIR)/core-sanitize -DCMAKE_BUILD_TYPE=Debug -DRUBIK_SANITIZE=ON
 	cmake --build $(BUILD_DIR)/core-sanitize -j
 	ctest --test-dir $(BUILD_DIR)/core-sanitize --output-on-failure
@@ -56,7 +66,7 @@ oracle-compare: core
 	python3 scripts/compare_core_oracle.py $(BUILD_DIR)/core/rubik
 
 # Desktop corpus check (S1-05); not in CI (S1-07 adds a nightly job).
-solver-corpus:
+solver-corpus: opencv
 	cmake -S core -B $(BUILD_DIR)/core-release -DCMAKE_BUILD_TYPE=Release -DRUBIK_BUILD_TESTS=OFF
 	cmake --build $(BUILD_DIR)/core-release -j --target rubik
 	python3 scripts/solve_corpus.py $(BUILD_DIR)/core-release/rubik --budget-ms 2000 --max-length 21 --fallback-length 22 $(SOLVER_CORPUS_ARGS)
@@ -83,7 +93,7 @@ strings:
 
 strings-check: tokens-check
 
-swift-test:
+swift-test: opencv
 	swift test
 
 # MARKETING_VERSION comes from VERSION (docs/VERSIONING.md); the xcconfig is generated.
@@ -91,7 +101,7 @@ ios/Config/Version.xcconfig: VERSION
 	@mkdir -p ios/Config
 	@printf '// Generated from VERSION by make. Do not edit.\nMARKETING_VERSION = %s\n' "$(VERSION)" > $@
 
-ios-project: ios/Config/Version.xcconfig
+ios-project: ios/Config/Version.xcconfig opencv
 	cd ios && xcodegen generate --quiet
 
 ios-build: ios-project
@@ -117,6 +127,17 @@ app-icon:
 
 size-check: release-build
 	python3 scripts/size_check.py $(BUILD_DIR)/ios-release/Build/Products/Release-iphoneos/RubikSolver.app
+
+# Upper bound for the scanner's OpenCV cost (S3-01): link every object of the iOS slice, so
+# dead stripping cannot hide code that S3-02 will start to use (dead stripping is off, so the
+# app code is not stripped either: this overstates the cost).
+OPENCV_IOS_LIB := $(abspath deps/opencv/OpenCV.xcframework/ios-arm64/libopencv.a)
+opencv-size: size-check
+	xcodebuild -project ios/RubikSolver.xcodeproj -scheme RubikSolver -configuration Release \
+		-derivedDataPath $(BUILD_DIR)/ios-release-opencv -destination 'generic/platform=iOS' \
+		CODE_SIGNING_ALLOWED=NO DEAD_CODE_STRIPPING=NO \
+		'OTHER_LDFLAGS=$$(inherited) -Wl,-force_load,$(OPENCV_IOS_LIB)' build
+	python3 scripts/size_check.py $(BUILD_DIR)/ios-release-opencv/Build/Products/Release-iphoneos/RubikSolver.app
 
 privacy-check:
 	python3 scripts/check_privacy_manifest.py

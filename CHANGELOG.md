@@ -33,6 +33,12 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- OpenCV 4.14.0 for the camera scanner (S3-01, #46, decision D-017): `make opencv` builds
+  only `core` and `imgproc` from a pinned commit into `deps/opencv` (host package for CMake,
+  xcframework for the Swift package and the app), CI caches it, and `core/src/vision.h`
+  wraps it (`rubik opencv` prints the version and modules). The app stays at 0.9 MB
+  compressed; with all of OpenCV force-loaded (`make opencv-size`) it would be 3.3 MB,
+  against the 75 MB budget. Its licence is on the licence screen.
 - Landscape layout (S2-09, #44, TDD §3.5): on a phone in landscape the player puts the cube
   beside the move, scrubber and controls, and the face editor puts the navigator beside the
   large face and palette. The layout switches in place, so the step, the 3D view (orbit,

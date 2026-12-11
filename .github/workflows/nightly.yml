@@ -31,6 +31,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Toolchain versions
         run: cmake --version && $CXX --version && python3 --version && nproc
+      - name: Cache the OpenCV build (D-017; rebuilt when scripts/build_opencv.py changes)
+        uses: actions/cache@v4
+        with:
+          path: deps/opencv/host
+          key: opencv-${{ runner.os }}-${{ runner.arch }}-${{ matrix.compiler }}-${{ hashFiles('scripts/build_opencv.py') }}
+      - name: OpenCV (pinned minimal build; licence text current when it was rebuilt)
+        run: make opencv && python3 scripts/build_opencv.py check
       - name: Corpus is current
         run: python3 -m unittest discover -s oracle -k SolverCorpus
       - name: Solve the corpus and replay every solution

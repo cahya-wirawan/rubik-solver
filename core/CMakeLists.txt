@@ -26,7 +26,13 @@ add_library(rubik_core STATIC ${RUBIK_CORE_SOURCES})
 target_include_directories(rubik_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 # The solver shares its tables across threads (std::mutex, std::thread in the tests).
 find_package(Threads REQUIRED)
-target_link_libraries(rubik_core PRIVATE rubik_warnings PUBLIC Threads::Threads)
+# OpenCV for the scanner (D-017): the pinned minimal build from scripts/build_opencv.py host
+# (make opencv). Imported targets put its headers on the system include path, so its code is
+# not held to our warning flags.
+set(OpenCV_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../deps/opencv/host/lib/cmake/opencv4"
+    CACHE PATH "OpenCV CMake package (default: the build from scripts/build_opencv.py host)")
+find_package(OpenCV 4.14.0 EXACT REQUIRED COMPONENTS core imgproc)
+target_link_libraries(rubik_core PRIVATE rubik_warnings PUBLIC Threads::Threads opencv_core opencv_imgproc)
 
 add_executable(rubik tools/rubik_cli.cpp)
 target_link_libraries(rubik PRIVATE rubik_core rubik_warnings)

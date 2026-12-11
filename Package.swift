@@ -17,11 +17,16 @@ let package = Package(
     targets: [
         .target(
             name: "CRubikCore",
+            dependencies: ["OpenCV"],
             path: "core",
             exclude: ["CMakeLists.txt", "tests", "tools"],
             sources: ["src"],
-            publicHeadersPath: "include"
+            publicHeadersPath: "include",
+            linkerSettings: [.linkedLibrary("z")]  // OpenCV core uses the system zlib
         ),
+        // OpenCV core + imgproc for the scanner (D-017), static, built from a pinned commit by
+        // `make opencv` (scripts/build_opencv.py apple). Not committed: run make opencv first.
+        .binaryTarget(name: "OpenCV", path: "deps/opencv/OpenCV.xcframework"),
         .target(
             name: "RubikCore",
             dependencies: ["CRubikCore"],
