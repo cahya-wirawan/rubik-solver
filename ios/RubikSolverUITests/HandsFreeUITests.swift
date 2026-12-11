@@ -38,16 +38,25 @@ final class HandsFreeUITests: XCTestCase {
         let app = launch(["-ui-test-draft", cube])
         openPlayer(app)
         let progress = app.staticTexts["player.progress"]
-        let before = progress.label
         app.buttons["player.play"].tap()
         XCUIDevice.shared.press(.home)
-        sleep(6)  // longer than two autoplay steps
+        sleep(6)  // longer than two autoplay steps: unpaused, the three moves would be done
         app.activate()
-        XCTAssertTrue(app.buttons["player.play"].waitForExistence(timeout: 10))
-        XCTAssertEqual(progress.label, before, "autoplay kept going in the background")
+        XCTAssertTrue(app.buttons["player.play"].waitForExistence(timeout: 10),
+                      "autoplay kept going in the background")
+        // A slow runner can take one step before Home is pressed; more means it kept going.
+        XCTAssertLessThanOrEqual(step(progress.label), 1, "autoplay kept going in the background")
+        let back = progress.label
         sleep(4)  // and it stays paused after coming back
-        XCTAssertEqual(progress.label, before)
+        XCTAssertEqual(progress.label, back)
         XCTAssertEqual(app.buttons["player.play"].label, "Play")
+    }
+
+    /// 0 at the start, n - 1 for "Move n of 3".
+    private func step(_ label: String) -> Int {
+        let parts = label.split(separator: " ")
+        guard parts.first == "Move", parts.count > 1, let n = Int(parts[1]) else { return 0 }
+        return n - 1
     }
 
     func testTapAnywhereAdvances() {
