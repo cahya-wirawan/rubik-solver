@@ -47,6 +47,9 @@ struct ReviewView: View {
                 .accessibilityIdentifier("review.solve")
             }
         }
+        .onChange(of: state.validation?.valid) { _, valid in
+            if valid == false { Feedback.play(.failure) }
+        }
         .navigationTitle(Text(Strings.reviewTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

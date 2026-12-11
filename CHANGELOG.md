@@ -33,6 +33,13 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Haptics and sound (S2-06, #41, TDD §3.4): a light tick on each committed move, a warning
+  pattern when validation fails, a success pattern when solved; a soft click and a short
+  chime when **Settings › Sound and haptics › Sounds** is on (off by default). Haptics have
+  their own switch and follow the system haptics setting; sounds use the ambient audio
+  session, so the silent switch mutes them. The sounds are synthesized by
+  `scripts/make_sounds.py` (`make sounds`, checked current by `make tokens-check`).
+
 - Hands-free playback (S2-05, #40, TDD §8): **Play** in the player advances by itself after
   each turn plus a pause of 1 to 5 s (**Settings › Playback**), stops when the app loses
   focus and stays stopped; **Tap anywhere for the next move** and **Speak each move**
