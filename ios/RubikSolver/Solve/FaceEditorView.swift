@@ -8,54 +8,67 @@ struct FaceEditorView: View {
     @Environment(AppModel.self) private var model
     @State private var face: FaceLetter = .f
     @State private var colour: FaceLetter = .u
+    /// Compact height is a phone in landscape: navigator beside the face (TDD §3.5).
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
         let session = model.session
         let facelets = session.state.draft?.facelets ?? FaceEditing.blank
         let unset = FaceEditing.unsetCount(facelets)
+        let wide = verticalSizeClass == .compact
+        // One layout switched in place, so the selected face and colour survive rotation.
+        let layout = wide
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: Tokens.Spacing.unit * 6))
+            : AnyLayout(VStackLayout(spacing: Tokens.Spacing.unit * 5))
         ScrollView {
-            VStack(spacing: Tokens.Spacing.unit * 5) {
-                CubeNetView(facelets: facelets, stickerSize: 11, showGlyphs: false,
-                            selectedFace: face, onSelectFace: { face = $0 })
-                    .accessibilityIdentifier("editor.net")
+            layout {
+                VStack(spacing: Tokens.Spacing.unit * 5) {
+                    CubeNetView(facelets: facelets, stickerSize: 11, showGlyphs: false,
+                                selectedFace: face, onSelectFace: { face = $0 })
+                        .accessibilityIdentifier("editor.net")
 
-                VStack(spacing: Tokens.Spacing.unit * 2) {
-                    Text(face.faceName).font(.title2.bold())
-                    Text(hint(for: face))
+                    VStack(spacing: Tokens.Spacing.unit * 2) {
+                        Text(face.faceName).font(.title2.bold())
+                        Text(hint(for: face))
+                            .font(.footnote)
+                            .foregroundStyle(Tokens.Colors.textSecondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: wide ? .infinity : nil)
+
+                VStack(spacing: Tokens.Spacing.unit * 5) {
+                    LargeFace(face: face, facelets: facelets, colour: colour, size: wide ? 60 : 76) { index in
+                        session.send(.edit(facelets: FaceEditing.setting(facelets, at: index, to: colour.rawValue)))
+                    }
+
+                    Palette(counts: FaceEditing.counts(facelets), selection: $colour)
+
+                    HStack(spacing: Tokens.Spacing.unit * 3) {
+                        Button {
+                            session.send(.edit(facelets: FaceEditing.rotatingClockwise(facelets, face: face)))
+                        } label: {
+                            Label { Text(Strings.editorRotate) } icon: { Image(systemName: "rotate.right") }
+                                .frame(minHeight: 44)
+                        }
+                        .accessibilityIdentifier("editor.rotate")
+                        Button(role: .destructive) {
+                            session.send(.edit(facelets: FaceEditing.clearing(facelets, face: face)))
+                        } label: {
+                            Label { Text(Strings.editorClear) } icon: { Image(systemName: "eraser") }
+                                .frame(minHeight: 44)
+                        }
+                        .accessibilityIdentifier("editor.clear")
+                    }
+                    .buttonStyle(.bordered)
+
+                    Text(Strings.editorRemaining(unset))
                         .font(.footnote)
                         .foregroundStyle(Tokens.Colors.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .opacity(unset == 0 ? 0 : 1)
                 }
-
-                LargeFace(face: face, facelets: facelets, colour: colour) { index in
-                    session.send(.edit(facelets: FaceEditing.setting(facelets, at: index, to: colour.rawValue)))
-                }
-
-                Palette(counts: FaceEditing.counts(facelets), selection: $colour)
-
-                HStack(spacing: Tokens.Spacing.unit * 3) {
-                    Button {
-                        session.send(.edit(facelets: FaceEditing.rotatingClockwise(facelets, face: face)))
-                    } label: {
-                        Label { Text(Strings.editorRotate) } icon: { Image(systemName: "rotate.right") }
-                            .frame(minHeight: 44)
-                    }
-                    .accessibilityIdentifier("editor.rotate")
-                    Button(role: .destructive) {
-                        session.send(.edit(facelets: FaceEditing.clearing(facelets, face: face)))
-                    } label: {
-                        Label { Text(Strings.editorClear) } icon: { Image(systemName: "eraser") }
-                            .frame(minHeight: 44)
-                    }
-                    .accessibilityIdentifier("editor.clear")
-                }
-                .buttonStyle(.bordered)
-
-                Text(Strings.editorRemaining(unset))
-                    .font(.footnote)
-                    .foregroundStyle(Tokens.Colors.textSecondary)
-                    .opacity(unset == 0 ? 0 : 1)
+                .frame(maxWidth: wide ? .infinity : nil)
             }
             .padding(Tokens.Spacing.unit * 4)
         }
@@ -95,9 +108,8 @@ private struct LargeFace: View {
     let face: FaceLetter
     let facelets: String
     let colour: FaceLetter
+    var size: CGFloat = 76
     let set: (Int) -> Void
-
-    private let size: CGFloat = 76
 
     var body: some View {
         let letters = facelets.stickers(of: face)
