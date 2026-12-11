@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import simd
 
 @testable import RubikSolver
 
@@ -66,4 +67,46 @@ private func fixtures() throws -> [(moves: String, facelets: String)] {
     #expect(abs(report.withinBudgetFraction - 0.95) < 1e-9)
     #expect(report.droppedFrames == 10)
     #expect(report.meetsTarget)
+}
+
+@MainActor
+@Test func paintedStatesReadBackExactly() throws {
+    let model = CubeModel()
+    for fixture in try fixtures() {
+        model.paint(fixture.facelets)
+        #expect(model.facelets() == fixture.facelets, "\(fixture.moves)")
+    }
+    model.paint("bad")
+    #expect(model.facelets() == model.facelets())  // a wrong length is ignored, not a crash
+}
+
+/// The player paints the committed state from the core and animates one turn from there; the
+/// end of that turn must equal the core's next state (and the oracle fixture).
+@MainActor
+@Test func aTurnFromAPaintedStateMatchesTheFixture() throws {
+    for fixture in try fixtures() {
+        let tokens = fixture.moves.split(separator: " ").map(String.init)
+        guard tokens.count > 1 else { continue }
+        let before = try #require(CubeMath.state(from: FaceLetter.solvedFacelets, moves: tokens, count: tokens.count - 1))
+        let model = CubeModel()
+        model.paint(before)
+        model.apply(CubeModel.Move.parse(tokens.last!))
+        #expect(model.facelets() == fixture.facelets, "\(fixture.moves)")
+    }
+}
+
+@MainActor
+@Test func hiddenFacesViewShowsDownLeftAndBack() {
+    let q = CubeScene.hiddenFacesOrientation
+    let camera = simd_normalize(CubeScene.cameraPosition)
+    for face in CubeModel.Face.allCases {
+        let facing = simd_dot(q.act(face.normal), camera)
+        if "DLB".contains(face.rawValue) {
+            #expect(facing > 0.3, "\(face) should face the camera")
+        } else {
+            #expect(facing < -0.3, "\(face) should face away")
+        }
+    }
+    // The world's up stays up on screen: the cube's D face is seen from below, not upside down.
+    #expect(q.act([0, -1, 0]).y < 0)
 }

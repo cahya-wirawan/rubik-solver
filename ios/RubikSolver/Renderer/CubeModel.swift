@@ -3,12 +3,14 @@ import SwiftUI
 import UIKit
 import simd
 
-/// S0-06 renderer spike: a 3D cube built from RealityKit entities.
+/// The 3D cube built from RealityKit entities (S0-06 spike, production renderer since S2-01).
 ///
 /// The model knows only geometry: 26 cubies on an integer grid (x towards R, y towards U,
 /// z towards F, as in the oracle), each with stickers. A turn rotates the cubies of one layer
-/// about that face's outward normal. It holds no cube logic; the renderer is checked against
-/// the oracle's golden fixtures by reading sticker colours back from their 3D positions.
+/// about that face's outward normal. It holds no cube logic: the player paints the state the
+/// core computed (`paint`), animates one turn, then paints the next committed state. The
+/// renderer is checked against the oracle's golden fixtures by reading sticker colours back
+/// from their 3D positions.
 @MainActor
 final class CubeModel {
     enum Face: Character, CaseIterable {
@@ -84,6 +86,9 @@ final class CubeModel {
     let root = Entity()
     private(set) var cubies: [ModelEntity] = []
     private var pivot: Entity?
+    /// The letter each sticker currently shows; a sticker's name is its home face.
+    private var letters: [ObjectIdentifier: Character] = [:]
+    private var materials: [Character: SimpleMaterial] = [:]
 
     static let cubieSize: Float = 0.96
     static let stickerSize: Float = 0.82
@@ -94,10 +99,10 @@ final class CubeModel {
         let stickerMesh = MeshResource.generateBox(
             size: [Self.stickerSize, Self.stickerSize, 0.02],
             cornerRadius: Self.stickerSize * Float(Tokens.stickerCornerRatio) / 2)
-        var materials: [Face: SimpleMaterial] = [:]
         for face in Face.allCases {
-            materials[face] = SimpleMaterial(color: UIColor(face.sticker.color), roughness: 0.35, isMetallic: false)
+            materials[face.rawValue] = SimpleMaterial(color: UIColor(face.sticker.color), roughness: 0.35, isMetallic: false)
         }
+        materials["?"] = SimpleMaterial(color: .gray, roughness: 0.6, isMetallic: false)
 
         for x in -1...1 {
             for y in -1...1 {
@@ -106,12 +111,13 @@ final class CubeModel {
                     let cubie = ModelEntity(mesh: cubieMesh, materials: [body])
                     cubie.position = position
                     for face in Face.allCases where simd_dot(position, face.normal) > 0.5 {
-                        let sticker = ModelEntity(mesh: stickerMesh, materials: [materials[face]!])
+                        let sticker = ModelEntity(mesh: stickerMesh, materials: [materials[face.rawValue]!])
                         sticker.name = String(face.rawValue)
                         sticker.position = face.normal * (Self.cubieSize / 2 + 0.005)
                         // The box's thin axis is local z; turn it to face along the normal.
                         sticker.orientation = simd_quatf(from: [0, 0, 1], to: face.normal)
                         cubie.addChild(sticker)
+                        letters[ObjectIdentifier(sticker)] = face.rawValue
                     }
                     root.addChild(cubie)
                     cubies.append(cubie)
@@ -178,24 +184,47 @@ final class CubeModel {
         }
     }
 
+    /// The facelet index (URFDLB order) a sticker occupies now, from its 3D position.
+    private func faceletIndex(of sticker: Entity, on cubie: Entity) -> Int? {
+        let localNormal = simd_normalize(sticker.position)
+        let normal = cubie.orientation.act(localNormal).rounded()
+        guard let face = Face.allCases.first(where: { $0.normal == normal }),
+              let faceIndex = Face.allCases.firstIndex(of: face) else { return nil }
+        let p = cubie.position
+        let col = Int(simd_dot(p, face.right).rounded()) + 1
+        let row = 1 - Int(simd_dot(p, face.up).rounded())
+        return faceIndex * 9 + row * 3 + col
+    }
+
     /// Reads the cube back as 54 facelets in URFDLB order from the stickers' 3D positions.
     func facelets() -> String {
         var out = [Character](repeating: "?", count: 54)
         for cubie in cubies {
             for sticker in cubie.children {
-                guard let letter = sticker.name.first else { continue }
-                let localNormal = simd_normalize(sticker.position)
-                let normal = cubie.orientation.act(localNormal).rounded()
-                guard let face = Face.allCases.first(where: { $0.normal == normal }),
-                      let faceIndex = Face.allCases.firstIndex(of: face) else { continue }
-                let p = cubie.position
-                let col = Int(simd_dot(p, face.right).rounded()) + 1
-                let row = 1 - Int(simd_dot(p, face.up).rounded())
-                out[faceIndex * 9 + row * 3 + col] = letter
+                guard let letter = letters[ObjectIdentifier(sticker)],
+                      let index = faceletIndex(of: sticker, on: cubie) else { continue }
+                out[index] = letter
             }
         }
         for (i, face) in Face.allCases.enumerated() { out[i * 9 + 4] = face.rawValue }
         return String(out)
+    }
+
+    /// Shows `facelets` (54 letters, URFDLB order): returns every cubie to its home and
+    /// colours each sticker with the letter at its position. Letters outside URFDLB are grey.
+    func paint(_ facelets: String) {
+        reset()
+        let letters = Array(facelets)
+        guard letters.count == 54 else { return }
+        for cubie in cubies {
+            for case let sticker as ModelEntity in cubie.children {
+                guard let index = faceletIndex(of: sticker, on: cubie) else { continue }
+                let letter = materials[letters[index]] == nil ? "?" : letters[index]
+                guard self.letters[ObjectIdentifier(sticker)] != letter else { continue }
+                self.letters[ObjectIdentifier(sticker)] = letter
+                sticker.model?.materials = [materials[letter]!]
+            }
+        }
     }
 
     /// Rounds a rotation to the nearest one that maps grid axes onto grid axes.

@@ -15,7 +15,7 @@ for App Store Connect.
 | Review | valid: Solve | — | count, piece, unsolvable, solver timeout, tables, internal (TDD §2.4); guided-fix suggestions (TDD §7.2) | 08–14, 24 |
 | Unsolvable-cube assistant | physical corrections, highlighted pieces | — | — | 25 |
 | Solving | progress on the cube | — | "Still working" after 1 s | 15 |
-| Player | move as arrow, sentence, notation | — | — | 16, 17 (glossary) |
+| Player | 3D cube (S2-01), move as arrow, sentence, notation | — | hidden faces shown; flat net when 3D is off or not smooth | 16, 17 (glossary), 26 |
 | Solved | saved confirmation, Share | — | not saved (storage unavailable) | 18, 23 |
 | History | list | empty: on-device note and demo | — | 19, 22 |
 | Replay | stepping | — | finished | 20 |

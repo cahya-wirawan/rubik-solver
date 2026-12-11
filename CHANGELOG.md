@@ -33,6 +33,14 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- 3D cube in the player (S2-01, #36, TDD §3.3): RealityKit in non-AR mode, three-quarter view
+  of U, F and R. Each step animates the turning layer (280 ms quarter, 400 ms half, instant
+  with Reduce Motion), then paints the state the core committed, so the picture never drifts.
+  Drag or the two buttons turn the view; **Show hidden faces** turns it to D, L and B. If turns
+  keep missing the frame budget (TDD §10.1) the player switches to the flat net once and says
+  so (the setting to turn 3D back on comes with S2-02). Tests pin painting and
+  turning to the oracle fixtures and the hidden-faces view; screen state 26.
+
 - Guided-fix screen and unsolvable-cube assistant (S2-04, #39, TDD §7.2):
   - A failed review lists up to three suggested fixes, each with its text, a before and after
     preview of the faces it changes, and Apply. Applying one is a normal edit (new revision),

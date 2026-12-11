@@ -1016,6 +1016,41 @@
       "comment": "Assistant: button that closes it without changes.",
       "en": "Not now",
       "de": "Jetzt nicht"
+    },
+    "cube3d.a11y": {
+      "comment": "VoiceOver label of the 3D cube in the player; the move list has the detail.",
+      "en": "Your cube in 3D",
+      "de": "Dein Würfel in 3D"
+    },
+    "cube3d.hidden": {
+      "comment": "Player: button that turns the 3D view to show the bottom, left and back faces (TDD §3.3).",
+      "en": "Show hidden faces",
+      "de": "Verdeckte Seiten zeigen"
+    },
+    "cube3d.front": {
+      "comment": "Player: button that turns the 3D view back to the top, front and right faces.",
+      "en": "Show front faces",
+      "de": "Vordere Seiten zeigen"
+    },
+    "cube3d.left": {
+      "comment": "Player: button that turns the 3D view to the left (an alternative to dragging).",
+      "en": "Turn view left",
+      "de": "Ansicht nach links drehen"
+    },
+    "cube3d.right": {
+      "comment": "Player: button that turns the 3D view to the right (an alternative to dragging).",
+      "en": "Turn view right",
+      "de": "Ansicht nach rechts drehen"
+    },
+    "cube3d.fallback": {
+      "comment": "Player: shown once when the app switched from the 3D cube to the flat net because playback was not smooth.",
+      "en": "The 3D cube wasn't smooth on this device, so the player shows the flat view. You can turn 3D back on in Settings.",
+      "de": "Der 3D-Würfel lief auf diesem Gerät nicht flüssig, deshalb zeigt der Player die flache Ansicht. Du kannst 3D in den Einstellungen wieder einschalten."
+    },
+    "settings.cube3d": {
+      "comment": "Settings, Cube section: switch between the 3D cube and the flat net in the player.",
+      "en": "3D cube in the player",
+      "de": "3D-Würfel im Player"
     }
   }
 }
