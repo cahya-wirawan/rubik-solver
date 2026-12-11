@@ -11,6 +11,8 @@ struct SettingsView: View {
     @AppStorage(HandsFree.dwellKey) private var dwell = HandsFree.dwellDefault
     @AppStorage(HandsFree.speakKey) private var speak = false
     @AppStorage(HandsFree.tapAnywhereKey) private var tapAnywhere = false
+    @AppStorage(Feedback.hapticsKey) private var haptics = true
+    @AppStorage(Feedback.soundKey) private var sound = false
     @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var model
     @State private var confirmingDeleteAll = false
@@ -66,6 +68,15 @@ struct SettingsView: View {
                         .accessibilityIdentifier("settings.tapanywhere")
                 } header: {
                     Text(Strings.settingsPlayback)
+                }
+
+                Section {
+                    Toggle(isOn: $haptics) { Text(Strings.settingsHaptics) }
+                        .accessibilityIdentifier("settings.haptics")
+                    Toggle(isOn: $sound) { Text(Strings.settingsSound) }
+                        .accessibilityIdentifier("settings.sound")
+                } header: {
+                    Text(Strings.settingsFeedback)
                 }
 
                 Section {

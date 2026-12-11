@@ -26,6 +26,7 @@ make tokens          # regenerate ios/RubikSolver/Generated/Tokens.swift from sp
 make tokens-check    # token validation (WCAG contrast rules) + generated Swift is current
 make strings         # regenerate the String Catalog + Strings.swift from spec/strings/strings.json
 make strings-check   # strings: every language present, generated files current (same test run as tokens-check)
+make sounds          # regenerate ios/RubikSolver/Sounds/*.wav from scripts/make_sounds.py (checked by tokens-check)
 make swift-test      # swift test: compiles the core via SwiftPM and tests the Swift wrapper on macOS
 make ios             # xcodegen + build the app + run its tests on an iPhone simulator
 make ios-build       # xcodegen + build the app for the simulator, no tests

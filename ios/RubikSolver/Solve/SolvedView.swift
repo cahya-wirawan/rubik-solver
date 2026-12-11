@@ -51,8 +51,8 @@ struct SolvedView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .navigationBarBackButtonHidden()
-        .sensoryFeedback(.success, trigger: celebrated)
         .onAppear {
+            Feedback.play(.solved)
             // Under 1.5 s and never blocks input (TDD §3).
             withAnimation(reduceMotion ? nil : .spring(duration: 0.8, bounce: 0.5)) { celebrated = true }
         }

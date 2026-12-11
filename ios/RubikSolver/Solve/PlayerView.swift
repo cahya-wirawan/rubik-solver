@@ -91,7 +91,10 @@ struct PlayerView: View {
                 }
                 if phase == .background { checkGrip = true }
             }
-            .onChange(of: player.position, initial: true) { _, position in drawnPosition = position }
+            .onChange(of: player.position, initial: true) { old, position in
+                if abs(position - old) == 1 { Feedback.play(.turn) }
+                drawnPosition = position
+            }
             .task(id: AutoplayStep(on: autoplaying, position: player.position)) {
                 guard autoplaying, let current, let move = Self.renderMove(current) else { return }
                 let turn = reduceMotion ? 0 : PlaybackSpeed.duration(of: move, speed: speed)

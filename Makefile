@@ -10,7 +10,7 @@ IOS_DESTINATION ?= platform=iOS Simulator,id=$(shell python3 scripts/pick_simula
 XCODEBUILD := xcodebuild -project ios/RubikSolver.xcodeproj -scheme RubikSolver \
 	-derivedDataPath $(BUILD_DIR)/ios CURRENT_PROJECT_VERSION=$(BUILD_NUMBER) CODE_SIGNING_ALLOWED=NO
 
-.PHONY: release-build archive upload help all core core-sanitize oracle oracle-compare solver-corpus fixtures tokens tokens-check strings strings-check swift-test ios ios-build ios-project store-screenshots app-icon size-check privacy-check clean
+.PHONY: release-build archive upload help all core core-sanitize oracle oracle-compare solver-corpus fixtures tokens tokens-check strings strings-check swift-test ios ios-build ios-project store-screenshots app-icon size-check privacy-check sounds clean
 
 help:
 	@echo "make core           build the C++ core and run its tests"
@@ -22,6 +22,7 @@ help:
 	@echo "make tokens         regenerate ios/RubikSolver/Generated/Tokens.swift from spec/tokens"
 	@echo "make tokens-check   validate tokens (contrast rules) and check the generated Swift is current"
 	@echo "make strings        regenerate the String Catalog and Strings.swift from spec/strings"
+	@echo "make sounds         regenerate ios/RubikSolver/Sounds/*.wav (synthesized turn click and solved chime)"
 	@echo "make strings-check  validate strings (all languages present) and check generated files are current"
 	@echo "make swift-test     build and test the Swift package (core + wrapper) on macOS"
 	@echo "make ios            generate the Xcode project, build the app, run its tests on a simulator"
@@ -70,6 +71,9 @@ fixtures:
 
 tokens:
 	python3 scripts/generate_tokens.py
+
+sounds:
+	python3 scripts/make_sounds.py
 
 tokens-check:
 	python3 -m unittest discover -s scripts

@@ -460,14 +460,20 @@ enum Strings {
     static func settingsDwell(_ a1: Int) -> LocalizedStringResource {
         LocalizedStringResource("settings.dwell", defaultValue: "Pause between moves: \(a1) s")
     }
+    /// Settings: section header for haptics and sound (TDD §3.4).
+    static let settingsFeedback = LocalizedStringResource("settings.feedback", defaultValue: "Sound and haptics")
     /// Settings and first-run coach: switch that shows a symbol on every sticker.
     static let settingsGlyphs = LocalizedStringResource("settings.glyphs", defaultValue: "Symbols on stickers")
     /// Settings: explanation under the cube section.
     static let settingsGlyphsFooter = LocalizedStringResource("settings.glyphs.footer", defaultValue: "Each colour has its own symbol, so you never need to tell colours apart. Colour pickers always show symbols and names.")
+    /// Settings: vibration feedback on moves, failures and a solved cube.
+    static let settingsHaptics = LocalizedStringResource("settings.haptics", defaultValue: "Haptics")
     /// Settings: link to the open-source licence texts.
     static let settingsLicences = LocalizedStringResource("settings.licences", defaultValue: "Open-source licences")
     /// Settings: section header for playback defaults (3D cube, speed).
     static let settingsPlayback = LocalizedStringResource("settings.playback", defaultValue: "Playback")
+    /// Settings: soft click on moves and a chime when solved. Off by default.
+    static let settingsSound = LocalizedStringResource("settings.sound", defaultValue: "Sounds")
     /// Settings, Playback: read each move aloud with on-device speech.
     static let settingsSpeak = LocalizedStringResource("settings.speak", defaultValue: "Speak each move")
     /// Settings, Playback: tapping anywhere on the player goes to the next move.
