@@ -133,9 +133,15 @@ final class AccessibilityUITests: XCTestCase {
         // The passes above may have scrolled past it.
         for _ in 0..<5 where !(licences.exists && licences.isHittable) { app.swipeDown() }
         for _ in 0..<5 where !(licences.exists && licences.isHittable) { app.swipeUp() }
-        licences.tap()
-        XCTAssertTrue(app.staticTexts["min2phase_rust"].waitForExistence(timeout: 5)
-                      || app.staticTexts["MIN2PHASE_RUST"].waitForExistence(timeout: 5))
+        // A tap while the list is still settling after the swipes can be lost; tap again.
+        let opened = { app.staticTexts["min2phase_rust"].waitForExistence(timeout: 5)
+                       || app.staticTexts["MIN2PHASE_RUST"].waitForExistence(timeout: 1) }
+        var shown = false
+        for _ in 0..<3 where !shown {
+            if licences.exists && licences.isHittable { licences.tap() }
+            shown = opened()
+        }
+        XCTAssertTrue(shown, "the licences screen did not open")
         audit(app, "licences")
         app.terminate()
 
