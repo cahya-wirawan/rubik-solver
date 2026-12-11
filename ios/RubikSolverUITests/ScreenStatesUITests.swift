@@ -86,6 +86,12 @@ final class ScreenStatesUITests: XCTestCase {
         launch(["-ui-test-draft", cube])
         app.buttons["review.solve"].tap()
         capture("16-player", waitingFor: app.buttons["player.next"])
+        if app.buttons["cube3d.hidden"].exists {
+            app.buttons["cube3d.hidden"].tap()
+            sleep(1)  // the view turns in 0.35 s
+            capture("26-player-hidden-faces", waitingFor: app.buttons["cube3d.hidden"])
+            app.buttons["cube3d.hidden"].tap()
+        }
         app.buttons["player.glossary"].tap()
         capture("17-glossary", waitingFor: app.buttons["glossary.done"])
         app.buttons["glossary.done"].tap()

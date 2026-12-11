@@ -72,6 +72,18 @@ enum Strings {
     }
     /// VoiceOver label of the decorative rotating cube on the Solve home screen.
     static let cubeOrbitingA11y = LocalizedStringResource("cube.orbiting.a11y", defaultValue: "A Rubik's cube")
+    /// VoiceOver label of the 3D cube in the player; the move list has the detail.
+    static let cube3dA11y = LocalizedStringResource("cube3d.a11y", defaultValue: "Your cube in 3D")
+    /// Player: shown once when the app switched from the 3D cube to the flat net because playback was not smooth.
+    static let cube3dFallback = LocalizedStringResource("cube3d.fallback", defaultValue: "The 3D cube wasn't smooth on this device, so the player shows the flat view. You can turn 3D back on in Settings.")
+    /// Player: button that turns the 3D view back to the top, front and right faces.
+    static let cube3dFront = LocalizedStringResource("cube3d.front", defaultValue: "Show front faces")
+    /// Player: button that turns the 3D view to show the bottom, left and back faces (TDD §3.3).
+    static let cube3dHidden = LocalizedStringResource("cube3d.hidden", defaultValue: "Show hidden faces")
+    /// Player: button that turns the 3D view to the left (an alternative to dragging).
+    static let cube3dLeft = LocalizedStringResource("cube3d.left", defaultValue: "Turn view left")
+    /// Player: button that turns the 3D view to the right (an alternative to dragging).
+    static let cube3dRight = LocalizedStringResource("cube3d.right", defaultValue: "Turn view right")
     /// Face editor: button that leaves the editor; the draft is kept and can be resumed.
     static let editorBack = LocalizedStringResource("editor.back", defaultValue: "Close")
     /// Face editor: button that empties the current face (except its centre).
@@ -416,6 +428,8 @@ enum Strings {
     static let settingsCoach = LocalizedStringResource("settings.coach", defaultValue: "Show entry tips again")
     /// Settings: section about how the cube and moves are shown.
     static let settingsCube = LocalizedStringResource("settings.cube", defaultValue: "Cube")
+    /// Settings, Cube section: switch between the 3D cube and the flat net in the player.
+    static let settingsCube3d = LocalizedStringResource("settings.cube3d", defaultValue: "3D cube in the player")
     /// Settings: section about stored data.
     static let settingsData = LocalizedStringResource("settings.data", defaultValue: "Data")
     /// Settings: explanation under the data section.

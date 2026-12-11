@@ -1,3 +1,4 @@
+import RubikCore
 import RubikSession
 import SwiftUI
 
@@ -12,6 +13,9 @@ struct PlayerView: View {
     @State private var showingGlossary = false
     /// Set after a pause, so the grip reminder asks the user to check their hold.
     @State private var checkGrip = false
+    /// The position last drawn, so a one-step change animates as a turn.
+    @State private var drawnPosition: Int?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// A pause longer than this makes the grip reminder prominent again (TDD §8).
     static let gripPause: Duration = .seconds(30)
@@ -24,11 +28,9 @@ struct PlayerView: View {
             ScrollView {
                 VStack(spacing: Tokens.Spacing.unit * 4) {
                     GripReminder(start: player.start, emphasized: checkGrip)
-                    CubeNetView(facelets: facelets, stickerSize: 20,
-                                highlighted: current.map { Self.positions(of: $0.face) } ?? [])
-                        .accessibilityElement()
-                        .accessibilityLabel(Text(Strings.playerTitle))
-                        .accessibilityValue(Text(progress(player)))
+                    PlayerCube(facelets: facelets, turn: turn(player, to: facelets),
+                               highlighted: current.map { Self.positions(of: $0.face) } ?? [],
+                               progress: progress(player))
                     Text(progress(player))
                         .font(.subheadline)
                         .foregroundStyle(Tokens.Colors.textSecondary)
@@ -74,6 +76,7 @@ struct PlayerView: View {
                 UIApplication.shared.isIdleTimerDisabled = phase == .active
                 if phase == .background { checkGrip = true }
             }
+            .onChange(of: player.position, initial: true) { _, position in drawnPosition = position }
             .task(id: player.position) {
                 checkGrip = false
                 if let current, UIAccessibility.isVoiceOverRunning {
@@ -83,6 +86,18 @@ struct PlayerView: View {
                 if !Task.isCancelled { checkGrip = true }
             }
         }
+    }
+
+    /// The turn from the drawn position to the current one when they are one step apart;
+    /// nil (draw at once) for a seek, a restore, or with Reduce Motion (TDD §3.4).
+    private func turn(_ player: Playback, to facelets: String) -> CubeTurn? {
+        guard !reduceMotion, let drawn = drawnPosition, abs(drawn - player.position) == 1 else { return nil }
+        let forward = player.position > drawn
+        let token = player.moves[forward ? drawn : player.position]
+        guard case .moves(let parsed)? = try? RubikCore.parseMoves(token), let move = parsed.first,
+              let cubeMove = CubeModel.Move(move) else { return nil }
+        let renderMove = forward ? cubeMove : CubeModel.Move(face: cubeMove.face, quarterTurns: 4 - cubeMove.quarterTurns)
+        return CubeTurn(move: renderMove, target: facelets, duration: renderMove.quarterTurns == 2 ? 0.40 : 0.28)
     }
 
     /// Steps one move at a time, so every committed move is persisted as usual. Stops short of
@@ -291,5 +306,70 @@ struct MoveList: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(moves.joined(separator: " ")))
+    }
+}
+
+/// The player's cube: 3D with orbit buttons and "Show hidden faces" (S2-01), or the net when
+/// 3D is off, unsupported, or fell back because turns were not smooth (TDD §3.3).
+struct PlayerCube: View {
+    static let key = "player.cube3d"
+    static let defaultValue = true
+
+    let facelets: String
+    let turn: CubeTurn?
+    let highlighted: Set<Int>
+    let progress: LocalizedStringResource
+    @AppStorage(PlayerCube.key) private var use3D = PlayerCube.defaultValue
+    @State private var showHidden = false
+    @State private var yawSteps = 0
+    @State private var fellBack = false
+
+    var body: some View {
+        VStack(spacing: Tokens.Spacing.unit * 2) {
+            if use3D && Cube3DView.isSupported {
+                Cube3DView(facelets: facelets, turn: turn, showHidden: $showHidden, yawSteps: yawSteps) {
+                    use3D = false
+                    fellBack = true
+                }
+                .frame(height: 260)
+                .frame(maxWidth: .infinity)
+                .accessibilityElement()
+                .accessibilityLabel(Text(Strings.cube3dA11y))
+                .accessibilityValue(Text(progress))
+                .accessibilityIdentifier("player.cube3d")
+                HStack(spacing: Tokens.Spacing.unit * 2) {
+                    Button { yawSteps -= 1 } label: {
+                        Label { Text(Strings.cube3dLeft) } icon: { Image(systemName: "rotate.left") }
+                            .labelStyle(.iconOnly)
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityIdentifier("cube3d.left")
+                    Button { showHidden.toggle() } label: {
+                        Text(showHidden ? Strings.cube3dFront : Strings.cube3dHidden).frame(minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("cube3d.hidden")
+                    Button { yawSteps += 1 } label: {
+                        Label { Text(Strings.cube3dRight) } icon: { Image(systemName: "rotate.right") }
+                            .labelStyle(.iconOnly)
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityIdentifier("cube3d.right")
+                }
+            } else {
+                CubeNetView(facelets: facelets, stickerSize: 20, highlighted: highlighted)
+                    .accessibilityElement()
+                    .accessibilityLabel(Text(Strings.playerTitle))
+                    .accessibilityValue(Text(progress))
+                    .accessibilityIdentifier("player.net")
+                if fellBack {
+                    Text(Strings.cube3dFallback)
+                        .font(.footnote)
+                        .foregroundStyle(Tokens.Colors.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("cube3d.fallback")
+                }
+            }
+        }
     }
 }

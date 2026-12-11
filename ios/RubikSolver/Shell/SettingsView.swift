@@ -6,6 +6,7 @@ struct SettingsView: View {
     @AppStorage(CoachOverlay.seenKey) private var coachSeen = false
     @AppStorage(GlyphOverlay.key) private var glyphs = GlyphOverlay.defaultValue
     @AppStorage(InstructionStyle.key) private var style: InstructionStyle = .sentences
+    @AppStorage(PlayerCube.key) private var cube3D = PlayerCube.defaultValue
     @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var model
     @State private var confirmingDeleteAll = false
@@ -33,6 +34,10 @@ struct SettingsView: View {
                         Text(Strings.playerStyle)
                     }
                     .accessibilityIdentifier("settings.style")
+                    if Cube3DView.isSupported {
+                        Toggle(isOn: $cube3D) { Text(Strings.settingsCube3d) }
+                            .accessibilityIdentifier("settings.cube3d")
+                    }
                     Text(Strings.settingsGlyphsFooter)
                         .font(.footnote)
                         .fixedSize(horizontal: false, vertical: true)
