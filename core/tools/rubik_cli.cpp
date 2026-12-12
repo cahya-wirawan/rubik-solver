@@ -15,6 +15,7 @@
 #include "moves.h"
 #include "notation.h"
 #include "solver.h"
+#include "vision.h"
 #include "rubik/rubik.h"
 
 static int usage() {
@@ -23,6 +24,7 @@ static int usage() {
                  "\n"
                  "commands:\n"
                  "  version              print the core API version\n"
+                 "  opencv               print the linked OpenCV version and modules (D-017)\n"
                  "  validate FACELETS    check 54 facelets in URFDLB order (TDD §6); exit 0 if valid\n"
                  "  cubies FACELETS      print cp co ep eo of 54 facelets (? = fits no piece)\n"
                  "  parse TEXT           parse move notation (grammar 1) and print the moves\n"
@@ -351,6 +353,10 @@ static int fix_bench() {
 int main(int argc, char **argv) {
     if (argc < 2) return usage();
     if (std::strcmp(argv[1], "tables") == 0 && argc == 2) return tables_cmd();
+    if (std::strcmp(argv[1], "opencv") == 0 && argc == 2) {
+        std::printf("OpenCV %s (%s)\n", rubik::vision::opencv_version().c_str(), rubik::vision::opencv_modules().c_str());
+        return 0;
+    }
     if (std::strcmp(argv[1], "version") == 0) {
         std::printf("%s\n", rubik_api_version_string());
         return 0;

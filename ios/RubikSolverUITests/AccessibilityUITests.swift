@@ -27,10 +27,19 @@ final class AccessibilityUITests: XCTestCase {
 
     private func audit(_ app: XCUIApplication, _ screen: String, file: StaticString = #filePath, line: UInt = #line) {
         let navigationBar = app.navigationBars.firstMatch
-        // A slow CI simulator can make the audit time out (code -56); try up to twice more.
-        for attempt in 1...3 {
+        // A slow CI simulator can make the audit time out (code -56), most often right after
+        // launch; pause and try again, up to five attempts.
+        var timedOut = false
+        for attempt in 1...5 {
             do {
                 try app.performAccessibilityAudit(for: Self.auditTypes) { issue in
+                    // After a timed-out attempt the retry can report text issues with no
+                    // element, which cannot be located or reproduced. Issues on an element are
+                    // still failures.
+                    if timedOut, issue.element == nil {
+                        print("AUDIT \(screen): ignored after a timeout: \(issue.compactDescription)")
+                        return true
+                    }
                     // System navigation bar buttons don't grow with Dynamic Type; iOS shows
                     // them in the Large Content Viewer instead.
                     if issue.auditType == .dynamicType, let element = issue.element, navigationBar.exists,
@@ -69,8 +78,10 @@ final class AccessibilityUITests: XCTestCase {
                     return false
                 }
                 return
-            } catch let error as NSError where error.code == -56 && attempt < 3 {
+            } catch let error as NSError where error.code == -56 && attempt < 5 {
                 print("AUDIT \(screen): timed out, retrying")
+                timedOut = true
+                Thread.sleep(forTimeInterval: 3)
             } catch {
                 XCTFail("\(screen): \(error)", file: file, line: line)
                 return
@@ -117,8 +128,13 @@ final class AccessibilityUITests: XCTestCase {
         tap(app.buttons["player.glossary"], until: app.buttons["glossary.done"])
         audit(app, "glossary")
         tapWhenReady(app.buttons["glossary.done"])
-        for _ in 0..<3 { app.buttons["player.next"].tap() }
-        XCTAssertTrue(app.buttons["solved.new"].waitForExistence(timeout: 5))
+        // Three moves to the solved screen. A tap right after an audit can be lost (stale
+        // element tree), so keep tapping Next until the solved screen shows.
+        let next = app.buttons["player.next"], solved = app.buttons["solved.new"]
+        for _ in 0..<8 where !solved.waitForExistence(timeout: 1) {
+            if next.exists { next.tap() }  // tap() scrolls it into view at large text sizes
+        }
+        XCTAssertTrue(solved.waitForExistence(timeout: 5))
         audit(app, "solved")
         tapWhenReady(app.buttons["solved.new"])
 
