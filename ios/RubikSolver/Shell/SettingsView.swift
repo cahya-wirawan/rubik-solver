@@ -90,6 +90,11 @@ struct SettingsView: View {
                         .accessibilityIdentifier("settings.coach")
                     NavigationLink { LicencesView() } label: { Text(Strings.settingsLicences) }
                         .accessibilityIdentifier("settings.licences")
+                    LabeledContent {
+                        Text(Self.appVersion).accessibilityIdentifier("settings.version")
+                    } label: {
+                        Text(Strings.settingsVersion)
+                    }
                 }
 
                 Section {
@@ -184,5 +189,16 @@ extension SettingsView {
             return
         }
         importMessage = Strings.importResult(outcome.added, outcome.skipped)
+    }
+}
+
+extension SettingsView {
+    /// "0.2.0 (412)": the marketing version from `VERSION` and the build number
+    /// (docs/VERSIONING.md), as App Store Connect and TestFlight show them.
+    static var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        return "\(version) (\(build))"
     }
 }

@@ -6,6 +6,10 @@
 
 #include "Version.xcconfig"
 
+// Build number (CFBundleVersion, docs/VERSIONING.md). make passes BUILD_NUMBER, and
+// make archive the commit count; plain Xcode builds get 1.
+CURRENT_PROJECT_VERSION = 1
+
 BUNDLE_ID_PREFIX = com.example
 DEVELOPMENT_TEAM =
 CODE_SIGN_STYLE = Automatic

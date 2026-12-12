@@ -72,6 +72,11 @@
       "en": "Open-source licences",
       "de": "Open-Source-Lizenzen"
     },
+    "settings.version": {
+      "comment": "Settings: label of the row showing the app version, e.g. 0.2.0 (412).",
+      "en": "Version",
+      "de": "Version"
+    },
     "licences.intro": {
       "comment": "Licence screen: explanation above the list.",
       "en": "This app includes the following open-source software. Each licence is shown in full, as its authors require.",

@@ -516,6 +516,8 @@ enum Strings {
     static let settingsThemeSystem = LocalizedStringResource("settings.theme.system", defaultValue: "Automatic")
     /// Navigation title of the Settings screen, and the label of the button that opens it.
     static let settingsTitle = LocalizedStringResource("settings.title", defaultValue: "Settings")
+    /// Settings: label of the row showing the app version, e.g. 0.2.0 (412).
+    static let settingsVersion = LocalizedStringResource("settings.version", defaultValue: "Version")
     /// Solve home: one line under the demo button.
     static let solveDemoBody = LocalizedStringResource("solve.demo.body", defaultValue: "See how a solution is shown, step by step.")
     /// Solve home: button that starts the demo (a fixed scrambled cube) so people without a cube can see the player.

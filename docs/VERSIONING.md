@@ -49,6 +49,8 @@ only accepts numeric `X.Y.Z` marketing versions. Betas are distinguished by buil
   increasing integer, never reset between versions. `make archive` defaults it to the number
   of commits on the current branch (`git rev-list --count HEAD`); archive from `main` so it
   only grows.
+  Other `make` targets use `BUILD_NUMBER` (default 1); a plain Xcode build gets 1 from
+  `ios/Config/Base.xcconfig`. Settings shows both as "VERSION (build)".
 - **Android (if ported):** `versionName` = `VERSION`, `versionCode` monotonically increasing.
 
 ## Internal format and interface versions
