@@ -29,6 +29,7 @@ struct ScanRecorderView: View {
     @State private var torch = false
     @State private var locked = false
     @State private var conditionFace: Character = "F"
+    @State private var saved: [RecordedSession] = []
 
     private static let kinds = ["stickered", "stickerless", "tiled", "other"]
     private static let lightings = ["daylight", "warm-lamp", "cool-ceiling"]
@@ -109,14 +110,39 @@ struct ScanRecorderView: View {
             } footer: {
                 if let message { Text(message) }
             }
+            let label = setup.cubeLabel.trimmingCharacters(in: .whitespaces)
+            let earlier = saved.filter {
+                $0.cube.label == label && RecordingFormat.mayReuseState(of: $0.set, in: setup.set)
+            }
+            if !earlier.isEmpty {
+                Section {
+                    ForEach(earlier, id: \.id) { session in
+                        Button {
+                            begin(reusing: session)
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text("\(session.set), \(session.lighting)")
+                                Text(session.id).font(.caption.monospaced()).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Same state as an earlier session of cube \(label)")
+                } footer: {
+                    Text(setup.set == "development"
+                         ? "Development sessions may only keep a development state, never a held-out one."
+                         : "Leave the cube as it was; every face is still checked before it is recorded.")
+                }
+            }
         }
+        .onAppear { saved = RecordingFormat.savedSessions() }
     }
 
-    private func begin() {
+    private func begin(reusing earlier: RecordedSession? = nil) {
         setup.cubeLabel = setup.cubeLabel.trimmingCharacters(in: .whitespaces)
         lastLabel = setup.cubeLabel
         do {
-            recorder = try ScanRecorder(setup: setup)
+            recorder = try ScanRecorder(setup: setup, reusing: earlier)
             message = nil
             step = .scramble
         } catch {
@@ -129,8 +155,13 @@ struct ScanRecorderView: View {
     private var scrambleScreen: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Spacing.unit * 2) {
-                Text("Start from a solved cube, U centre (white) on top, F centre (green) towards you. "
-                     + "Apply these moves:")
+                if let earlier = recorder?.reusing {
+                    Text("Keep the cube in the state of session \(earlier.id) (\(earlier.set), \(earlier.lighting)). "
+                         + "It was reached from solved, U centre (white) on top, F centre (green) towards you, with:")
+                } else {
+                    Text("Start from a solved cube, U centre (white) on top, F centre (green) towards you. "
+                         + "Apply these moves:")
+                }
                 Text(recorder?.scramble ?? "")
                     .font(.title2.monospaced().bold())
                     .textSelection(.enabled)
@@ -140,7 +171,7 @@ struct ScanRecorderView: View {
                 }
                 Text("Session \(recorder?.id ?? "")").font(.caption.monospaced())
                 HStack {
-                    Button("Scrambled") {
+                    Button(recorder?.reusing == nil ? "Scrambled" : "Cube is in this state") {
                         recorder?.startClock()
                         step = .face(0)
                     }

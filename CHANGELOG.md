@@ -33,6 +33,11 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Scan recorder: a session can keep the cube state of an earlier session of the same cube,
+  so each cube is scrambled once per set (S3-05, #50). Held-out sessions may reuse trial or
+  held-out states, development sessions only development states; `register-development` and
+  `make recordings-check` reject a development session with a held-out state.
+
 - Scan recordings tooling (S3-05, #50; protocol and format in `docs/scan-recordings.md`):
   a Debug-only scan recorder (Settings › Developer) that records bursts of guide-cropped
   camera frames per face against a scramble's ground truth; `scripts/scan_recordings.py`

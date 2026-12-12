@@ -24,6 +24,13 @@ that was never used for tuning. The plan (M3 goal) adds: record the held-out set
    random 25-move scramble, the cube is scrambled from solved by hand, and the expected
    state (computed by the core) is confirmed face by face against the physical cube before
    each face is recorded. A session with a face that does not match is discarded.
+6. **A cube state may be reused, but never across the held-out/development line.** To save
+   scrambling, a session can keep the state of an earlier session of the same cube
+   ("Same state as an earlier session" in the recorder): held-out sessions may keep a trial
+   or held-out state, development sessions only a development state. A development session
+   with a held-out state would let calibration see the held-out pictures' sticker layout;
+   `register-development` rejects it and `make recordings-check` fails on it. In practice:
+   scramble once per cube for the held-out set and once more per cube for development.
 
 ## Sets
 
@@ -48,7 +55,8 @@ Lighting setups (one per session):
 | Held-out | 12: each cube × each lighting | Six faces, one `normal` burst each |
 | Development | 12: each cube × each lighting | Six faces, one `normal` burst each; in at least one session per cube also the six condition bursts below |
 
-Use a fresh scramble for every session (the recorder makes one). Keep the phone at a
+Each cube needs one scramble per set (rule 6): record its three lighting sessions with the
+same state, keeping the cube untouched in between. Keep the phone at a
 natural scanning distance (the face filling most of the guide), hand-held.
 
 Condition bursts (development only), each on any face, to calibrate the quality flags:
@@ -68,7 +76,8 @@ Condition bursts (development only), each on any face, to calibrate the quality 
 1. Choose the set, cube label and kind, lighting, optional note.
 2. Scramble: the screen shows 25 moves. Start from a solved cube held with the U centre
    (white on a standard cube) on top and the F centre (green) towards you, apply the moves,
-   and confirm.
+   and confirm. Or, under "Same state as an earlier session", pick a session of the same
+   cube (allowed sets only, rule 6) and leave the cube as it is.
 3. Faces in scan order `F R B L U D` (TDD §7.1). For each face the screen shows the
    expected 3×3 (letters and default colours) and how to hold the cube:
    - F: U on top, F towards the camera.

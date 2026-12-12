@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import stat
 import sys
 import tempfile
@@ -13,6 +14,8 @@ import scan_recordings as sr
 SOLVED = "".join(c * 9 for c in sr.FACES)
 # A legal-looking state (counts and centres are what the scripts check): U and R rows swapped.
 SCRAMBLED = "RRRUUUUUU" + "UUURRRRRR" + SOLVED[18:]
+# The default development state: never a held-out state (docs/scan-recordings.md, rule 6).
+DEV_STATE = SOLVED[:9] + "RRRRRRFFF" + "FFFFFFRRR" + SOLVED[27:]
 W, H = 8, 6  # tiny frames: 48 luma bytes + 2 * 4 * 3 chroma bytes
 LOCK = "2026-12-14T10:00:00Z"
 _counter = [0]
@@ -35,7 +38,7 @@ def normal_result(**measures):
             "milliseconds": 1.0}
 
 
-def make_session(root, set_name, sid, created="2026-12-15T09:00:00Z", facelets=SCRAMBLED, bursts=None,
+def make_session(root, set_name, sid, created="2026-12-15T09:00:00Z", facelets=None, bursts=None,
                  frames_per_burst=6, results=None, measures_for=None):
     """Writes <root>/<set>/<sid>/ with raw-DEFLATE NV12 frames.
 
@@ -44,6 +47,8 @@ def make_session(root, set_name, sid, created="2026-12-15T09:00:00Z", facelets=S
     """
     folder = Path(root) / set_name / sid
     folder.mkdir(parents=True)
+    if facelets is None:
+        facelets = DEV_STATE if set_name == "development" else SCRAMBLED
     if bursts is None:
         bursts = [(f, "normal", True) for f in "FRBLUD"]
     out = []
@@ -309,6 +314,21 @@ class LockAndRegister(Base):
         self.assertEqual(self.run_cmd("register-development"), 1)
         self.assertFalse(sr.manifest_path(self.spec, "development").exists())
 
+    def test_register_rejects_heldout_cube_states(self):
+        self.lock()  # held-out state: SCRAMBLED
+        make_session(self.root, "development", "20261215-090000-bbbb", facelets=SCRAMBLED)  # same state
+        self.assertEqual(self.run_cmd("register-development"), 1)
+        self.assertIsNone(sr.load_manifest(self.spec, "development"))
+        shutil.rmtree(self.root / "development" / "20261215-090000-bbbb")
+        make_session(self.root, "development", "20261215-090000-cccc")  # DEV_STATE
+        self.assertEqual(self.run_cmd("register-development"), 0)
+        # The CI check catches a held-out state slipped into development.json by hand.
+        dev = sr.load_manifest(self.spec, "development")
+        dev["sessions"][0]["facelets"] = SCRAMBLED
+        sr.write_json(sr.manifest_path(self.spec, "development"), dev)
+        errors = sr.check(self.spec, self.tmp / "missing-rubik", None)[0]
+        self.assertTrue(any("held-out cube state" in e for e in errors), errors)
+
     def test_register_rejects_heldout_ids(self):
         self.lock()
         make_session(self.root, "development", "20261212-150000-aaaa")
@@ -446,8 +466,8 @@ class Fixtures(Base):
                                     ("20261215-090000-aaaa-U-normal-2.nv12.deflate", [])])
         data = json.loads(sr.fixtures_path(self.spec).read_text())
         dim = data["fixtures"][0]
-        self.assertEqual((dim["face"], dim["condition"], dim["letters"]), ("R", "dim", "UUURRRRRR"))
-        self.assertEqual(data["fixtures"][1]["letters"], "RRRUUUUUU")
+        self.assertEqual((dim["face"], dim["condition"], dim["letters"]), ("R", "dim", "RRRRRRFFF"))
+        self.assertEqual(data["fixtures"][1]["letters"], "UUUUUUUUU")
         self.assertEqual(sr.check(self.spec, self.cli, None)[0], [])
 
         # The CLI now disagrees with the recorded expectation.

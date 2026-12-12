@@ -157,6 +157,37 @@ enum RecordingFormat {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         return try encoder.encode(session)
     }
+
+    /// The saved sessions in Documents/recordings/<set>/<id>/session.json, newest first.
+    static func savedSessions() -> [RecordedSession] {
+        guard let documents = try? FileManager.default.url(for: .documentDirectory, in: .userDomainMask,
+                                                           appropriateFor: nil, create: false) else { return [] }
+        let root = documents.appendingPathComponent("recordings", isDirectory: true)
+        let fm = FileManager.default
+        var sessions: [RecordedSession] = []
+        for set in (try? fm.contentsOfDirectory(atPath: root.path)) ?? [] {
+            let folder = root.appendingPathComponent(set, isDirectory: true)
+            for id in (try? fm.contentsOfDirectory(atPath: folder.path)) ?? [] {
+                let file = folder.appendingPathComponent(id).appendingPathComponent("session.json")
+                if let data = try? Data(contentsOf: file),
+                   let session = try? JSONDecoder().decode(RecordedSession.self, from: data) {
+                    sessions.append(session)
+                }
+            }
+        }
+        return sessions.sorted { $0.created > $1.created }
+    }
+
+    /// Whether a session of `set` may keep the cube state of an earlier session of `earlier`:
+    /// development states must never be held-out (or trial) states, so the calibration never
+    /// sees the held-out pictures' sticker layout (docs/scan-recordings.md, rule 6).
+    static func mayReuseState(of earlier: String, in set: String) -> Bool {
+        switch set {
+        case "development": return earlier == "development"
+        case "heldout": return earlier == "heldout" || earlier == "trial"
+        default: return true
+        }
+    }
 }
 
 // MARK: session.json

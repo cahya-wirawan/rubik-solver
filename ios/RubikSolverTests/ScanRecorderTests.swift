@@ -211,4 +211,15 @@ private struct SeededGenerator: RandomNumberGenerator {
     #expect(live["grid_found"] as? Bool == true)
     #expect(try JSONDecoder().decode(RecordedSession.self, from: data) == session)
 }
+/// Held-out sessions may keep a trial or held-out cube state; development ones only a
+/// development state, so calibration never sees a held-out sticker layout.
+@Test func cubeStatesAreReusedOnlyWithinTheAllowedSets() {
+    #expect(RecordingFormat.mayReuseState(of: "trial", in: "heldout"))
+    #expect(RecordingFormat.mayReuseState(of: "heldout", in: "heldout"))
+    #expect(!RecordingFormat.mayReuseState(of: "development", in: "heldout"))
+    #expect(RecordingFormat.mayReuseState(of: "development", in: "development"))
+    #expect(!RecordingFormat.mayReuseState(of: "heldout", in: "development"))
+    #expect(!RecordingFormat.mayReuseState(of: "trial", in: "development"))
+    #expect(RecordingFormat.mayReuseState(of: "heldout", in: "trial"))
+}
 #endif
