@@ -33,6 +33,14 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Camera pipeline (S3-06, #51): `ios/RubikSolver/Scan/CameraPipeline.swift` runs the back
+  camera at 1080p/30 fps in full-range 4:2:0, analyses at most 15 frames per second with
+  `RubikCore.analyzeFrame` off the main thread, drops late frames instead of queueing them,
+  follows device rotation, locks exposure, white balance and focus on request, drives the
+  torch, and recovers from interruptions and media-services resets. Debug builds add a
+  Developer › Camera pipeline screen and the `-camera-soak MINUTES` launch argument, which
+  writes a leak report to `Documents/camera-soak.json`.
+
 - Frame analysis for the camera scan (S3-02, #47, TDD §7.1 step 2): `rubik_analyze_frame`
   (C API 0.8.0) finds a cube face's 3x3 grid in the guide region of one camera frame (BGRA,
   RGBA, or YUV 4:2:0 with any strides, video or full range, BT.601 or BT.709; sensor rotation
@@ -150,6 +158,10 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
   - `make store-screenshots` writes all captures from a 6.9-inch simulator.
 
 ### Fixed
+
+- `make ios-build` (generic simulator destination) failed to link after S3-02, since the
+  OpenCV xcframework is arm64 only; the project now excludes x86_64 for simulator SDKs
+  (S3-06, #51).
 
 - Licence names on the open-source licences screen grow with Dynamic Type (the list's
   default header style did not, per the accessibility audit).
