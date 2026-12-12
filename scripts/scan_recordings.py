@@ -474,6 +474,7 @@ def register_development(root, heldout, development, now):
     """
     locked = parse_time(heldout["locked"])
     heldout_ids = {s["id"] for s in heldout["sessions"]}
+    heldout_states = {s["facelets"] for s in heldout["sessions"]}
     registered = {s["id"]: s for s in (development or {}).get("sessions", [])}
     problems, warnings, added = [], [], []
     for folder in local_sessions(root, "development"):
@@ -494,6 +495,9 @@ def register_development(root, heldout, development, now):
         if parse_time(s["created"]) <= locked:
             problems.append("{}: created {} is not after the held-out lock {}".format(
                 sid, s["created"], heldout["locked"]))
+            continue
+        if s["facelets"] in heldout_states:
+            problems.append("{}: its cube state is a held-out state; scramble anew (rule 6)".format(sid))
             continue
         added.append(manifest_entry(folder, s))
     if problems:
@@ -833,6 +837,10 @@ def check(spec, cli, pinned):
                     errors.append("development session {} was created before the held-out lock".format(s["id"]))
             for sid in sorted(dev_ids & heldout_ids):
                 errors.append("session {} is in both manifests".format(sid))
+            heldout_states = {s["facelets"] for s in manifests["heldout"]["sessions"]}
+            for s in dev["sessions"]:
+                if s["facelets"] in heldout_states:
+                    errors.append("development session {} has a held-out cube state".format(s["id"]))
     errors += check_fixtures(spec, cli, dev_ids, heldout_ids, notes)
     return errors, notes
 

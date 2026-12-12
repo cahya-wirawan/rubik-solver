@@ -27,13 +27,22 @@ final class ScanRecorder {
     private(set) var bursts: [RecordedBurst] = []
     let staging: URL
 
-    init(setup: Setup) throws {
+    /// The earlier session whose cube state this one keeps (nil: a new scramble).
+    let reusing: RecordedSession?
+
+    init(setup: Setup, reusing earlier: RecordedSession? = nil) throws {
         self.setup = setup
+        reusing = earlier
         created = Date()
         id = RecordingFormat.sessionID(date: created, suffix: UInt16.random(in: 0...UInt16.max))
-        var generator = SystemRandomNumberGenerator()
-        scramble = RecordingFormat.scramble(using: &generator)
-        facelets = try RecordingFormat.facelets(after: scramble)
+        if let earlier {
+            scramble = earlier.scramble
+            facelets = try RecordingFormat.facelets(after: scramble)  // recomputed, not trusted
+        } else {
+            var generator = SystemRandomNumberGenerator()
+            scramble = RecordingFormat.scramble(using: &generator)
+            facelets = try RecordingFormat.facelets(after: scramble)
+        }
         Self.removeAbandonedStaging()
         staging = FileManager.default.temporaryDirectory.appendingPathComponent("recording-\(id)", isDirectory: true)
         try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
