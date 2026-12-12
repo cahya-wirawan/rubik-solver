@@ -44,6 +44,8 @@ jobs:
         run: make opencv && python3 scripts/build_opencv.py check
       - name: Core tests
         run: make core
+      - name: Scan recording manifests and fixtures (held-out pin, fixtures through the CLI)
+        run: make recordings-check
       - name: Core tests with ASan and UBSan
         run: make core-sanitize
       - name: Oracle tests and fixture freshness

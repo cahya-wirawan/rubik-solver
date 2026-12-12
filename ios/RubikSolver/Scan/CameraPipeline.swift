@@ -66,6 +66,29 @@ final class CameraPipeline: NSObject, @unchecked Sendable, AVCaptureVideoDataOut
         let milliseconds: Double
     }
 
+    /// The scan guide: a centred square, as fractions of the upright 1080x1920 frame.
+    static let scanGuide = CGRect(x: 0.1, y: 0.5 - 0.45 / 2, width: 0.8, height: 0.45)
+
+    /// Receives each analysed frame on the analysis queue, synchronously, right after its
+    /// analysis: the buffer, the analysis, the rotation analysis used (clockwise degrees that
+    /// turn the buffer upright) and the presentation time in seconds (host clock). The buffer
+    /// is valid only during the call: copy what is needed, never keep it (S3-06: a held
+    /// buffer starves the camera). Used by the Debug scan recorder (S3-05).
+    typealias FrameTap = @Sendable (_ buffer: CVPixelBuffer, _ analysis: FrameAnalysis, _ rotation: Int,
+                                    _ time: Double) -> Void
+
+    /// The camera's capture settings at one moment (scan recordings, S3-05).
+    struct CaptureSettings: Equatable, Sendable {
+        var iso: Double = 0
+        var exposureMilliseconds: Double = 0
+        /// Device white balance gains R, G, B.
+        var whiteBalance: [Double] = [1, 1, 1]
+        var lensPosition: Double = 0
+        var torch = false
+        /// Exposure, white balance and focus locked by `lockCapture`.
+        var locked = false
+    }
+
     /// Called on the main actor for each analysed frame.
     @MainActor var onUpdate: ((Update) -> Void)?
     /// Called on the main actor when the state changes.
@@ -83,14 +106,39 @@ final class CameraPipeline: NSObject, @unchecked Sendable, AVCaptureVideoDataOut
     private var observers: [NSObjectProtocol] = []
     private var rotationCoordinator: AVCaptureDevice.RotationCoordinator?
     private var rotationObservation: NSKeyValueObservation?
+    private var captureLocked = false
     private let torch = OSAllocatedUnfairLock(initialState: false)
     // Analysis-queue state.
     private var gate = AnalysisGate(interval: 1.0 / 15)
     // Read on the analysis queue, written from the main actor.
-    private let settings = OSAllocatedUnfairLock(initialState: (guide: CGRect?.none, rotation: 90))
+    private struct Settings {
+        var guide: CGRect?
+        var rotation = 90
+        var tap: FrameTap?
+    }
+    private let settings = OSAllocatedUnfairLock(initialState: Settings())
 
     /// The guide region in the upright image (fractions), or nil for the whole frame.
     func setGuide(_ guide: CGRect?) { settings.withLock { $0.guide = guide } }
+
+    /// Installs (or with nil removes) the frame tap; see `FrameTap`.
+    func setFrameTap(_ tap: FrameTap?) { settings.withLock { $0.tap = tap } }
+
+    /// The current capture settings, read on the session queue; nil before the camera is
+    /// configured.
+    func captureSettings() async -> CaptureSettings? {
+        await withCheckedContinuation { continuation in
+            sessionQueue.async { [self] in
+                guard let device else { return continuation.resume(returning: nil) }
+                let gains = device.deviceWhiteBalanceGains
+                continuation.resume(returning: CaptureSettings(
+                    iso: Double(device.iso), exposureMilliseconds: device.exposureDuration.seconds * 1000,
+                    whiteBalance: [Double(gains.redGain), Double(gains.greenGain), Double(gains.blueGain)],
+                    lensPosition: Double(device.lensPosition), torch: device.hasTorch && device.torchMode == .on,
+                    locked: captureLocked))
+            }
+        }
+    }
 
     /// Whether the camera has a torch (known once the camera has started).
     var hasTorch: Bool { torch.withLock { $0 } }
@@ -203,6 +251,7 @@ final class CameraPipeline: NSObject, @unchecked Sendable, AVCaptureVideoDataOut
             if device.isWhiteBalanceModeSupported(balance) { device.whiteBalanceMode = balance }
             let focus: AVCaptureDevice.FocusMode = locked ? .locked : .continuousAutoFocus
             if device.isFocusModeSupported(focus) { device.focusMode = focus }
+            captureLocked = locked
         }
     }
 
@@ -250,7 +299,7 @@ final class CameraPipeline: NSObject, @unchecked Sendable, AVCaptureVideoDataOut
             $0.maxInFlight = max($0.maxInFlight, $0.inFlight)
         }
         defer { stats.update { $0.inFlight -= 1 } }
-        let (guide, rotation) = settings.withLock { ($0.guide, $0.rotation) }
+        let (guide, rotation, tap) = settings.withLock { ($0.guide, $0.rotation, $0.tap) }
         let clock = ContinuousClock()
         let started = clock.now
         guard let analysis = try? RubikCore.analyzeFrame(buffer, rotation: rotation, guide: guide) else { return }
@@ -261,6 +310,7 @@ final class CameraPipeline: NSObject, @unchecked Sendable, AVCaptureVideoDataOut
             $0.analysisMilliseconds.append(milliseconds)
             if $0.analysisMilliseconds.count > 600 { $0.analysisMilliseconds.removeFirst() }
         }
+        tap?(buffer, analysis, rotation, time)
         let update = Update(analysis: analysis, milliseconds: milliseconds)
         Task { @MainActor [weak self] in self?.onUpdate?(update) }
     }

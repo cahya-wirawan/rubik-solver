@@ -148,6 +148,7 @@ struct SettingsView: View {
                 Section {
                     NavigationLink("Bridge spike") { BridgeSpikeView() }
                     NavigationLink("Camera pipeline") { CameraSoakView() }
+                    NavigationLink("Scan recorder") { ScanRecorderView() }
                     NavigationLink("Design tokens") { TokenPreviewView() }
                     NavigationLink("Renderer spike") { RendererSpikeView() }
                     NavigationLink("Session controller") { SessionSpikeView() }

@@ -10,7 +10,7 @@ IOS_DESTINATION ?= platform=iOS Simulator,id=$(shell python3 scripts/pick_simula
 XCODEBUILD := xcodebuild -project ios/RubikSolver.xcodeproj -scheme RubikSolver \
 	-derivedDataPath $(BUILD_DIR)/ios CURRENT_PROJECT_VERSION=$(BUILD_NUMBER) CODE_SIGNING_ALLOWED=NO
 
-.PHONY: release-build archive upload help all opencv opencv-size core core-sanitize oracle oracle-compare solver-corpus fixtures tokens tokens-check strings strings-check swift-test ios ios-build ios-project store-screenshots app-icon size-check privacy-check sounds clean
+.PHONY: release-build archive upload help all opencv opencv-size core core-sanitize oracle oracle-compare solver-corpus fixtures tokens tokens-check strings strings-check swift-test ios ios-build ios-project store-screenshots app-icon size-check privacy-check sounds recordings-check clean
 
 help:
 	@echo "make opencv         build the pinned minimal OpenCV into deps/opencv (once; later runs check it)"
@@ -19,6 +19,7 @@ help:
 	@echo "make core-sanitize  same, with AddressSanitizer and UBSan"
 	@echo "make oracle         run the independent move oracle's tests"
 	@echo "make oracle-compare build the core and compare its moves with the oracle (200 random states)"
+	@echo "make recordings-check  scan recording manifests, held-out pin and recording fixtures (docs/scan-recordings.md)"
 	@echo "make solver-corpus  Release CLI: solve spec/fixtures/solver-corpus.txt, replay with the oracle, report per group"
 	@echo "make fixtures       regenerate spec/fixtures/{moves,cubies,validation,solver-corpus,fix-corpus}.txt from the oracle"
 	@echo "make tokens         regenerate ios/RubikSolver/Generated/Tokens.swift from spec/tokens"
@@ -64,6 +65,11 @@ oracle:
 
 oracle-compare: core
 	python3 scripts/compare_core_oracle.py $(BUILD_DIR)/core/rubik
+
+# Scan recordings (S3-05): the committed manifests, the held-out pin and the recording fixtures
+# (run through the CLI). Needs no local recordings.
+recordings-check: core
+	python3 scripts/scan_recordings.py check --cli $(BUILD_DIR)/core/rubik
 
 # Desktop corpus check (S1-05); not in CI (S1-07 adds a nightly job).
 solver-corpus: opencv
