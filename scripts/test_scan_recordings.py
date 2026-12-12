@@ -163,6 +163,15 @@ class Helpers(unittest.TestCase):
                                                  "connection": {"state": "connected"}}},
         ]}}
         self.assertEqual(sr.connected_devices(listing), [("PHONE", "My iPhone")])
+        # No active tunnel: a paired phone is reachable on demand; an unpaired one is not.
+        idle = {"result": {"devices": [
+            {"identifier": "IDLE", "hardwareProperties": {"reality": "physical"},
+             "connectionProperties": {"tunnelState": "disconnected", "pairingState": "paired"},
+             "deviceProperties": {"name": "Idle iPhone"}},
+            {"identifier": "OLD", "hardwareProperties": {"reality": "physical"},
+             "connectionProperties": {"tunnelState": "disconnected", "pairingState": "unpaired"}},
+        ]}}
+        self.assertEqual(sr.connected_devices(idle), [("IDLE", "Idle iPhone")])
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "Signing.local.xcconfig"
             self.assertIsNone(sr.bundle_prefix(path))

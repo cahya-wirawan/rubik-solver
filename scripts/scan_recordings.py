@@ -559,17 +559,28 @@ def import_sessions(source, root):
 
 
 def connected_devices(devices_json):
-    """Physical devices with a connected tunnel from `devicectl list devices --json-output`."""
-    found = []
+    """Physical devices `devicectl` can reach, from `devicectl list devices --json-output`.
+
+    Devices with an active tunnel come first; if there are none, paired devices whose tunnel is
+    idle (devicectl brings it up on demand, e.g. an iPhone paired over the local network).
+    """
+    connected, paired = [], []
     for d in devices_json.get("result", {}).get("devices", []):
         props = d.get("properties", {})
         hw = props.get("hardware") or d.get("hardwareProperties", {})
         conn = props.get("connection") or {}
-        state = conn.get("state") or d.get("connectionProperties", {}).get("tunnelState")
-        if hw.get("reality") == "physical" and state == "connected":
-            name = (props.get("device") or {}).get("name") or d.get("deviceProperties", {}).get("name", "")
-            found.append((d.get("identifier") or hw.get("udid"), name))
-    return found
+        legacy = d.get("connectionProperties", {})
+        state = conn.get("state") or legacy.get("tunnelState")
+        pairing = conn.get("pairingState") or legacy.get("pairingState")
+        if hw.get("reality") != "physical":
+            continue
+        name = (props.get("device") or {}).get("name") or d.get("deviceProperties", {}).get("name", "")
+        entry = (d.get("identifier") or hw.get("udid"), name)
+        if state == "connected":
+            connected.append(entry)
+        elif pairing == "paired":
+            paired.append(entry)
+    return connected or paired
 
 
 def bundle_prefix(xcconfig):
