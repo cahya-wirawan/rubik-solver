@@ -25,7 +25,7 @@ struct CameraSoakView: View {
     @State private var locked = false
 
     /// The guide: a centred square, as fractions of the upright 1080x1920 frame.
-    static let guide = CGRect(x: 0.1, y: 0.5 - 0.45 / 2, width: 0.8, height: 0.45)
+    static let guide = CameraPipeline.scanGuide
 
     struct Soak {
         var minutes: Double
@@ -184,7 +184,7 @@ struct CameraSoakView: View {
 }
 
 /// The camera preview, levelled by the device's rotation coordinator.
-private struct CameraPreview: UIViewRepresentable {
+struct CameraPreview: UIViewRepresentable {
     let session: AVCaptureSession
 
     final class PreviewView: UIView {
@@ -214,7 +214,7 @@ private struct CameraPreview: UIViewRepresentable {
 }
 
 /// The guide square and the detected grid, for a portrait 9:16 frame filling the view.
-private struct GuideOverlay: View {
+struct GuideOverlay: View {
     let guide: CGRect
     let analysis: FrameAnalysis?
 

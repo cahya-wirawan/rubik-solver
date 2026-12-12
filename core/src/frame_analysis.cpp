@@ -549,11 +549,21 @@ bool frame_is_valid(const rubik_frame &f) {
     }
 }
 
-void analyze_frame(const rubik_frame &frame, rubik_frame_analysis &out) {
+void analyze_frame(const rubik_frame &frame, rubik_frame_analysis &out, const FrameThresholds &limits,
+                   FrameMeasures *measures) {
     out = rubik_frame_analysis{};
-    const FrameThresholds &limits = frame_thresholds();
+    FrameMeasures m;
+    // Every return path hands the measures over.
+    struct Report {
+        FrameMeasures &m;
+        FrameMeasures *target;
+        ~Report() {
+            if (target) *target = m;
+        }
+    } report{m, measures};
     const Working w = read_working(frame);
     out.brightness = mean_luma(w.bgr);
+    m.brightness = out.brightness;
     if (out.brightness < limits.low_light) out.quality |= RUBIK_FRAME_LOW_LIGHT;
 
     Grid grid;
@@ -561,6 +571,7 @@ void analyze_frame(const rubik_frame &frame, rubik_frame_analysis &out) {
     if (!found) {
         out.quality |= RUBIK_FRAME_NO_GRID;
         out.sharpness = sharpness(w.bgr);
+        m.sharpness = out.sharpness;
         if (out.sharpness < limits.blur) out.quality |= RUBIK_FRAME_BLUR;
         return;
     }
@@ -580,29 +591,38 @@ void analyze_frame(const rubik_frame &frame, rubik_frame_analysis &out) {
         for (int col = 0; col < 3; ++col) {
             rubik_cell_sample &cell = out.cells[row * 3 + col];
             sample_cell(rect, lab, row, col, cell, glare_pixels, total_pixels);
+            m.max_cell_glare = std::max(m.max_cell_glare, cell.glare);
             if (cell.glare > limits.cell_glare) out.quality |= RUBIK_FRAME_GLARE;
         }
     }
     out.glare = total_pixels ? static_cast<float>(glare_pixels) / static_cast<float>(total_pixels) : 0.0f;
     out.sharpness = sharpness(rect);
+    m.sharpness = out.sharpness;
     if (out.sharpness < limits.blur) out.quality |= RUBIK_FRAME_BLUR;
 
     // Geometry flags, in working pixels.
     const double guide_side = static_cast<double>(std::min(w.bgr.cols, w.bgr.rows));
     const double margin = limits.clipped_margin * guide_side;
     bool skewed = false;
+    double nearest_edge = guide_side;
     for (size_t k = 0; k < 4; ++k) {
         const cv::Point2d p = grid.corners[k];
+        nearest_edge = std::min({nearest_edge, p.x, p.y, w.bgr.cols - 1 - p.x, w.bgr.rows - 1 - p.y});
         if (p.x < margin || p.y < margin || p.x > w.bgr.cols - 1 - margin || p.y > w.bgr.rows - 1 - margin) {
             out.quality |= RUBIK_FRAME_CLIPPED;
         }
         const cv::Point2d prev = grid.corners[(k + 3) % 4], next = grid.corners[(k + 1) % 4];
-        if (std::abs(angle_deg(prev - p, next - p) - 90.0) > limits.skew_angle_deg) skewed = true;
+        const double angle_error = std::abs(angle_deg(prev - p, next - p) - 90.0);
+        m.max_angle_error = std::max(m.max_angle_error, static_cast<float>(angle_error));
+        if (angle_error > limits.skew_angle_deg) skewed = true;
     }
+    m.corner_margin = static_cast<float>(nearest_edge / guide_side);
     // Foreshortening: the mid-lines joining opposite sides' midpoints.
     const cv::Point2d across = (grid.corners[1] + grid.corners[2] - grid.corners[0] - grid.corners[3]) * 0.5;
     const cv::Point2d down = (grid.corners[3] + grid.corners[2] - grid.corners[0] - grid.corners[1]) * 0.5;
     const double mid_a = std::hypot(across.x, across.y), mid_b = std::hypot(down.x, down.y);
+    m.aspect = static_cast<float>(std::min(mid_a, mid_b) / std::max(mid_a, mid_b));
+    m.size = static_cast<float>(std::max(mid_a, mid_b) / guide_side);
     if (std::min(mid_a, mid_b) < limits.skew_aspect * std::max(mid_a, mid_b)) skewed = true;
     if (skewed) out.quality |= RUBIK_FRAME_SKEWED;
     // Size by the longer mid-line, so a face seen at an angle is skewed, not small.

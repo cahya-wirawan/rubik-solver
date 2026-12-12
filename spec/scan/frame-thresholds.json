@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "source": "provisional: set on the synthetic scenes in spec/fixtures/frames.txt (S3-02). scripts/calibrate_scan.py --write replaces them from development recordings only (S3-05).",
+  "development_manifest_sha256": null,
+  "thresholds": {
+    "low_light": 0.14,
+    "blur": 0.03,
+    "cell_glare": 0.2,
+    "clipped_margin": 0.01,
+    "too_small": 0.4,
+    "skew_aspect": 0.6,
+    "skew_angle_deg": 40.0
+  },
+  "evidence": {}
+}

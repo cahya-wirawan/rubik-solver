@@ -26,7 +26,23 @@ const FrameThresholds &frame_thresholds();
 // rotation, guide region). rubik_analyze_frame returns INVALID_ARGUMENT when it is not.
 bool frame_is_valid(const rubik_frame &frame);
 
-// Fills `out` for a valid frame.
-void analyze_frame(const rubik_frame &frame, rubik_frame_analysis &out);
+// The raw value behind each quality flag, for calibration (S3-05; `rubik analyze --json`).
+// A flag is set when its measure crosses the matching FrameThresholds field. Geometry
+// measures are 0 when no grid was found.
+struct FrameMeasures {
+    float brightness = 0;        // vs low_light
+    float sharpness = 0;         // vs blur
+    float max_cell_glare = 0;    // vs cell_glare
+    float corner_margin = 0;     // nearest grid corner to the guide edge, fraction of the guide's
+                                 // shorter side (negative never happens: corners lie inside); vs clipped_margin
+    float size = 0;              // longer mid-line / guide's shorter side; vs too_small
+    float aspect = 0;            // shorter / longer mid-line; vs skew_aspect
+    float max_angle_error = 0;   // largest |corner angle - 90| in degrees; vs skew_angle_deg
+};
+
+// Fills `out` for a valid frame, flagging against `limits`; `measures`, if given, receives the
+// values the flags were decided on.
+void analyze_frame(const rubik_frame &frame, rubik_frame_analysis &out,
+                   const FrameThresholds &limits = frame_thresholds(), FrameMeasures *measures = nullptr);
 
 }  // namespace rubik::vision

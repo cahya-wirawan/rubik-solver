@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "cube_model.h"
+#include "frame_analysis.h"
 #include "moves.h"
 #include "notation.h"
 #include "solver.h"
@@ -25,7 +26,9 @@ static int usage() {
                  "commands:\n"
                  "  version              print the core API version\n"
                  "  opencv               print the linked OpenCV version and modules (D-017)\n"
-                 "  analyze IMAGE.ppm [--rotation N] [--mirror] [--roi X,Y,W,H] [--repeat N]\n"
+                 "  analyze IMAGE.ppm [--rotation N] [--mirror] [--roi X,Y,W,H] [--repeat N] [--json]\n"
+                 "  analyze FRAME.nv12|- --nv12 WxH [--range full|video] [--matrix 601|709] [same options]\n"
+                 "      (tightly packed 4:2:0 bi-planar frame as the scan recorder stores it, S3-05)\n"
                  "                       find a cube face in a binary PPM (P6) frame (TDD §7.1); print flags,\n"
                  "                       corners, each cell's CIELAB sample, and the time per analysis\n"
                  "  validate FACELETS    check 54 facelets in URFDLB order (TDD §6); exit 0 if valid\n"
@@ -375,22 +378,44 @@ static bool read_ppm(const char *path, std::vector<uint8_t> &rgba, int &width, i
     return ok;
 }
 
+// Reads a whole file, or standard input for "-".
+static bool read_all(const char *path, std::vector<uint8_t> &bytes) {
+    const bool stdin_input = std::strcmp(path, "-") == 0;
+    std::FILE *file = stdin_input ? stdin : std::fopen(path, "rb");
+    if (!file) return false;
+    uint8_t chunk[1 << 16];
+    size_t got = 0;
+    while ((got = std::fread(chunk, 1, sizeof chunk, file)) > 0) bytes.insert(bytes.end(), chunk, chunk + got);
+    const bool ok = !std::ferror(file);
+    if (!stdin_input) std::fclose(file);
+    return ok;
+}
+
 static int analyze_cmd(int argc, char **argv) {
     rubik_frame frame{};
-    std::vector<uint8_t> rgba;
-    if (!read_ppm(argv[2], rgba, frame.width, frame.height)) {
-        std::fprintf(stderr, "cannot read %s as a binary PPM (P6, maxval 255)\n", argv[2]);
-        return 2;
-    }
-    int repeat = 1;
+    int repeat = 1, nv12_width = 0, nv12_height = 0;
+    bool json = false;
+    frame.range = RUBIK_YUV_RANGE_FULL;
+    frame.matrix = RUBIK_YUV_MATRIX_BT709;
     for (int k = 3; k < argc; ++k) {
         const std::string arg = argv[k];
         if (arg == "--mirror") {
             frame.mirrored = 1;
+        } else if (arg == "--json") {
+            json = true;
         } else if (arg == "--rotation" && k + 1 < argc) {
             frame.rotation = std::atoi(argv[++k]);
         } else if (arg == "--repeat" && k + 1 < argc) {
             repeat = std::max(1, std::atoi(argv[++k]));
+        } else if (arg == "--nv12" && k + 1 < argc && std::sscanf(argv[++k], "%dx%d", &nv12_width, &nv12_height) == 2) {
+        } else if (arg == "--range" && k + 1 < argc) {
+            const std::string v = argv[++k];
+            if (v != "full" && v != "video") return usage();
+            frame.range = v == "full" ? RUBIK_YUV_RANGE_FULL : RUBIK_YUV_RANGE_VIDEO;
+        } else if (arg == "--matrix" && k + 1 < argc) {
+            const std::string v = argv[++k];
+            if (v != "601" && v != "709") return usage();
+            frame.matrix = v == "601" ? RUBIK_YUV_MATRIX_BT601 : RUBIK_YUV_MATRIX_BT709;
         } else if (arg == "--roi" && k + 1 < argc &&
                    std::sscanf(argv[++k], "%f,%f,%f,%f", &frame.roi_x, &frame.roi_y, &frame.roi_width,
                                &frame.roi_height) == 4) {
@@ -398,24 +423,72 @@ static int analyze_cmd(int argc, char **argv) {
             return usage();
         }
     }
-    frame.format = RUBIK_PIXEL_FORMAT_RGBA8;
-    frame.planes[0] = {rgba.data(), rgba.size(), frame.width * 4, 4};
-    rubik_frame_analysis result;
-    const auto start = std::chrono::steady_clock::now();
-    for (int k = 0; k < repeat; ++k) {
-        if (rubik_analyze_frame(&frame, &result) != RUBIK_STATUS_OK) {
-            std::fprintf(stderr, "invalid frame arguments\n");
+    std::vector<uint8_t> pixels;
+    if (nv12_width > 0) {
+        // Y plane, then interleaved CbCr at half resolution (rounded up), no padding.
+        const size_t w = static_cast<size_t>(nv12_width), h = static_cast<size_t>(nv12_height);
+        const size_t cw = (w + 1) / 2, ch = (h + 1) / 2;
+        if (nv12_width > 8192 || nv12_height < 1 || nv12_height > 8192 || !read_all(argv[2], pixels) ||
+            pixels.size() != w * h + cw * ch * 2) {
+            std::fprintf(stderr, "cannot read %s as a %dx%d NV12 frame\n", argv[2], nv12_width, nv12_height);
             return 2;
         }
+        frame.format = RUBIK_PIXEL_FORMAT_YUV420;
+        frame.width = nv12_width;
+        frame.height = nv12_height;
+        frame.planes[0] = {pixels.data(), w * h, nv12_width, 1};
+        frame.planes[1] = {pixels.data() + w * h, cw * ch * 2, static_cast<int32_t>(cw * 2), 2};
+        frame.planes[2] = {pixels.data() + w * h + 1, cw * ch * 2 - 1, static_cast<int32_t>(cw * 2), 2};
+    } else {
+        if (!read_ppm(argv[2], pixels, frame.width, frame.height)) {
+            std::fprintf(stderr, "cannot read %s as a binary PPM (P6, maxval 255)\n", argv[2]);
+            return 2;
+        }
+        frame.format = RUBIK_PIXEL_FORMAT_RGBA8;
+        frame.planes[0] = {pixels.data(), pixels.size(), frame.width * 4, 4};
     }
+    if (!rubik::vision::frame_is_valid(frame)) {
+        std::fprintf(stderr, "invalid frame arguments\n");
+        return 2;
+    }
+    rubik_frame_analysis result;
+    rubik::vision::FrameMeasures m;
+    const auto start = std::chrono::steady_clock::now();
+    for (int k = 0; k < repeat; ++k) rubik::vision::analyze_frame(frame, result, rubik::vision::frame_thresholds(), &m);
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / repeat;
     const char *names[] = {"no_grid", "low_light", "glare", "blur", "clipped", "too_small", "skewed"};
     std::string flags;
     for (int k = 0; k < 7; ++k) {
-        if (result.quality & (1 << k)) flags += std::string(flags.empty() ? "" : ",") + names[k];
+        if (result.quality & (1 << k)) {
+            flags += std::string(flags.empty() ? "" : ",") + (json ? "\"" : "") + names[k] + (json ? "\"" : "");
+        }
+    }
+    if (json) {
+        // One line, for scripts/calibrate_scan.py.
+        std::printf("{\"quality\":%d,\"flags\":[%s],\"grid_found\":%s,\"brightness\":%.5f,\"sharpness\":%.5f,"
+                    "\"glare\":%.5f,\"measures\":{\"brightness\":%.5f,\"sharpness\":%.5f,\"max_cell_glare\":%.5f,"
+                    "\"corner_margin\":%.5f,\"size\":%.5f,\"aspect\":%.5f,\"max_angle_error\":%.3f},\"corners\":[",
+                    result.quality, flags.c_str(), result.grid_found ? "true" : "false", result.brightness,
+                    result.sharpness, result.glare, m.brightness, m.sharpness, m.max_cell_glare, m.corner_margin,
+                    m.size, m.aspect, m.max_angle_error);
+        for (int k = 0; k < 4 && result.grid_found; ++k) {
+            std::printf("%s[%.5f,%.5f]", k ? "," : "", result.corners[k][0], result.corners[k][1]);
+        }
+        std::printf("],\"cells\":[");
+        for (int k = 0; k < RUBIK_GRID_CELLS && result.grid_found; ++k) {
+            const rubik_cell_sample &c = result.cells[k];
+            std::printf("%s{\"lab\":[%.2f,%.2f,%.2f],\"rgb\":[%.4f,%.4f,%.4f],\"spread\":%.2f,\"coverage\":%.3f,"
+                        "\"glare\":%.3f}",
+                        k ? "," : "", c.lab[0], c.lab[1], c.lab[2], c.rgb[0], c.rgb[1], c.rgb[2], c.spread,
+                        c.coverage, c.glare);
+        }
+        std::printf("],\"milliseconds\":%.3f}\n", ms);
+        return 0;
     }
     std::printf("quality %s\nbrightness %.3f sharpness %.3f glare %.3f\n", flags.empty() ? "ok" : flags.c_str(),
                 result.brightness, result.sharpness, result.glare);
+    std::printf("measures max_cell_glare %.3f corner_margin %.3f size %.3f aspect %.3f max_angle_error %.1f\n",
+                m.max_cell_glare, m.corner_margin, m.size, m.aspect, m.max_angle_error);
     if (result.grid_found) {
         std::printf("corners");
         for (const auto &c : result.corners) std::printf(" %.4f,%.4f", c[0], c[1]);

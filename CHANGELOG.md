@@ -33,6 +33,16 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Scan recordings tooling (S3-05, #50; protocol and format in `docs/scan-recordings.md`):
+  a Debug-only scan recorder (Settings › Developer) that records bursts of guide-cropped
+  camera frames per face against a scramble's ground truth; `scripts/scan_recordings.py`
+  (pull, list, lock the held-out set, register development sessions, verify, analyze,
+  export fixtures, CI check) and `scripts/calibrate_scan.py` (frame thresholds from
+  development recordings only; refuses held-out data). `make recordings-check` runs in CI.
+  The core reports the measure behind each quality flag (`FrameMeasures`), `rubik analyze`
+  reads raw NV12 frames and prints JSON, and `spec/scan/frame-thresholds.json` records where
+  the thresholds come from (a core test keeps it equal to `FrameThresholds`).
+
 - Settings shows the app version and build number, e.g. "0.2.0 (412)", taken from
   `VERSION` and `CFBundleVersion`. Builds made in Xcode without `make` now get build number 1
   instead of none (`CURRENT_PROJECT_VERSION` default in `ios/Config/Base.xcconfig`).

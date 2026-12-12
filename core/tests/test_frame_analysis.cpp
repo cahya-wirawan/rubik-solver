@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "check.h"
+#include "frame_analysis.h"
 #include "rubik/rubik.h"
 
 namespace {
@@ -405,6 +406,79 @@ TEST_CASE("frame analysis: every fixture in spec/fixtures/frames.txt") {
                           << "\n";
                 CHECK_EQ(nearest, order[cell]);
             }
+        }
+    }
+}
+
+// Calibration (S3-05) sets thresholds from FrameMeasures alone, so each flag must be exactly
+// its measure against its threshold, and other thresholds must flip the flags accordingly.
+TEST_CASE("frame analysis: each quality flag is its measure against its threshold") {
+    using rubik::vision::FrameMeasures;
+    using rubik::vision::FrameThresholds;
+    const auto flags_from = [](const FrameMeasures &m, const FrameThresholds &t, bool grid) {
+        int q = grid ? 0 : RUBIK_FRAME_NO_GRID;
+        if (m.brightness < t.low_light) q |= RUBIK_FRAME_LOW_LIGHT;
+        if (m.sharpness < t.blur) q |= RUBIK_FRAME_BLUR;
+        if (!grid) return q;
+        if (m.max_cell_glare > t.cell_glare) q |= RUBIK_FRAME_GLARE;
+        if (m.corner_margin < t.clipped_margin) q |= RUBIK_FRAME_CLIPPED;
+        if (m.aspect < t.skew_aspect || m.max_angle_error > t.skew_angle_deg) q |= RUBIK_FRAME_SKEWED;
+        if (m.size < t.too_small) q |= RUBIK_FRAME_TOO_SMALL;
+        return q;
+    };
+    FrameThresholds strict;  // every limit moved so that the fixtures flip
+    strict.low_light = 0.5f;
+    strict.blur = 0.2f;
+    strict.cell_glare = 0.01f;
+    strict.clipped_margin = 0.2f;
+    strict.too_small = 0.9f;
+    strict.skew_aspect = 0.95f;
+    strict.skew_angle_deg = 3.0f;
+    int checked = 0;
+    for (const auto &f : load_fixtures()) {
+        const Scene scene = render(f);
+        StoredFrame stored = store(f, scene.bgr);
+        for (const FrameThresholds &limits : {rubik::vision::frame_thresholds(), strict}) {
+            rubik_frame_analysis result;
+            FrameMeasures m;
+            rubik::vision::analyze_frame(stored.frame, result, limits, &m);
+            const int expected = flags_from(m, limits, result.grid_found != 0);
+            if (result.quality != expected) {
+                std::cerr << "  " << f.label << ": flags " << flag_names(result.quality) << ", measures give "
+                          << flag_names(expected) << "\n";
+                CHECK_EQ(flag_names(result.quality), flag_names(expected));
+            }
+            CHECK(m.brightness == result.brightness && m.sharpness == result.sharpness);
+            ++checked;
+        }
+    }
+    CHECK(checked >= 60);
+}
+
+// spec/scan/frame-thresholds.json is the record of where the thresholds came from
+// (scripts/calibrate_scan.py writes it and the defaults in frame_analysis.h together).
+TEST_CASE("frame analysis: thresholds match spec/scan/frame-thresholds.json") {
+    std::ifstream in(std::string(RUBIK_SPEC_DIR) + "/scan/frame-thresholds.json");
+    CHECK(in.good());
+    std::stringstream text;
+    text << in.rdbuf();
+    const std::string json = text.str();
+    const auto value = [&](const std::string &key) {
+        const size_t at = json.find("\"" + key + "\":");
+        CHECK(at != std::string::npos);
+        return at == std::string::npos ? -1.0 : std::strtod(json.c_str() + at + key.size() + 3, nullptr);
+    };
+    const rubik::vision::FrameThresholds &t = rubik::vision::frame_thresholds();
+    const std::pair<const char *, float> fields[] = {
+        {"low_light", t.low_light},     {"blur", t.blur},           {"cell_glare", t.cell_glare},
+        {"clipped_margin", t.clipped_margin}, {"too_small", t.too_small}, {"skew_aspect", t.skew_aspect},
+        {"skew_angle_deg", t.skew_angle_deg},
+    };
+    for (const auto &[key, code] : fields) {
+        const double recorded = value(key);
+        if (std::abs(recorded - static_cast<double>(code)) > 1e-6) {
+            std::cerr << "  " << key << ": frame_analysis.h has " << code << ", the JSON " << recorded << "\n";
+            CHECK(std::abs(recorded - static_cast<double>(code)) <= 1e-6);
         }
     }
 }
