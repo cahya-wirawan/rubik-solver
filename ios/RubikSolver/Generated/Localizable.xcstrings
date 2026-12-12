@@ -3655,6 +3655,24 @@
         }
       }
     },
+    "settings.version": {
+      "comment": "Settings: label of the row showing the app version, e.g. 0.2.0 (412).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
+          }
+        }
+      }
+    },
     "solve.demo.body": {
       "comment": "Solve home: one line under the demo button.",
       "extractionState": "manual",

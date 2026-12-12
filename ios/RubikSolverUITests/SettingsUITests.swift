@@ -65,4 +65,16 @@ final class SettingsUITests: XCTestCase {
         setStyle("Sentences")
         app.buttons["settings.done"].tap()
     }
+
+    /// The app version from VERSION and the build number, e.g. "0.2.0 (412)".
+    func testVersionIsShown() {
+        app.launch()
+        openSettings()
+        let version = app.staticTexts["settings.version"]
+        for _ in 0..<4 where !version.exists { app.swipeUp() }
+        XCTAssertTrue(version.waitForExistence(timeout: 5))
+        XCTAssertNotNil(version.label.range(of: #"^\d+\.\d+\.\d+ \(\d+\)$"#, options: .regularExpression),
+                        "version row reads \(version.label)")
+        app.buttons["settings.done"].tap()
+    }
 }

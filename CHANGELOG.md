@@ -33,6 +33,10 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Settings shows the app version and build number, e.g. "0.2.0 (412)", taken from
+  `VERSION` and `CFBundleVersion`. Builds made in Xcode without `make` now get build number 1
+  instead of none (`CURRENT_PROJECT_VERSION` default in `ios/Config/Base.xcconfig`).
+
 - Camera pipeline (S3-06, #51): `ios/RubikSolver/Scan/CameraPipeline.swift` runs the back
   camera at 1080p/30 fps in full-range 4:2:0, analyses at most 15 frames per second with
   `RubikCore.analyzeFrame` off the main thread, drops late frames instead of queueing them,
