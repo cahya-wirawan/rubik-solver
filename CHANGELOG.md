@@ -33,6 +33,16 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Frame analysis for the camera scan (S3-02, #47, TDD §7.1 step 2): `rubik_analyze_frame`
+  (C API 0.8.0) finds a cube face's 3x3 grid in the guide region of one camera frame (BGRA,
+  RGBA, or YUV 4:2:0 with any strides, video or full range, BT.601 or BT.709; sensor rotation
+  and front-camera mirroring), rectifies it, samples each cell in CIELAB (the centre on a
+  ring around a logo, without glare or outliers), and flags no grid, low light, glare, blur,
+  clipped, too small and skewed frames. Swift: `RubikCore.analyzeFrame(_:rotation:mirrored:guide:)`
+  on a `CVPixelBuffer`; CLI: `rubik analyze IMAGE.ppm`. The 33 hand-written scenes in
+  `spec/fixtures/frames.txt` cover rotation, mirroring, formats and strides, glare and blur.
+  Thresholds are provisional until the scan recordings (S3-05). About 5 ms per 1080p frame
+  (Release, M2 Pro).
 - OpenCV 4.14.0 for the camera scanner (S3-01, #46, decision D-017): `make opencv` builds
   only `core` and `imgproc` from a pinned commit into `deps/opencv` (host package for CMake,
   xcframework for the Swift package and the app), CI caches it, and `core/src/vision.h`
