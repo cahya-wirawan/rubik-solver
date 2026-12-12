@@ -159,6 +159,10 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Fixed
 
+- Release builds failed to compile after S3-06: the app entry referred to the Debug-only
+  camera soak screen. CI now also builds the Release configuration for devices
+  (`make release-build`) on every PR.
+
 - `make ios-build` (generic simulator destination) failed to link after S3-02, since the
   OpenCV xcframework is arm64 only; the project now excludes x86_64 for simulator SDKs
   (S3-06, #51).

@@ -33,7 +33,12 @@ struct RubikSolverApp: App {
         } else if arguments.contains("-preview-renderer") {
             NavigationStack { RendererSpikeView(autoplay: arguments.contains("-renderer-autoplay")) }
         } else if let soak = Self.cameraSoakMinutes(arguments) {
+            #if DEBUG
             NavigationStack { CameraSoakView(autostartMinutes: soak) }
+            #else
+            let _ = soak  // never reached: the argument is only read in Debug builds
+            AppShell()
+            #endif
         } else {
             AppShell()
         }
