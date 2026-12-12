@@ -142,6 +142,7 @@ struct SettingsView: View {
                 #if DEBUG
                 Section {
                     NavigationLink("Bridge spike") { BridgeSpikeView() }
+                    NavigationLink("Camera pipeline") { CameraSoakView() }
                     NavigationLink("Design tokens") { TokenPreviewView() }
                     NavigationLink("Renderer spike") { RendererSpikeView() }
                     NavigationLink("Session controller") { SessionSpikeView() }

@@ -12,6 +12,17 @@ struct RubikSolverApp: App {
         }
     }
 
+    /// `-camera-soak MINUTES` (Debug builds) opens the camera pipeline screen and starts a
+    /// soak of that length (S3-06).
+    private static func cameraSoakMinutes(_ arguments: [String]) -> Double? {
+        #if DEBUG
+        if let index = arguments.firstIndex(of: "-camera-soak") {
+            return arguments.indices.contains(index + 1) ? Double(arguments[index + 1]) ?? 10 : 10
+        }
+        #endif
+        return nil
+    }
+
     /// `-preview-tokens` opens the token preview directly (used for theme screenshots).
     /// `-preview-renderer` opens the renderer spike; add `-renderer-autoplay` to start the
     /// scripted playback immediately.
@@ -21,6 +32,8 @@ struct RubikSolverApp: App {
             NavigationStack { TokenPreviewView() }
         } else if arguments.contains("-preview-renderer") {
             NavigationStack { RendererSpikeView(autoplay: arguments.contains("-renderer-autoplay")) }
+        } else if let soak = Self.cameraSoakMinutes(arguments) {
+            NavigationStack { CameraSoakView(autostartMinutes: soak) }
         } else {
             AppShell()
         }
