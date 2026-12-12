@@ -25,6 +25,9 @@ static int usage() {
                  "commands:\n"
                  "  version              print the core API version\n"
                  "  opencv               print the linked OpenCV version and modules (D-017)\n"
+                 "  analyze IMAGE.ppm [--rotation N] [--mirror] [--roi X,Y,W,H] [--repeat N]\n"
+                 "                       find a cube face in a binary PPM (P6) frame (TDD §7.1); print flags,\n"
+                 "                       corners, each cell's CIELAB sample, and the time per analysis\n"
                  "  validate FACELETS    check 54 facelets in URFDLB order (TDD §6); exit 0 if valid\n"
                  "  cubies FACELETS      print cp co ep eo of 54 facelets (? = fits no piece)\n"
                  "  parse TEXT           parse move notation (grammar 1) and print the moves\n"
@@ -350,9 +353,87 @@ static int fix_bench() {
     return missing ? 1 : 0;
 }
 
+// Reads a binary PPM (P6, maxval 255) into RGBA bytes. OpenCV is built without image codecs.
+static bool read_ppm(const char *path, std::vector<uint8_t> &rgba, int &width, int &height) {
+    std::FILE *file = std::fopen(path, "rb");
+    if (!file) return false;
+    char magic[3] = {0, 0, 0};
+    int maxval = 0;
+    const bool header = std::fscanf(file, "%2s %d %d %d", magic, &width, &height, &maxval) == 4 &&
+                        std::string(magic) == "P6" && maxval == 255 && width > 0 && height > 0 &&
+                        width <= 8192 && height <= 8192 && std::fgetc(file) != EOF;
+    if (!header) {
+        std::fclose(file);
+        return false;
+    }
+    const size_t pixels = static_cast<size_t>(width) * static_cast<size_t>(height);
+    std::vector<uint8_t> rgb(pixels * 3);
+    const bool ok = std::fread(rgb.data(), 1, rgb.size(), file) == rgb.size();
+    std::fclose(file);
+    rgba.assign(pixels * 4, 255);
+    for (size_t k = 0; k < pixels; ++k) std::memcpy(&rgba[k * 4], &rgb[k * 3], 3);
+    return ok;
+}
+
+static int analyze_cmd(int argc, char **argv) {
+    rubik_frame frame{};
+    std::vector<uint8_t> rgba;
+    if (!read_ppm(argv[2], rgba, frame.width, frame.height)) {
+        std::fprintf(stderr, "cannot read %s as a binary PPM (P6, maxval 255)\n", argv[2]);
+        return 2;
+    }
+    int repeat = 1;
+    for (int k = 3; k < argc; ++k) {
+        const std::string arg = argv[k];
+        if (arg == "--mirror") {
+            frame.mirrored = 1;
+        } else if (arg == "--rotation" && k + 1 < argc) {
+            frame.rotation = std::atoi(argv[++k]);
+        } else if (arg == "--repeat" && k + 1 < argc) {
+            repeat = std::max(1, std::atoi(argv[++k]));
+        } else if (arg == "--roi" && k + 1 < argc &&
+                   std::sscanf(argv[++k], "%f,%f,%f,%f", &frame.roi_x, &frame.roi_y, &frame.roi_width,
+                               &frame.roi_height) == 4) {
+        } else {
+            return usage();
+        }
+    }
+    frame.format = RUBIK_PIXEL_FORMAT_RGBA8;
+    frame.planes[0] = {rgba.data(), rgba.size(), frame.width * 4, 4};
+    rubik_frame_analysis result;
+    const auto start = std::chrono::steady_clock::now();
+    for (int k = 0; k < repeat; ++k) {
+        if (rubik_analyze_frame(&frame, &result) != RUBIK_STATUS_OK) {
+            std::fprintf(stderr, "invalid frame arguments\n");
+            return 2;
+        }
+    }
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / repeat;
+    const char *names[] = {"no_grid", "low_light", "glare", "blur", "clipped", "too_small", "skewed"};
+    std::string flags;
+    for (int k = 0; k < 7; ++k) {
+        if (result.quality & (1 << k)) flags += std::string(flags.empty() ? "" : ",") + names[k];
+    }
+    std::printf("quality %s\nbrightness %.3f sharpness %.3f glare %.3f\n", flags.empty() ? "ok" : flags.c_str(),
+                result.brightness, result.sharpness, result.glare);
+    if (result.grid_found) {
+        std::printf("corners");
+        for (const auto &c : result.corners) std::printf(" %.4f,%.4f", c[0], c[1]);
+        std::printf("\n");
+        for (int k = 0; k < RUBIK_GRID_CELLS; ++k) {
+            const rubik_cell_sample &c = result.cells[k];
+            std::printf("cell %d lab %.1f %.1f %.1f rgb %.3f %.3f %.3f spread %.1f coverage %.2f glare %.2f\n", k,
+                        c.lab[0], c.lab[1], c.lab[2], c.rgb[0], c.rgb[1], c.rgb[2], c.spread, c.coverage, c.glare);
+        }
+    }
+    std::printf("time %.2f ms per analysis\n", ms);
+    return 0;
+}
+
 int main(int argc, char **argv) {
     if (argc < 2) return usage();
     if (std::strcmp(argv[1], "tables") == 0 && argc == 2) return tables_cmd();
+    if (std::strcmp(argv[1], "analyze") == 0 && argc >= 3) return analyze_cmd(argc, argv);
     if (std::strcmp(argv[1], "opencv") == 0 && argc == 2) {
         std::printf("OpenCV %s (%s)\n", rubik::vision::opencv_version().c_str(), rubik::vision::opencv_modules().c_str());
         return 0;

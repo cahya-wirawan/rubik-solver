@@ -24,7 +24,7 @@ extern "C" {
 #endif
 
 #define RUBIK_API_VERSION_MAJOR 0
-#define RUBIK_API_VERSION_MINOR 7
+#define RUBIK_API_VERSION_MINOR 8
 #define RUBIK_API_VERSION_PATCH 0
 
 /* API version of the linked library as MAJOR * 10000 + MINOR * 100 + PATCH. */
@@ -39,7 +39,8 @@ const char *rubik_api_version_string(void);
 typedef int32_t rubik_status;
 enum {
     RUBIK_STATUS_OK = 0,              /* The call completed; read its result. */
-    RUBIK_STATUS_INVALID_ARGUMENT = 1, /* A required pointer was NULL. The result is untouched. */
+    RUBIK_STATUS_INVALID_ARGUMENT = 1, /* A required pointer was NULL or an argument is out of
+                                          range (see each call). The result is untouched. */
     RUBIK_STATUS_NOT_IMPLEMENTED = 2, /* The operation is not complete yet (see its comment). */
     RUBIK_STATUS_INTERNAL_ERROR = 3,  /* Unexpected failure inside the core. Treat as a bug. */
     RUBIK_STATUS_UNSUPPORTED_VERSION = 4, /* A grammar or format version this library lacks. */
@@ -357,6 +358,102 @@ rubik_status rubik_solve(const rubik_solve_request *request, rubik_solve_result 
  * RUBIK_STATUS_INVALID_ARGUMENT if `ready` is NULL. Thread-safe; blocks while building.
  */
 rubik_status rubik_prepare_solver(int32_t repair, int32_t *ready);
+
+/* ---- Frame analysis (TDD §5.1, §7.1 step 2; added in 0.8.0) -------------------------- */
+
+/* Layout of a camera frame. Values are stable; new formats are only added. */
+typedef int32_t rubik_pixel_format;
+enum {
+    RUBIK_PIXEL_FORMAT_BGRA8 = 1,  /* One plane, bytes B G R A per pixel (iOS 32BGRA). */
+    RUBIK_PIXEL_FORMAT_RGBA8 = 2,  /* One plane, bytes R G B A per pixel (Android RGBA_8888). */
+    RUBIK_PIXEL_FORMAT_YUV420 = 3  /* Three planes: Y, then U (Cb) and V (Cr) at half width and
+                                      height. Each plane has its own row and pixel stride, which
+                                      covers NV12 (U and V interleaved: pixel stride 2, V data at
+                                      U + 1), NV21, I420 and Android YUV_420_888. */
+};
+
+/* YUV quantization range and matrix (ignored for RGB formats). */
+typedef int32_t rubik_yuv_range;
+enum { RUBIK_YUV_RANGE_VIDEO = 0, /* Y 16-235, chroma 16-240 */ RUBIK_YUV_RANGE_FULL = 1 };
+typedef int32_t rubik_yuv_matrix;
+enum { RUBIK_YUV_MATRIX_BT601 = 0, RUBIK_YUV_MATRIX_BT709 = 1 };
+
+/* One plane of a frame. Borrowed: read only during the call. */
+typedef struct {
+    const uint8_t *data;
+    size_t length;        /* Bytes readable from data; checked against the strides and size. */
+    int32_t row_stride;   /* Bytes from the start of one row to the next, at least one row. */
+    int32_t pixel_stride; /* Bytes from one pixel (or chroma sample) to the next in a row. */
+} rubik_plane;
+
+typedef struct {
+    rubik_pixel_format format;
+    int32_t width;          /* Of the buffer as stored (the Y plane for YUV), 1-8192. */
+    int32_t height;
+    rubik_plane planes[3];  /* RGB formats use planes[0] only. */
+    rubik_yuv_range range;
+    rubik_yuv_matrix matrix;
+    int32_t rotation;       /* Clockwise degrees that turn the buffer upright: 0, 90, 180, 270. */
+    int32_t mirrored;       /* Non-zero: flip left-right after rotating (front camera), so the
+                               analysis sees the cube as it is, not as a mirror image. */
+    /* Guide region in the upright, unmirrored image, as fractions of its width and height.
+       The cube face is looked for inside it. roi_width or roi_height 0: the whole image. */
+    float roi_x;
+    float roi_y;
+    float roi_width;
+    float roi_height;
+} rubik_frame;
+
+/* Why a frame is not good enough to capture: bit flags, 0 means usable. Each has its own
+   prompt on the scan screen (TDD §2.2). Values are stable; new flags are only added. */
+typedef int32_t rubik_frame_quality;
+enum {
+    RUBIK_FRAME_NO_GRID = 1 << 0,   /* No 3x3 sticker grid in the guide region. */
+    RUBIK_FRAME_LOW_LIGHT = 1 << 1, /* Too dark to read colours: suggest the torch. */
+    RUBIK_FRAME_GLARE = 1 << 2,     /* Reflections wash out at least one sticker. */
+    RUBIK_FRAME_BLUR = 1 << 3,      /* Out of focus or moving. */
+    RUBIK_FRAME_CLIPPED = 1 << 4,   /* The face runs past the guide region. */
+    RUBIK_FRAME_TOO_SMALL = 1 << 5, /* The face fills too little of the guide region. */
+    RUBIK_FRAME_SKEWED = 1 << 6     /* The face is seen at too steep an angle. */
+};
+
+#define RUBIK_GRID_CELLS 9
+
+/* Colour sample of one grid cell, from its interior; the centre cell is sampled on a ring
+   around any logo. Pixels far from the cell's median colour and glare pixels are left out. */
+typedef struct {
+    float lab[3];   /* Mean CIELAB (D65 white, sRGB primaries): L 0-100, a and b about -128-127. */
+    float rgb[3];   /* The same colour as sRGB 0-1, for previews. */
+    float spread;   /* Mean CIE76 distance of the kept pixels from lab: low means uniform. */
+    float coverage; /* Fraction of the sampled pixels kept. */
+    float glare;    /* Fraction of the sampled pixels left out as glare. */
+} rubik_cell_sample;
+
+typedef struct {
+    rubik_frame_quality quality; /* 0: the grid and samples are usable. */
+    int32_t grid_found;          /* 1 if corners and cells are filled; else they are zero. */
+    /* Corners of the grid in the upright, unmirrored image as fractions of its width and
+       height: top-left, top-right, bottom-right, bottom-left as the image shows them. */
+    float corners[4][2];
+    /* Cells row-major from the top-left corner, as the upright image shows the face. */
+    rubik_cell_sample cells[RUBIK_GRID_CELLS];
+    float brightness; /* Mean luma of the guide region, 0-1. */
+    float sharpness;  /* Edge energy relative to contrast; higher is sharper. */
+    float glare;      /* Fraction of the grid's sampled pixels that are glare. */
+} rubik_frame_analysis;
+
+/*
+ * Look for one cube face in `frame` and fill `out`: its grid, a colour sample per cell, and
+ * quality flags (TDD §7.1 step 2). One frame only: stability across frames, auto-capture and
+ * colour classification are up to the caller and later operations.
+ *
+ * RUBIK_STATUS_INVALID_ARGUMENT if a pointer is NULL, the format, size, a stride, the
+ * rotation, the YUV range or matrix, or the guide region is out of range, or a plane's length
+ * is too small for its strides and the size; `out` is untouched then. Otherwise RUBIK_STATUS_OK, also when no grid is found.
+ * Reads the planes only during the call (they may be a locked camera buffer). Thread-safe.
+ * Thresholds are provisional until the scan recordings calibrate them (S3-05).
+ */
+rubik_status rubik_analyze_frame(const rubik_frame *frame, rubik_frame_analysis *out);
 
 #ifdef __cplusplus
 } /* extern "C" */

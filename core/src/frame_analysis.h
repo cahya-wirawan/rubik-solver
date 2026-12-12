@@ -1,0 +1,32 @@
+// Frame analysis behind rubik_analyze_frame (S3-02, TDD §7.1 step 2): read one camera frame,
+// find a cube face's 3x3 grid in the guide region, rectify it, sample each cell's colour, and
+// flag what makes the frame unusable. Project code; OpenCV types stay in the .cpp.
+#pragma once
+
+#include "rubik/rubik.h"
+
+namespace rubik::vision {
+
+// Provisional thresholds, set on the synthetic fixtures (spec/fixtures/frames.txt). S3-05
+// calibrates them on development recordings (TDD §11); keep them in this one place.
+struct FrameThresholds {
+    float low_light = 0.14f;       // mean luma of the guide region below this: too dark
+    float blur = 0.03f;            // sharpness below this: blurred
+    float cell_glare = 0.2f;       // a cell with a larger glare fraction: glare
+    float clipped_margin = 0.01f;  // a grid corner closer to the guide edge (fraction): clipped
+    float too_small = 0.4f;        // grid's longer mid-line under this fraction of the guide side
+    float skew_aspect = 0.6f;      // shorter / longer of the grid's two mid-lines below this
+                                   // (seen more than about 53 degrees off axis): skewed
+    float skew_angle_deg = 40.0f;  // a corner angle further than this from 90 degrees: skewed
+};
+
+const FrameThresholds &frame_thresholds();
+
+// Whether `frame` is within the documented ranges (formats, sizes, strides, plane lengths,
+// rotation, guide region). rubik_analyze_frame returns INVALID_ARGUMENT when it is not.
+bool frame_is_valid(const rubik_frame &frame);
+
+// Fills `out` for a valid frame.
+void analyze_frame(const rubik_frame &frame, rubik_frame_analysis &out);
+
+}  // namespace rubik::vision

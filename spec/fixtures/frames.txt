@@ -1,0 +1,69 @@
+# Frame-analysis fixtures (S3-02, TDD §12 "Camera"): hand-written, never generated.
+#
+# One synthetic camera frame per line: a label, then key=value settings. core/tests/
+# test_frame_analysis.cpp renders each scene, stores it the way a camera would (rotation,
+# mirror, pixel format, row padding), runs rubik_analyze_frame, and checks the quality flags
+# exactly; where a grid is expected it also checks the corners (within 2% of the image) and
+# that every sticker's sample is nearest to its true colour.
+#
+# Scene (upright image as the user sees it):
+#   face=9 letters   sticker colours row-major as the face shows, W Y R O B G (default WRGYBOWRG)
+#   size=f           face side as a fraction of the guide region's side (default 0.78)
+#   angle=deg        in-plane rotation, clockwise (default 0). Cells are expected row-major
+#                    from the image's top-left, so 70 reads as the face turned a quarter.
+#   tilt=deg pan=deg perspective: the face turned away about its horizontal / vertical axis
+#   shift=x,y        face centre offset, fractions of the guide side (default 0,0)
+#   image=WxH        upright image size in pixels (default 480x640)
+#   roi=x,y,w,h      guide region, fractions of the image (default 0.1,0.2,0.8,0.6: a square)
+#   logo=1           a logo on the centre sticker
+#   busy=1           a background of random coloured rectangles
+#   glare=x,y,r      a specular highlight at (x, y), radius r, fractions of the guide side
+#   blur=px          Gaussian blur sigma in upright pixels
+#   light=f          scene brightness factor (default 1)
+# Storage:
+#   rotation=0|90|180|270  clockwise turn the stored buffer needs to be upright (sensor)
+#   mirror=0|1             the buffer is a mirror image (front camera)
+#   format=bgra|rgba|nv12|nv21|i420   range=video|full   matrix=601|709   pad=bytes per row
+# Expected:
+#   expect=none or flags: no_grid low_light glare blur clipped too_small skewed (comma list)
+
+# Geometry and orientation
+straight                expect=none
+small-shift             shift=0.04,-0.03 size=0.7 expect=none
+rotated-20              angle=20 size=0.62 expect=none
+rotated-minus-35        angle=-35 size=0.58 expect=none
+rotated-70              angle=70 size=0.6 expect=none
+rotated-160             angle=160 size=0.6 expect=none
+tilted                  tilt=30 expect=none
+panned-and-tilted       tilt=20 pan=-25 angle=10 size=0.62 expect=none
+centre-logo             logo=1 face=RWBOYGGBR expect=none
+busy-background         busy=1 size=0.7 expect=none
+landscape               image=640x480 roi=0.2,0.1,0.6,0.8 expect=none
+no-guide-region         roi=0,0,0,0 size=0.6 expect=none
+
+# Sensor rotation and mirroring (the same scene must give the same result)
+sensor-90               rotation=90 face=GOBWRYYRW expect=none
+sensor-180              rotation=180 face=GOBWRYYRW expect=none
+sensor-270              rotation=270 face=GOBWRYYRW expect=none
+mirrored                mirror=1 face=GOBWRYYRW expect=none
+mirrored-sensor-90      mirror=1 rotation=90 face=GOBWRYYRW angle=15 size=0.62 expect=none
+
+# Pixel formats and strides
+rgba-padded             format=rgba pad=64 expect=none
+bgra-padded             format=bgra pad=12 expect=none
+nv12-video-709          format=nv12 range=video matrix=709 expect=none
+nv12-full-601-padded    format=nv12 range=full matrix=601 pad=32 expect=none
+nv21                    format=nv21 range=full matrix=601 expect=none
+i420-padded-rotated     format=i420 range=video matrix=601 pad=16 rotation=90 expect=none
+nv12-odd-size           format=nv12 image=481x641 range=video matrix=709 pad=3 expect=none
+
+# Quality problems
+glare-on-a-sticker      glare=0.5,0.5,0.1 expect=glare
+blurred                 blur=6 expect=blur
+slightly-soft           blur=1 expect=none
+dark                    light=0.15 expect=low_light
+clipped                 size=0.9 shift=0.1,0 expect=clipped
+too-small               size=0.35 expect=too_small
+skewed                  tilt=62 size=0.55 expect=skewed
+nothing-there           face=none expect=no_grid
+nothing-there-dark      face=none light=0.1 expect=no_grid,low_light
