@@ -80,6 +80,8 @@ jobs:
         run: make swift-test
       - name: App build and tests on a simulator
         run: make ios BUILD_NUMBER=${{ github.run_number }} RESULT_BUNDLE=build/ios-tests.xcresult TEST_RETRIES=1
+      - name: Release build for devices (Debug-only code must stay out of it)
+        run: make release-build
       - name: Keep the test results and screen-state screenshots
         if: always()
         uses: actions/upload-artifact@v4
