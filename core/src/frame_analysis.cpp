@@ -97,10 +97,19 @@ Working read_working(const rubik_frame &frame) {
     w.upright_height = sideways ? frame.width : frame.height;
     double rx = 0, ry = 0, rw = w.upright_width, rh = w.upright_height;
     if (frame.roi_width > 0 && frame.roi_height > 0) {
-        rx = frame.roi_x * static_cast<double>(w.upright_width);
-        ry = frame.roi_y * static_cast<double>(w.upright_height);
-        rw = std::min(static_cast<double>(frame.roi_width) * w.upright_width, w.upright_width - rx);
-        rh = std::min(static_cast<double>(frame.roi_height) * w.upright_height, w.upright_height - ry);
+        // Whole pixels: the guide's fractions are floats (0.45f * 1920 = 863.99998), and a
+        // sub-pixel difference in the region changes the working image enough to flip flags on
+        // real frames. Rounded, a recording cropped to the guide (S3-05) replays exactly as the
+        // live frame was analysed.
+        const auto edge = [](float fraction, int side) {
+            return std::round(static_cast<double>(fraction) * static_cast<double>(side));
+        };
+        rx = edge(frame.roi_x, w.upright_width);
+        ry = edge(frame.roi_y, w.upright_height);
+        rw = std::max(1.0, std::min(edge(frame.roi_x + frame.roi_width, w.upright_width),
+                                    static_cast<double>(w.upright_width)) - rx);
+        rh = std::max(1.0, std::min(edge(frame.roi_y + frame.roi_height, w.upright_height),
+                                    static_cast<double>(w.upright_height)) - ry);
     }
     w.roi_x = rx;
     w.roi_y = ry;
@@ -122,6 +131,7 @@ Working read_working(const rubik_frame &frame) {
         }
     };
     w.bgr.create(out_h, out_w, CV_32FC3);
+    const int origin_u = static_cast<int>(rx), origin_v = static_cast<int>(ry);
     const float weight = 1.0f / static_cast<float>(samples * samples);
     for (int j = 0; j < out_h; ++j) {
         auto *row = w.bgr.ptr<cv::Vec3f>(j);
@@ -129,10 +139,12 @@ Working read_working(const rubik_frame &frame) {
             float r = 0, g = 0, b = 0;
             for (int sy = 0; sy < samples; ++sy) {
                 for (int sx = 0; sx < samples; ++sx) {
-                    const double fu = rx + (i + (sx + 0.5) / samples) * w.scale;
-                    const double fv = ry + (j + (sy + 0.5) / samples) * w.scale;
-                    const int u = std::clamp(static_cast<int>(fu), 0, w.upright_width - 1);
-                    const int v = std::clamp(static_cast<int>(fv), 0, w.upright_height - 1);
+                    // Offsets within the region, truncated before adding its (whole-pixel)
+                    // origin, so a frame cropped to the region samples the same pixels.
+                    const int du = static_cast<int>((i + (sx + 0.5) / samples) * w.scale);
+                    const int dv = static_cast<int>((j + (sy + 0.5) / samples) * w.scale);
+                    const int u = std::clamp(origin_u + du, 0, w.upright_width - 1);
+                    const int v = std::clamp(origin_v + dv, 0, w.upright_height - 1);
                     int x = 0, y = 0;
                     stored(u, v, x, y);
                     const Rgb c = reader.at(x, y);

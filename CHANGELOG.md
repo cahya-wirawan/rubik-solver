@@ -173,6 +173,11 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Fixed
 
+- Frame analysis rounds the guide region to whole pixels and samples relative to it (S3-05,
+  #50). The float guide fractions missed whole pixels (0.45f × 1920 = 863.99998), so the
+  live analysis on the phone and the replay of a recording cropped to the guide disagreed
+  on 14 of 144 frames of the first trial recordings; they are now identical (core test).
+
 - Release builds failed to compile after S3-06: the app entry referred to the Debug-only
   camera soak screen. CI now also builds the Release configuration for devices
   (`make release-build`) on every PR.

@@ -483,6 +483,56 @@ TEST_CASE("frame analysis: thresholds match spec/scan/frame-thresholds.json") {
     }
 }
 
+// A recording stores the frame cropped to the guide (S3-05); replaying the crop must give
+// exactly what the live analysis of the whole frame with that guide gave. The guide is given
+// as float fractions that miss whole pixels (0.45f * 1920 = 863.99998).
+TEST_CASE("frame analysis: a frame cropped to the guide analyses exactly like the guided frame") {
+    int checked = 0;
+    for (const auto &f : load_fixtures()) {
+        if (f.get("rotation", "0") != "0" || f.get("mirror", "0") == "1" || f.get("roi", "").size()) continue;
+        const Scene scene = render(f);
+        cv::Mat face;
+        scene.bgr.convertTo(face, CV_8UC3, 255.0);
+        // The whole frame: the scene placed where a 0.1/0.275/0.8/0.45 guide of a 1080x1920
+        // frame falls (x 108, y 528, 864 x 864), resized to fill it.
+        cv::Mat whole(1920, 1080, CV_8UC3, cv::Scalar(70, 80, 90));
+        cv::Mat region = whole(cv::Rect(108, 528, 864, 864));
+        cv::resize(face, region, region.size(), 0, 0, cv::INTER_AREA);
+        const cv::Mat crop = region.clone();
+        const auto analyse = [](const cv::Mat &bgr, bool guided) {
+            cv::Mat bgra;
+            cv::cvtColor(bgr, bgra, cv::COLOR_BGR2BGRA);
+            rubik_frame frame{};
+            frame.format = RUBIK_PIXEL_FORMAT_BGRA8;
+            frame.width = bgra.cols;
+            frame.height = bgra.rows;
+            frame.planes[0] = {bgra.data, bgra.total() * 4, static_cast<int32_t>(bgra.step[0]), 4};
+            if (guided) {
+                frame.roi_x = 0.1f;
+                frame.roi_y = 0.5f - 0.45f / 2;
+                frame.roi_width = 0.8f;
+                frame.roi_height = 0.45f;
+            }
+            rubik_frame_analysis out;
+            rubik::vision::FrameMeasures m;
+            rubik::vision::analyze_frame(frame, out, rubik::vision::frame_thresholds(), &m);
+            return std::make_pair(out, m);
+        };
+        const auto [live, live_m] = analyse(whole, true);
+        const auto [replay, replay_m] = analyse(crop, false);
+        CHECK_EQ(live.quality, replay.quality);
+        CHECK(live_m.brightness == replay_m.brightness && live_m.sharpness == replay_m.sharpness &&
+              live_m.max_cell_glare == replay_m.max_cell_glare && live_m.size == replay_m.size &&
+              live_m.aspect == replay_m.aspect && live_m.corner_margin == replay_m.corner_margin);
+        for (int k = 0; k < RUBIK_GRID_CELLS; ++k) {
+            CHECK(live.cells[k].lab[0] == replay.cells[k].lab[0] && live.cells[k].lab[1] == replay.cells[k].lab[1] &&
+                  live.cells[k].lab[2] == replay.cells[k].lab[2]);
+        }
+        ++checked;
+    }
+    CHECK(checked >= 10);
+}
+
 TEST_CASE("frame analysis: rejects arguments out of range") {
     std::vector<uint8_t> pixels(64 * 48 * 4, 128);
     rubik_frame frame{};
