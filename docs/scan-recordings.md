@@ -31,11 +31,19 @@ that was never used for tuning. The plan (M3 goal) adds: record the held-out set
    with a held-out state would let calibration see the held-out pictures' sticker layout;
    `register-development` rejects it and `make recordings-check` fails on it. In practice:
    scramble once per cube for the held-out set and once more per cube for development.
+7. **Only labels may be corrected, and only before the lock or registration.**
+   `scan_recordings.py correct` changes a session's cube label, kind or lighting, and can copy
+   a trial session into the held-out set if it was recorded under "Trial" by mistake and was
+   never analysed or used for tuning. Pictures, scramble and ground truth never change; the
+   session's `note` records each change with its reason, and the `session.json` as recorded is
+   kept in `<root>/.originals/`. A copied session is held-out data from then on, its trial
+   copy included: `analyze` refuses it.
 
 ## Sets
 
 A third set, `trial`, is for trying the recorder and the scripts: its sessions are pulled,
-listed and analysed (`analyze`), but never locked, registered, calibrated on or exported.
+listed and analysed (`analyze`), but never locked, registered, calibrated on or exported
+(rule 7 is the one exception: a session recorded under "Trial" by mistake).
 The recorder starts in `trial`; switch to the real set deliberately.
 
 Cubes are labelled A, B, C, D… (a sticker on the box or a note; the label goes into each
@@ -94,6 +102,7 @@ Condition bursts (development only), each on any face, to calibrate the quality 
 ```sh
 python3 scripts/scan_recordings.py pull                 # copy new sessions from the iPhone
 python3 scripts/scan_recordings.py list                 # sessions, coverage per set
+python3 scripts/scan_recordings.py correct ID ...       # fix labels before the lock (rule 7)
 python3 scripts/scan_recordings.py lock-heldout         # once: writes spec/recordings/heldout.json
 python3 scripts/scan_recordings.py register-development # adds new development sessions
 python3 scripts/scan_recordings.py verify               # local files match the manifests

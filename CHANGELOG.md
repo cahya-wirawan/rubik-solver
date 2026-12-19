@@ -33,6 +33,11 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Held-out scan recordings locked (S3-05, #50): 16 sessions, four cubes under daylight, a warm
+  lamp and a cool ceiling light, in `spec/recordings/heldout.json` (checksums and ground
+  truth; pinned). `scan_recordings.py correct` fixes a session's labels before the lock and
+  can move a session recorded under "Trial" by mistake into the held-out set.
+
 - Scan recorder: a session can keep the cube state of an earlier session of the same cube,
   so each cube is scrambled once per set (S3-05, #50). Held-out sessions may reuse trial or
   held-out states, development sessions only development states; `register-development` and

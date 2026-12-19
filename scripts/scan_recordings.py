@@ -39,7 +39,7 @@ SIGNING_XCCONFIG = ROOT / "ios" / "Config" / "Signing.local.xcconfig"
 
 # SHA-256 of spec/recordings/heldout.json. Pin it in the commit after the lock is committed;
 # from then on `make recordings-check` fails if the manifest changes.
-HELDOUT_MANIFEST_SHA256 = None
+HELDOUT_MANIFEST_SHA256 = "087b185144c8d58466f087c92fa0de3ff826cf2e613be76a653e51de905b5f82"
 
 FORMAT = 1
 SETS = ("heldout", "development")
@@ -527,7 +527,8 @@ def import_sessions(source, root):
     """Copies complete sessions (with session.json) from `source`/<set>/<id>/ into the root.
 
     Identical files are skipped; a local file that differs is an error (that session is not
-    touched). session.json is copied last, so an interrupted import never looks complete.
+    touched), except a session.json whose labels were corrected here (`correct`): it stays as
+    corrected while the phone still has the original. session.json is copied last, so an interrupted import never looks complete.
     Returns (imported ids, skipped notes, errors).
     """
     imported, notes, errors = [], [], []
@@ -544,6 +545,10 @@ def import_sessions(source, root):
                            key=lambda p: p.name == "session.json")
             conflicts = [p.name for p in files
                          if (dest / p.name).exists() and sha256_file(dest / p.name) != sha256_file(p)]
+            original = original_path(root, set_name, src.name)
+            if conflicts == ["session.json"] and original.is_file() \
+                    and sha256_file(original) == sha256_file(src / "session.json"):
+                conflicts = []
             if conflicts:
                 errors.append("{}/{}: local files differ, not overwritten: {}".format(
                     set_name, src.name, ", ".join(conflicts)))
@@ -560,6 +565,82 @@ def import_sessions(source, root):
             if copied:
                 imported.append("{}/{}".format(set_name, src.name))
     return imported, notes, errors
+
+
+def original_path(root, set_name, sid):
+    """Where `correct` keeps a session's session.json as recorded."""
+    return Path(root) / ".originals" / set_name / (sid + ".session.json")
+
+
+def correct_session(root, spec, sid, reason, label=None, kind=None, lighting=None, to_heldout=False):
+    """Corrects the labels of a session not yet in a manifest; returns (set, changes).
+
+    Only cube label, cube kind and lighting can change, and with to_heldout a trial session is
+    copied into the held-out set. Pictures, scramble and ground truth are never touched. The
+    note records every change, and the session.json as recorded is kept in <root>/.originals.
+    """
+    if not reason.strip():
+        raise Failure("give a reason for the correction")
+    for set_name in SETS:
+        manifest = load_manifest(spec, set_name)
+        if manifest and any(e["id"] == sid for e in manifest["sessions"]):
+            raise Failure("{} is in the {} manifest and can no longer change".format(sid, set_name))
+    found = [n for n in PULLED_SETS if (Path(root) / n / sid / "session.json").is_file()]
+    if to_heldout:
+        if found != [TRIAL]:
+            raise Failure("{} is not a trial-only session (found in: {})".format(sid, ", ".join(found) or "no set"))
+        if load_manifest(spec, "heldout") is not None:
+            raise Failure("the held-out set is locked")
+        source, target = TRIAL, "heldout"
+    else:
+        if not found:
+            raise Failure("no session {} in {}".format(sid, root))
+        source = target = "heldout" if "heldout" in found else found[0]
+    folder = Path(root) / source / sid
+    session, errors, _ = validate_session(folder, source)
+    if errors:
+        raise Failure("{}: {}".format(sid, "; ".join(errors)))
+    changes = []
+
+    def change(name, holder, key, value):
+        if value is not None and holder[key] != value:
+            changes.append("{} {} -> {}".format(name, holder[key], value))
+            holder[key] = value
+
+    change("cube", session["cube"], "label", label)
+    change("kind", session["cube"], "kind", kind)
+    change("lighting", session, "lighting", lighting)
+    change("set", session, "set", target)
+    if not changes:
+        return target, changes
+    session["note"] = "; ".join(filter(None, [
+        session.get("note", ""), "corrected ({}): {}".format(reason.strip(), ", ".join(changes))]))
+    data = json_bytes(session)
+    original = original_path(root, target, sid)
+    if not original.exists():
+        original.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(folder / "session.json", original)
+    with tempfile.TemporaryDirectory(dir=str(root), prefix=".correct-") as tmp:
+        staged = Path(tmp) / sid  # validated before anything in the set changes
+        shutil.copytree(folder, staged)
+        (staged / "session.json").write_bytes(data)
+        errors = validate_session(staged, target)[1]
+        if errors:
+            raise Failure("{}: the correction is not valid: {}".format(sid, "; ".join(errors)))
+        dest = Path(root) / target / sid
+        if source == target:
+            os.replace(staged / "session.json", dest / "session.json")
+        else:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(staged, dest)
+    return target, changes
+
+
+def cmd_correct(args):
+    target, changes = correct_session(args.root, args.spec, args.session, args.reason, args.cube, args.kind,
+                                      args.lighting, args.to_heldout)
+    print("{}/{}: {}".format(target, args.session, ", ".join(changes) or "nothing to change"))
+    return 0
 
 
 def connected_devices(devices_json):
@@ -672,11 +753,12 @@ def cmd_analyze(args):
     """Replays one trial or development session through the CLI, frame by frame, next to what
     the phone's live analysis reported. Held-out sessions are refused (rule 2)."""
     root = Path(args.root)
+    # First, since a trial session copied into the held-out set still exists as a trial.
+    if any(folder.name == args.session for folder in local_sessions(root, "heldout")):
+        raise Failure("{} is a held-out session: it is never analysed for tuning".format(args.session))
     matches = [(set_name, folder) for set_name in (TRIAL, "development")
                for folder in local_sessions(root, set_name) if folder.name == args.session]
     if not matches:
-        if any(folder.name == args.session for folder in local_sessions(root, "heldout")):
-            raise Failure("{} is a held-out session: it is never analysed for tuning".format(args.session))
         raise Failure("no trial or development session {} in {}".format(args.session, root))
     set_name, folder = matches[0]
     session, errors, warnings = validate_session(folder, set_name)
@@ -995,6 +1077,14 @@ def main(argv=None):
     p.add_argument("--bundle-id", help="app bundle ID (default: BUNDLE_ID_PREFIX.RubikSolver)")
     p.set_defaults(func=cmd_pull)
     sub.add_parser("list", help="sessions and coverage per set").set_defaults(func=cmd_list)
+    p = sub.add_parser("correct", help="fix a session's labels before it is locked or registered")
+    p.add_argument("session", help="session id")
+    p.add_argument("--cube", help="cube label")
+    p.add_argument("--kind", choices=KINDS)
+    p.add_argument("--lighting", choices=LIGHTINGS)
+    p.add_argument("--to-heldout", action="store_true", help="copy a trial session into the held-out set")
+    p.add_argument("--reason", required=True, help="recorded in the session's note")
+    p.set_defaults(func=cmd_correct)
     p = sub.add_parser("lock-heldout", help="once: write spec/recordings/heldout.json")
     p.add_argument("--force-new", action="store_true",
                    help="replace an existing heldout.json that is neither pinned nor followed by development sessions")
