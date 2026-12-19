@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import scan_recordings as sr
 
@@ -400,6 +401,60 @@ class Trial(Base):
         self.assertIn("held-out", err.getvalue())
 
 
+class Correct(Base):
+    SID = "20261212-150000-cccc"
+
+    def session(self, set_name):
+        return json.loads((self.root / set_name / self.SID / "session.json").read_text())
+
+    def test_corrects_labels_keeps_the_original_and_pull_accepts_it(self):
+        device = self.tmp / "device" / "recordings"
+        make_session(device, "heldout", self.SID)
+        sr.import_sessions(device, self.root)
+        before = self.session("heldout")
+        self.assertEqual(self.run_cmd("correct", self.SID, "--cube", "C", "--kind", "stickerless",
+                                      "--lighting", "warm-lamp", "--reason", "wrong labels"), 0)
+        after = self.session("heldout")
+        self.assertEqual((after["cube"], after["lighting"]), ({"label": "C", "kind": "stickerless"}, "warm-lamp"))
+        self.assertIn("wrong labels", after["note"])
+        self.assertIn("cube A -> C", after["note"])
+        for key in ("id", "created", "scramble", "facelets", "bursts"):
+            self.assertEqual(after[key], before[key])
+        original = sr.original_path(self.root, "heldout", self.SID)
+        self.assertEqual(json.loads(original.read_text()), before)
+        # The phone still has the original: not a conflict, and the correction stays.
+        self.assertEqual(sr.import_sessions(device, self.root), ([], [], []))
+        self.assertEqual(self.session("heldout"), after)
+        # A change on the phone side still is one.
+        edit_session(device / "heldout" / self.SID, lambda s: s.update(note="other"))
+        self.assertIn("session.json", sr.import_sessions(device, self.root)[2][0])
+        self.assertEqual(self.session("heldout"), after)
+
+    def test_copies_a_trial_session_into_the_heldout_set(self):
+        make_session(self.root, "trial", self.SID)
+        self.assertEqual(self.run_cmd("correct", self.SID, "--to-heldout", "--reason", "meant for held-out"), 0)
+        self.assertEqual(sr.validate_session(self.root / "heldout" / self.SID, "heldout")[1], [])
+        self.assertEqual(self.session("trial")["set"], "trial")
+        self.assertIn("set trial -> heldout", self.session("heldout")["note"])
+        # It is held-out data now, although the trial copy remains.
+        self.assertEqual(self.run_cmd("analyze", self.SID), 1)
+        self.assertEqual(self.run_cmd("correct", self.SID, "--to-heldout", "--reason", "again"), 1)
+
+    def test_trial_with_conditions_cannot_become_heldout(self):
+        make_session(self.root, "trial", self.SID, bursts=[(f, "normal", True) for f in "FRBLUD"] + [("R", "dim", True)])
+        self.assertEqual(self.run_cmd("correct", self.SID, "--to-heldout", "--reason", "x"), 1)
+        self.assertFalse((self.root / "heldout" / self.SID).exists())
+
+    def test_locked_sessions_and_sets_do_not_change(self):
+        self.lock(sids=(self.SID,))
+        before = self.session("heldout")
+        self.assertEqual(self.run_cmd("correct", self.SID, "--cube", "Z", "--reason", "x"), 1)
+        self.assertEqual(self.session("heldout"), before)
+        make_session(self.root, "trial", "20261212-160000-dddd")
+        self.assertEqual(self.run_cmd("correct", "20261212-160000-dddd", "--to-heldout", "--reason", "x"), 1)
+        self.assertFalse((self.root / "heldout" / "20261212-160000-dddd").exists())
+
+
 class Check(Base):
     def check(self, cli=None, pinned=None):
         return sr.check(self.spec, cli or (self.tmp / "missing-rubik"), pinned)
@@ -408,7 +463,11 @@ class Check(Base):
         errors, notes = self.check()
         self.assertEqual(errors, [])
         self.assertTrue(any("no recording fixtures" in n for n in notes))
-        self.assertEqual(self.run_cmd("check", "--cli", str(self.tmp / "missing")), 0)
+        with mock.patch.object(sr, "HELDOUT_MANIFEST_SHA256", None):
+            self.assertEqual(self.run_cmd("check", "--cli", str(self.tmp / "missing")), 0)
+        # Once pinned, a missing manifest is an error.
+        with mock.patch.object(sr, "HELDOUT_MANIFEST_SHA256", "0" * 64):
+            self.assertEqual(self.run_cmd("check", "--cli", str(self.tmp / "missing")), 1)
 
     def test_repository_passes(self):
         errors, _ = sr.check(sr.DEFAULT_SPEC, sr.DEFAULT_CLI, sr.HELDOUT_MANIFEST_SHA256)
