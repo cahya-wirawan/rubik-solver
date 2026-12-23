@@ -10,6 +10,9 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Changed
 
+- Scan recorder: keeps the last set instead of starting every session in Trial, and fills in
+  a cube's kind from its most recent session (S3-05, #50).
+
 - D-003 and D-005 decided on the iPhone 14 Pro results, since no A13 iPhone is available
   (S0-03 #3, S0-06 #6): port min2phase_rust to C++ in S1-05, and keep the 3D player for M2.
   The oldest-iPhone checks move to before the M1 submission (solver) and the start of M2

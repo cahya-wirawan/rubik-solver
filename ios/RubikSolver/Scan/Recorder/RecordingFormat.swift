@@ -210,6 +210,13 @@ enum RecordingFormat {
         return nil
     }
 
+    /// The kind of cube `label` in its most recent saved session (nil if it has none), so the
+    /// kind is not picked again for every session. `sessions` may be in any order.
+    static func knownKind(of label: String, in sessions: [RecordedSession]) -> String? {
+        let label = label.trimmingCharacters(in: .whitespaces)
+        return sessions.filter { $0.cube.label == label }.max { $0.created < $1.created }?.cube.kind
+    }
+
     /// Whether a session of `set` may keep the cube state of an earlier session of `earlier`:
     /// development states must never be held-out (or trial) states, so the calibration never
     /// sees the held-out pictures' sticker layout (docs/scan-recordings.md, rule 6).

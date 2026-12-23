@@ -18,6 +18,8 @@ struct ScanRecorderView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("recorder.cubeLabel") private var lastLabel = "A"
+    /// The set of the last session: it no longer falls back to Trial for every new session.
+    @AppStorage("recorder.set") private var lastSet = "trial"
     @State private var pipeline = CameraPipeline()
     @State private var cameraState: CameraPipeline.State = .idle
     @State private var last: CameraPipeline.Update?
@@ -46,6 +48,7 @@ struct ScanRecorderView: View {
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 setup.cubeLabel = lastLabel
+                if ["heldout", "development", "trial"].contains(lastSet) { setup.set = lastSet }
                 pipeline.setGuide(CameraPipeline.scanGuide)
                 pipeline.onUpdate = { last = $0 }
                 pipeline.onState = { cameraState = $0 }
@@ -148,7 +151,14 @@ struct ScanRecorderView: View {
                 }
             }
         }
-        .onAppear { saved = RecordingFormat.savedSessions() }
+        .onAppear {
+            saved = RecordingFormat.savedSessions()
+            setup.cubeKind = RecordingFormat.knownKind(of: setup.cubeLabel, in: saved) ?? setup.cubeKind
+        }
+        .onChange(of: setup.set) { _, set in lastSet = set }
+        .onChange(of: setup.cubeLabel) { _, label in
+            if let kind = RecordingFormat.knownKind(of: label, in: saved) { setup.cubeKind = kind }
+        }
     }
 
     private func begin(reusing earlier: RecordedSession? = nil, entered: String? = nil) {
