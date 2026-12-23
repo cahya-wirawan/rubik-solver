@@ -13,10 +13,11 @@ from unittest import mock
 import scan_recordings as sr
 
 SOLVED = "".join(c * 9 for c in sr.FACES)
-# A legal-looking state (counts and centres are what the scripts check): U and R rows swapped.
-SCRAMBLED = "RRRUUUUUU" + "UUURRRRRR" + SOLVED[18:]
+# Ground truth is checked by the oracle (rule 5), so the states come from real scrambles.
+SCRAMBLES = {sr.oracle.apply_moves(SOLVED, m): m for m in ("R U", "F R'")}
+SCRAMBLED = sr.oracle.apply_moves(SOLVED, "R U")
 # The default development state: never a held-out state (docs/scan-recordings.md, rule 6).
-DEV_STATE = SOLVED[:9] + "RRRRRRFFF" + "FFFFFFRRR" + SOLVED[27:]
+DEV_STATE = sr.oracle.apply_moves(SOLVED, "F R'")
 W, H = 8, 6  # tiny frames: 48 luma bytes + 2 * 4 * 3 chroma bytes
 LOCK = "2026-12-14T10:00:00Z"
 _counter = [0]
@@ -40,16 +41,19 @@ def normal_result(**measures):
 
 
 def make_session(root, set_name, sid, created="2026-12-15T09:00:00Z", facelets=None, bursts=None,
-                 frames_per_burst=6, results=None, measures_for=None):
+                 frames_per_burst=6, results=None, measures_for=None, scramble=None):
     """Writes <root>/<set>/<sid>/ with raw-DEFLATE NV12 frames.
 
     bursts: list of (face, condition, verified); default: one verified normal burst per face.
+    scramble: default the scramble of a known state, else "" (entered by hand).
     results (dict): filled with sha256(raw NV12) -> fake CLI result, using measures_for(condition, k).
     """
     folder = Path(root) / set_name / sid
     folder.mkdir(parents=True)
     if facelets is None:
         facelets = DEV_STATE if set_name == "development" else SCRAMBLED
+    if scramble is None:
+        scramble = SCRAMBLES.get(facelets, "")
     if bursts is None:
         bursts = [(f, "normal", True) for f in "FRBLUD"]
     out = []
@@ -75,7 +79,7 @@ def make_session(root, set_name, sid, created="2026-12-15T09:00:00Z", facelets=N
     session = {"format": 1, "id": sid, "set": set_name, "created": created,
                "device": {"model": "iPhone15,2", "system": "27.2.1", "app": "0.0.0 (1)"},
                "cube": {"label": "A", "kind": "stickered"}, "lighting": "daylight", "note": "",
-               "scramble": "R U", "facelets": facelets, "bursts": out}
+               "scramble": scramble, "facelets": facelets, "bursts": out}
     (folder / "session.json").write_text(json.dumps(session, indent=1))
     return folder
 
@@ -136,7 +140,7 @@ class Helpers(unittest.TestCase):
 
     def test_face_letters(self):
         self.assertEqual(sr.face_letters(SOLVED, "F"), "F" * 9)
-        self.assertEqual(sr.face_letters(SCRAMBLED, "U"), "RRRUUUUUU")
+        self.assertEqual(sr.face_letters(SCRAMBLED, "U"), "UUUUUUFFF")  # R U from solved
 
     def test_facelet_errors(self):
         self.assertEqual(sr.facelet_errors(SOLVED), [])
@@ -401,6 +405,29 @@ class Trial(Base):
         self.assertIn("held-out", err.getvalue())
 
 
+class GroundTruth(unittest.TestCase):
+    def test_scramble_must_give_the_facelets(self):
+        self.assertEqual(sr.ground_truth_errors(SCRAMBLED, "R U"), [])
+        self.assertIn("scramble leaves", sr.ground_truth_errors(SCRAMBLED, "R U'")[0])
+        self.assertIn("scramble", sr.ground_truth_errors(SCRAMBLED, "R x")[0])
+
+    def test_entered_state_must_be_legal_and_scrambled(self):
+        self.assertEqual(sr.ground_truth_errors(SCRAMBLED, ""), [])
+        twisted = sr.oracle.apply_moves(SOLVED, "R U")
+        swapped = twisted[:8] + twisted[9] + twisted[8] + twisted[10:]  # two stickers swapped
+        self.assertIn("not a legal", sr.ground_truth_errors(swapped, "")[0])
+        self.assertIn("solved", sr.ground_truth_errors(SOLVED, "")[0])
+        self.assertIn("string", sr.ground_truth_errors(SCRAMBLED, None)[0])
+
+    def test_sessions_are_checked(self):
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root)
+        good = make_session(root, "development", "20261215-090000-aaaa", scramble="")
+        self.assertEqual(sr.validate_session(good, "development")[1], [])
+        bad = make_session(root, "development", "20261215-090000-bbbb", scramble="U")
+        self.assertIn("facelets are not the state the scramble leaves", sr.validate_session(bad, "development")[1])
+
+
 class Correct(Base):
     SID = "20261212-150000-cccc"
 
@@ -525,8 +552,8 @@ class Fixtures(Base):
                                     ("20261215-090000-aaaa-U-normal-2.nv12.deflate", [])])
         data = json.loads(sr.fixtures_path(self.spec).read_text())
         dim = data["fixtures"][0]
-        self.assertEqual((dim["face"], dim["condition"], dim["letters"]), ("R", "dim", "RRRRRRFFF"))
-        self.assertEqual(data["fixtures"][1]["letters"], "UUUUUUUUU")
+        self.assertEqual((dim["face"], dim["condition"], dim["letters"]), ("R", "dim", "RRRRRRUUU"))  # R face of DEV_STATE
+        self.assertEqual(data["fixtures"][1]["letters"], "UUBUUBLLB")  # U face of DEV_STATE
         self.assertEqual(sr.check(self.spec, self.cli, None)[0], [])
 
         # The CLI now disagrees with the recorded expectation.

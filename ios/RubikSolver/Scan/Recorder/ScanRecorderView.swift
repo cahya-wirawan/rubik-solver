@@ -9,6 +9,7 @@ import UIKit
 struct ScanRecorderView: View {
     private enum Step: Equatable {
         case setup
+        case enter
         case scramble
         case face(Int)
         case conditions
@@ -30,6 +31,11 @@ struct ScanRecorderView: View {
     @State private var locked = false
     @State private var conditionFace: Character = "F"
     @State private var saved: [RecordedSession] = []
+    /// The state being entered by hand (rule 5), kept while the screen is open.
+    @State private var draft = FaceEditing.blank
+    @State private var entryFace: FaceLetter = .f
+    @State private var entryColour: FaceLetter = .u
+    @State private var entryProblem: String?
 
     private static let kinds = ["stickered", "stickerless", "tiled", "other"]
     private static let lightings = ["daylight", "warm-lamp", "cool-ceiling"]
@@ -75,6 +81,7 @@ struct ScanRecorderView: View {
     @ViewBuilder private var content: some View {
         switch step {
         case .setup: setupForm
+        case .enter: entryScreen
         case .scramble: scrambleScreen
         case .face(let index): faceScreen(index)
         case .conditions: conditionsScreen
@@ -106,10 +113,16 @@ struct ScanRecorderView: View {
             }
             Section {
                 Button("New scramble") { begin() }
-                    .disabled(setup.cubeLabel.trimmingCharacters(in: .whitespaces).isEmpty)
+                Button("Enter colours") {
+                    entryProblem = nil
+                    step = .enter
+                }
             } footer: {
-                if let message { Text(message) }
+                if let message { Text(message) } else {
+                    Text("Enter colours: scramble the cube your own way and type in every face instead.")
+                }
             }
+            .disabled(setup.cubeLabel.trimmingCharacters(in: .whitespaces).isEmpty)
             let label = setup.cubeLabel.trimmingCharacters(in: .whitespaces)
             let earlier = saved.filter {
                 $0.cube.label == label && RecordingFormat.mayReuseState(of: $0.set, in: setup.set)
@@ -138,16 +151,67 @@ struct ScanRecorderView: View {
         .onAppear { saved = RecordingFormat.savedSessions() }
     }
 
-    private func begin(reusing earlier: RecordedSession? = nil) {
+    private func begin(reusing earlier: RecordedSession? = nil, entered: String? = nil) {
         setup.cubeLabel = setup.cubeLabel.trimmingCharacters(in: .whitespaces)
         lastLabel = setup.cubeLabel
         do {
-            recorder = try ScanRecorder(setup: setup, reusing: earlier)
+            recorder = try ScanRecorder(setup: setup, reusing: earlier, entered: entered)
             message = nil
             step = .scramble
         } catch {
             message = "Could not start a session: \(error)"
         }
+    }
+
+    // MARK: Entered by hand
+
+    private var entryScreen: some View {
+        let unset = FaceEditing.unsetCount(draft)
+        return ScrollView {
+            VStack(spacing: Tokens.Spacing.unit * 3) {
+                Text("Scramble the cube your own way. Hold it with the white centre (U) on top and the "
+                     + "green centre (F) towards you, and enter every face. Each face is checked against "
+                     + "the cube again before it is recorded.")
+                    .font(.callout)
+                CubeNetView(facelets: draft, stickerSize: 11, showGlyphs: false,
+                            selectedFace: entryFace, onSelectFace: { entryFace = $0 })
+                Text(entryFace.faceName).font(.title3.bold())
+                Text(entryFace == .u ? Strings.editorHintU : entryFace == .d ? Strings.editorHintD : Strings.editorHintSide)
+                    .font(.footnote)
+                    .multilineTextAlignment(.center)
+                LargeFace(face: entryFace, facelets: draft, colour: entryColour, size: 64) { index in
+                    draft = FaceEditing.setting(draft, at: index, to: entryColour.rawValue)
+                    entryProblem = nil
+                }
+                Palette(counts: FaceEditing.counts(draft), selection: $entryColour)
+                HStack {
+                    Button("Rotate face") { draft = FaceEditing.rotatingClockwise(draft, face: entryFace) }
+                    Button("Clear face", role: .destructive) { draft = FaceEditing.clearing(draft, face: entryFace) }
+                    Button("Clear all", role: .destructive) { draft = FaceEditing.blank }
+                }
+                .buttonStyle(.bordered)
+                if let entryProblem {
+                    Text(entryProblem).font(.callout).foregroundStyle(Tokens.Colors.error)
+                }
+                HStack {
+                    Button(unset > 0 ? "\(unset) stickers left" : "Use this state") { useEntered() }
+                        .prominentButton()
+                        .disabled(unset > 0)
+                    Button("Back") { step = .setup }.buttonStyle(.bordered)
+                }
+            }
+            .padding()
+        }
+    }
+
+    private func useEntered() {
+        // Development states must not be states of the other sets (rule 6).
+        let others = Set(saved.filter { $0.set != "development" }.map(\.facelets))
+        if let problem = RecordingFormat.enteredStateProblem(draft, set: setup.set, heldoutStates: others) {
+            entryProblem = problem
+            return
+        }
+        begin(entered: draft)
     }
 
     // MARK: Scramble
@@ -157,21 +221,28 @@ struct ScanRecorderView: View {
             VStack(alignment: .leading, spacing: Tokens.Spacing.unit * 2) {
                 if let earlier = recorder?.reusing {
                     Text("Keep the cube in the state of session \(earlier.id) (\(earlier.set), \(earlier.lighting)). "
-                         + "It was reached from solved, U centre (white) on top, F centre (green) towards you, with:")
+                         + (earlier.scramble.isEmpty
+                            ? "Its colours were entered by hand; U centre (white) on top, F centre (green) towards you."
+                            : "It was reached from solved, U centre (white) on top, F centre (green) towards you, with:"))
+                } else if recorder?.isEntered == true {
+                    Text("Colours entered by hand. Keep the cube in this state, U centre (white) on top, "
+                         + "F centre (green) towards you.")
                 } else {
                     Text("Start from a solved cube, U centre (white) on top, F centre (green) towards you. "
                          + "Apply these moves:")
                 }
-                Text(recorder?.scramble ?? "")
-                    .font(.title2.monospaced().bold())
-                    .textSelection(.enabled)
+                if recorder?.isEntered == false {
+                    Text(recorder?.scramble ?? "")
+                        .font(.title2.monospaced().bold())
+                        .textSelection(.enabled)
+                }
                 Text("Expected state").font(.headline)
                 if let recorder {
                     CubeNetView(facelets: recorder.facelets)
                 }
                 Text("Session \(recorder?.id ?? "")").font(.caption.monospaced())
                 HStack {
-                    Button(recorder?.reusing == nil ? "Scrambled" : "Cube is in this state") {
+                    Button(recorder?.reusing == nil && recorder?.isEntered == false ? "Scrambled" : "Cube is in this state") {
                         recorder?.startClock()
                         step = .face(0)
                     }

@@ -20,10 +20,15 @@ that was never used for tuning. The plan (M3 goal) adds: record the held-out set
    the pictures are taken at home). Default folder `~/RubikRecordings`, or `$RUBIK_RECORDINGS`.
    The repository holds the manifests and a small subset of development frames as
    fixtures (`spec/fixtures/recordings/`), each already cropped to the guide region.
-5. **Ground truth comes from a scramble**, never from the scanner: the recorder generates a
-   random 25-move scramble, the cube is scrambled from solved by hand, and the expected
-   state (computed by the core) is confirmed face by face against the physical cube before
-   each face is recorded. A session with a face that does not match is discarded.
+5. **Ground truth comes from a scramble or is entered by hand**, never from the scanner.
+   Either the recorder generates a random 25-move scramble, the cube is scrambled from solved
+   by hand, and the core computes the expected state; or the cube is scrambled any way and
+   its colours are entered face by face ("Enter colours"; `scramble` is then empty), and the
+   core checks the state is legal, solvable and not solved before recording starts. Either
+   way the expected state is confirmed face by face against the physical cube before each
+   face is recorded, and a session with a face that does not match is discarded. The scripts
+   check every session again with the independent oracle: the scramble must give exactly the
+   recorded state, and a state entered by hand must be legal and scrambled.
 6. **A cube state may be reused, but never across the held-out/development line.** To save
    scrambling, a session can keep the state of an earlier session of the same cube
    ("Same state as an earlier session" in the recorder): held-out sessions may keep a trial
@@ -130,8 +135,8 @@ hex digits).
   "cube": {"label": "A", "kind": "stickered"},
   "lighting": "daylight",
   "note": "",
-  "scramble": "R U2 F' ...",
-  "facelets": "54 letters URFDLB: the state after the scramble (ground truth)",
+  "scramble": "R U2 F' ... (empty when the colours were entered by hand)",
+  "facelets": "54 letters URFDLB: the state after the scramble, or as entered (ground truth)",
   "bursts": [
     {
       "face": "F",

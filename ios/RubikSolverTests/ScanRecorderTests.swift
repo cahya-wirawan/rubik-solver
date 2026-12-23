@@ -222,4 +222,43 @@ private struct SeededGenerator: RandomNumberGenerator {
     #expect(!RecordingFormat.mayReuseState(of: "trial", in: "development"))
     #expect(RecordingFormat.mayReuseState(of: "heldout", in: "trial"))
 }
+
+/// Rule 5: a state entered by hand must be complete, legal, solvable and scrambled, and for
+/// development not a state of another set.
+@Test func anEnteredStateIsCheckedByTheCore() throws {
+    let scrambled = try RecordingFormat.facelets(after: "R U F'")
+    #expect(RecordingFormat.enteredStateProblem(scrambled, set: "development", heldoutStates: []) == nil)
+    #expect(RecordingFormat.enteredStateProblem(FaceEditing.blank, set: "development", heldoutStates: [])?
+        .contains("no colour") == true)
+    #expect(RecordingFormat.enteredStateProblem(FaceLetter.solvedFacelets, set: "trial", heldoutStates: [])?
+        .contains("solved") == true)
+    var chars = Array(scrambled)
+    chars.swapAt(0, 1)  // corner and edge stickers of different colours
+    if chars[0] != chars[1] {
+        #expect(RecordingFormat.enteredStateProblem(String(chars), set: "trial", heldoutStates: []) != nil)
+    }
+    chars = Array(scrambled)
+    chars[0] = chars[0] == "U" ? "R" : "U"  // one recoloured sticker: ten of one colour
+    #expect(RecordingFormat.enteredStateProblem(String(chars), set: "trial", heldoutStates: [])?
+        .contains("9 times") == true)
+    #expect(RecordingFormat.enteredStateProblem(scrambled, set: "development", heldoutStates: [scrambled])?
+        .contains("held-out") == true)
+    #expect(RecordingFormat.enteredStateProblem(scrambled, set: "heldout", heldoutStates: [scrambled]) == nil)
+}
+
+@MainActor @Test func aSessionWithAnEnteredStateHasNoScramble() throws {
+    let state = try RecordingFormat.facelets(after: "L D2 B")
+    let recorder = try ScanRecorder(setup: .init(), entered: state)
+    defer { recorder.discard() }
+    #expect(recorder.isEntered)
+    #expect(recorder.scramble.isEmpty)
+    #expect(recorder.facelets == state)
+    #expect(recorder.session.scramble.isEmpty)
+    // Keeping that state later keeps the entered facelets.
+    let again = try ScanRecorder(setup: .init(), reusing: recorder.session)
+    defer { again.discard() }
+    #expect(again.isEntered && again.facelets == state)
+    #expect(throws: RubikCoreError.self) { try ScanRecorder(setup: .init(), entered: FaceLetter.solvedFacelets) }
+    #expect(throws: RubikCoreError.self) { try ScanRecorder(setup: .init(), entered: FaceEditing.blank) }
+}
 #endif
