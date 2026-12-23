@@ -103,8 +103,8 @@ struct FaceEditorView: View {
 }
 
 /// The current face as a 3×3 grid of large stickers. Rows are VoiceOver containers, so the
-/// grid is navigable by row and column (TDD §4).
-private struct LargeFace: View {
+/// grid is navigable by row and column (TDD §4). Also used by the scan recorder (Debug).
+struct LargeFace: View {
     let face: FaceLetter
     let facelets: String
     let colour: FaceLetter
@@ -153,8 +153,8 @@ private struct LargeFace: View {
 }
 
 /// The six colours with glyph, name and count (TDD §2.3, §4). A count above nine is flagged
-/// as soon as it happens, before full validation.
-private struct Palette: View {
+/// as soon as it happens, before full validation. Also used by the scan recorder (Debug).
+struct Palette: View {
     let counts: [FaceLetter: Int]
     @Binding var selection: FaceLetter
 

@@ -33,6 +33,10 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Scan recorder: "Enter colours" as an alternative to the generated scramble (S3-05, #50). The
+  core checks the entered state before recording, and `scan_recordings.py` now checks every
+  session's ground truth with the oracle (scramble → state, or a legal entered state).
+
 - Held-out scan recordings locked (S3-05, #50): 16 sessions, four cubes under daylight, a warm
   lamp and a cool ceiling light, in `spec/recordings/heldout.json` (checksums and ground
   truth; pinned). `scan_recordings.py correct` fixes a session's labels before the lock and

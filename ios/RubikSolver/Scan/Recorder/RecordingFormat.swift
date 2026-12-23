@@ -178,6 +178,38 @@ enum RecordingFormat {
         return sessions.sorted { $0.created > $1.created }
     }
 
+    /// Why a state entered by hand cannot be a session's ground truth, or nil if it can: it
+    /// must be complete, legal and solvable (checked by the core), not solved, and for the
+    /// development set not the state of a held-out session (rule 6). docs/scan-recordings.md,
+    /// rule 5; the scripts check the same with the oracle.
+    static func enteredStateProblem(_ facelets: String, set: String, heldoutStates: Set<String>) -> String? {
+        let failures: [ValidationFailure]
+        do { failures = try RubikCore.validate(facelets) } catch { return "The core could not check it: \(error)" }
+        if let first = failures.first {
+            switch first.kind {
+            case .wrongLength, .unknownSticker:
+                return "Some stickers have no colour yet."
+            case .colorCount:
+                let counts = failures.filter { $0.kind == .colorCount }
+                    .map { "\($0.symbol.map(String.init) ?? "?") \($0.count)" }
+                return "Each colour must appear 9 times (\(counts.joined(separator: ", ")))."
+            case .wrongCenter:
+                return "A centre is wrong."
+            case .unknownPiece, .duplicatePiece:
+                return "Some stickers form a piece that does not exist or appears twice; check the highlighted faces."
+            case .edgeFlip, .cornerTwist, .parity:
+                return "Not a solvable cube: a twisted corner, a flipped edge or two swapped stickers."
+            case .unrecognized(let raw):
+                return "Not a legal cube (failure \(raw))."
+            }
+        }
+        if facelets == FaceLetter.solvedFacelets { return "That is the solved cube; scramble it first." }
+        if set == "development" && heldoutStates.contains(facelets) {
+            return "That is a held-out state; development sessions need a different one (rule 6)."
+        }
+        return nil
+    }
+
     /// Whether a session of `set` may keep the cube state of an earlier session of `earlier`:
     /// development states must never be held-out (or trial) states, so the calibration never
     /// sees the held-out pictures' sticker layout (docs/scan-recordings.md, rule 6).

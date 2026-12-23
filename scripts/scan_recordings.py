@@ -32,6 +32,9 @@ import tempfile
 import zlib
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "oracle"))
+import rubik_oracle as oracle  # noqa: E402  (the independent move oracle checks the ground truth)
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SPEC = ROOT / "spec"
 DEFAULT_CLI = ROOT / "build" / "core" / "rubik"
@@ -89,6 +92,24 @@ def facelet_errors(facelets):
     elif any(facelets[9 * k + 4] != FACES[k] for k in range(6)):
         errors.append("facelets centres must read URFDLB")
     return errors
+
+
+def ground_truth_errors(facelets, scramble):
+    """The ground truth must be the scramble's state, or with no scramble a legal, scrambled
+    state entered by hand (docs/scan-recordings.md, rule 5). Checked by the oracle."""
+    if not isinstance(scramble, str):
+        return ["scramble must be a string (empty: the state was entered by hand)"]
+    if scramble.strip():
+        try:
+            after = oracle.apply_moves(oracle.SOLVED, scramble)
+        except oracle.OracleError as e:
+            return ["scramble {!r}: {}".format(scramble, e)]
+        return [] if after == facelets else ["facelets are not the state the scramble leaves"]
+    if not oracle.is_legal(facelets):
+        return ["facelets entered by hand are not a legal cube state"]
+    if facelets == oracle.SOLVED:
+        return ["facelets entered by hand are the solved state"]
+    return []
 
 
 def face_letters(facelets, face):
@@ -248,7 +269,8 @@ def validate_session(folder, expected_set, check_frames=True):
         errors.append("cube.kind {!r} is not one of {}".format(cube.get("kind"), ", ".join(KINDS)))
     if s.get("lighting") not in LIGHTINGS:
         errors.append("lighting {!r} is not one of {}".format(s.get("lighting"), ", ".join(LIGHTINGS)))
-    errors += facelet_errors(s.get("facelets"))
+    facelet_problems = facelet_errors(s.get("facelets"))
+    errors += facelet_problems or ground_truth_errors(s["facelets"], s.get("scramble"))
 
     bursts = s.get("bursts")
     if not isinstance(bursts, list) or not bursts:

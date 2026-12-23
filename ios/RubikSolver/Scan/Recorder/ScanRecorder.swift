@@ -2,6 +2,7 @@
 import Foundation
 import Observation
 import QuartzCore
+import RubikCore
 import UIKit
 
 /// One scan recording session (S3-05, docs/scan-recordings.md): the scramble and its ground
@@ -30,12 +31,23 @@ final class ScanRecorder {
     /// The earlier session whose cube state this one keeps (nil: a new scramble).
     let reusing: RecordedSession?
 
-    init(setup: Setup, reusing earlier: RecordedSession? = nil) throws {
+    /// The ground truth was entered by hand, not reached by a scramble (scramble is "").
+    var isEntered: Bool { scramble.isEmpty }
+
+    /// A new session: a new scramble, the state of `earlier`, or a state `entered` by hand
+    /// (checked again here; the scramble is then "").
+    init(setup: Setup, reusing earlier: RecordedSession? = nil, entered: String? = nil) throws {
         self.setup = setup
         reusing = earlier
         created = Date()
         id = RecordingFormat.sessionID(date: created, suffix: UInt16.random(in: 0...UInt16.max))
-        if let earlier {
+        if let state = entered ?? earlier.flatMap({ $0.scramble.isEmpty ? $0.facelets : nil }) {
+            guard try RubikCore.validate(state).isEmpty, state != FaceLetter.solvedFacelets else {
+                throw RubikCoreError.invalidArgument
+            }
+            scramble = ""
+            facelets = state
+        } else if let earlier {
             scramble = earlier.scramble
             facelets = try RecordingFormat.facelets(after: scramble)  // recomputed, not trusted
         } else {
