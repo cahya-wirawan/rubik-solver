@@ -223,6 +223,21 @@ private struct SeededGenerator: RandomNumberGenerator {
     #expect(RecordingFormat.mayReuseState(of: "heldout", in: "trial"))
 }
 
+/// The kind comes from the cube's most recent session, so an early mislabel does not stick.
+@Test func aCubesKindComesFromItsLatestSession() {
+    func session(_ label: String, _ kind: String, _ created: String) -> RecordedSession {
+        RecordedSession(id: "x", set: "development", created: created,
+                        device: .init(model: "", system: "", app: ""), cube: .init(label: label, kind: kind),
+                        lighting: "daylight", note: "", scramble: "", facelets: "", bursts: [])
+    }
+    let sessions = [session("B", "stickered", "2026-12-12T13:12:25Z"),
+                    session("B", "stickerless", "2026-12-23T18:16:22Z"),
+                    session("A", "stickered", "2026-12-23T18:41:03Z")]
+    #expect(RecordingFormat.knownKind(of: "B", in: sessions) == "stickerless")
+    #expect(RecordingFormat.knownKind(of: " A ", in: sessions) == "stickered")
+    #expect(RecordingFormat.knownKind(of: "C", in: sessions) == nil)
+}
+
 /// Rule 5: a state entered by hand must be complete, legal, solvable and scrambled, and for
 /// development not a state of another set.
 @Test func anEnteredStateIsCheckedByTheCore() throws {
