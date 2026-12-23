@@ -467,6 +467,29 @@ class Correct(Base):
         self.assertEqual(self.run_cmd("analyze", self.SID), 1)
         self.assertEqual(self.run_cmd("correct", self.SID, "--to-heldout", "--reason", "again"), 1)
 
+    def test_copies_a_trial_session_into_the_development_set_after_the_lock(self):
+        self.lock(sids=("20261212-140000-aaaa",))
+        make_session(self.root, "trial", self.SID, created="2026-12-15T09:00:00Z", facelets=DEV_STATE)
+        self.assertEqual(self.run_cmd("correct", self.SID, "--to-development", "--reason", "meant for development"), 0)
+        self.assertEqual(sr.validate_session(self.root / "development" / self.SID, "development")[1], [])
+        self.assertIn("set trial -> development", self.session("development")["note"])
+        self.assertEqual(self.session("trial")["set"], "trial")
+        self.assertEqual(self.run_cmd("register-development"), 0)
+
+    def test_development_needs_the_lock_a_later_session_and_a_new_state(self):
+        make_session(self.root, "trial", self.SID, created="2026-12-15T09:00:00Z", facelets=DEV_STATE)
+        self.assertEqual(self.run_cmd("correct", self.SID, "--to-development", "--reason", "x"), 1)  # no lock
+        self.lock(sids=("20261212-140000-aaaa",))
+        early = "20261212-090000-eeee"
+        make_session(self.root, "trial", early, created="2026-12-12T09:00:00Z", facelets=DEV_STATE)
+        self.assertEqual(self.run_cmd("correct", early, "--to-development", "--reason", "x"), 1)  # before it
+        same = "20261215-100000-ffff"
+        make_session(self.root, "trial", same, created="2026-12-15T10:00:00Z")  # the held-out state
+        self.assertEqual(self.run_cmd("correct", same, "--to-development", "--reason", "x"), 1)
+        for sid in (early, same):
+            self.assertFalse((self.root / "development" / sid).exists())
+        self.assertEqual(self.run_cmd("correct", self.SID, "--to-development", "--to-heldout", "--reason", "x"), 1)
+
     def test_trial_with_conditions_cannot_become_heldout(self):
         make_session(self.root, "trial", self.SID, bursts=[(f, "normal", True) for f in "FRBLUD"] + [("R", "dim", True)])
         self.assertEqual(self.run_cmd("correct", self.SID, "--to-heldout", "--reason", "x"), 1)

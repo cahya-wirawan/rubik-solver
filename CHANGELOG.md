@@ -33,6 +33,10 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- `scan_recordings.py correct --to-development` moves a session recorded under "Trial" by
+  mistake into the development set, if it was recorded after the held-out lock with a state
+  that is not a held-out state (S3-05, #50).
+
 - Scan recorder: "Enter colours" as an alternative to the generated scramble (S3-05, #50). The
   core checks the entered state before recording, and `scan_recordings.py` now checks every
   session's ground truth with the oracle (scramble → state, or a legal entered state).
