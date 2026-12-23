@@ -187,6 +187,10 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Fixed
 
+- The app supports every interface orientation, upside-down portrait included (TDD §3.5:
+  never lock orientation); Xcode warned that all orientations must be supported. Face ID
+  iPhones never rotate upside down, so nothing changes there.
+
 - Frame analysis rounds the guide region to whole pixels and samples relative to it (S3-05,
   #50). The float guide fractions missed whole pixels (0.45f × 1920 = 863.99998), so the
   live analysis on the phone and the replay of a recording cropped to the guide disagreed
