@@ -38,11 +38,13 @@ that was never used for tuning. The plan (M3 goal) adds: record the held-out set
    scramble once per cube for the held-out set and once more per cube for development.
 7. **Only labels may be corrected, and only before the lock or registration.**
    `scan_recordings.py correct` changes a session's cube label, kind or lighting, and can copy
-   a trial session into the held-out set if it was recorded under "Trial" by mistake and was
-   never analysed or used for tuning. Pictures, scramble and ground truth never change; the
+   a trial session recorded under "Trial" by mistake into the set it was meant for: into the
+   held-out set before the lock if it was never analysed or used for tuning
+   (`--to-heldout`), or into the development set if it was recorded after the lock with a
+   state that is not a held-out state (`--to-development`, rules 3 and 6). Pictures, scramble and ground truth never change; the
    session's `note` records each change with its reason, and the `session.json` as recorded is
-   kept in `<root>/.originals/`. A copied session is held-out data from then on, its trial
-   copy included: `analyze` refuses it.
+   kept in `<root>/.originals/`. A session copied into the held-out set is held-out data from
+   then on, its trial copy included: `analyze` refuses it.
 
 ## Sets
 

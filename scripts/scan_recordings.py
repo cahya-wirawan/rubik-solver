@@ -594,11 +594,13 @@ def original_path(root, set_name, sid):
     return Path(root) / ".originals" / set_name / (sid + ".session.json")
 
 
-def correct_session(root, spec, sid, reason, label=None, kind=None, lighting=None, to_heldout=False):
+def correct_session(root, spec, sid, reason, label=None, kind=None, lighting=None, to_heldout=False,
+                    to_development=False):
     """Corrects the labels of a session not yet in a manifest; returns (set, changes).
 
-    Only cube label, cube kind and lighting can change, and with to_heldout a trial session is
-    copied into the held-out set. Pictures, scramble and ground truth are never touched. The
+    Only cube label, cube kind and lighting can change. With to_heldout a trial session is
+    copied into the held-out set (before the lock); with to_development, into the development
+    set (after the lock, with a state that is not a held-out state, rule 6). Pictures, scramble and ground truth are never touched. The
     note records every change, and the session.json as recorded is kept in <root>/.originals.
     """
     if not reason.strip():
@@ -608,7 +610,25 @@ def correct_session(root, spec, sid, reason, label=None, kind=None, lighting=Non
         if manifest and any(e["id"] == sid for e in manifest["sessions"]):
             raise Failure("{} is in the {} manifest and can no longer change".format(sid, set_name))
     found = [n for n in PULLED_SETS if (Path(root) / n / sid / "session.json").is_file()]
-    if to_heldout:
+    if to_heldout and to_development:
+        raise Failure("a session moves to one set only")
+    if to_development:
+        if found != [TRIAL]:
+            raise Failure("{} is not a trial-only session (found in: {})".format(sid, ", ".join(found) or "no set"))
+        heldout = load_manifest(spec, "heldout")
+        if heldout is None:
+            raise Failure("the held-out set is not locked yet: development sessions come after the lock")
+        trial = validate_session(Path(root) / TRIAL / sid, TRIAL)[0] or {}
+        try:
+            after_lock = parse_time(trial.get("created")) > parse_time(heldout["locked"])
+        except ValueError:
+            after_lock = False
+        if not after_lock:
+            raise Failure("{} was not created after the held-out lock {} (rule 3)".format(sid, heldout["locked"]))
+        if trial.get("facelets") in {e["facelets"] for e in heldout["sessions"]}:
+            raise Failure("{}: its cube state is a held-out state (rule 6)".format(sid))
+        source, target = TRIAL, "development"
+    elif to_heldout:
         if found != [TRIAL]:
             raise Failure("{} is not a trial-only session (found in: {})".format(sid, ", ".join(found) or "no set"))
         if load_manifest(spec, "heldout") is not None:
@@ -660,7 +680,7 @@ def correct_session(root, spec, sid, reason, label=None, kind=None, lighting=Non
 
 def cmd_correct(args):
     target, changes = correct_session(args.root, args.spec, args.session, args.reason, args.cube, args.kind,
-                                      args.lighting, args.to_heldout)
+                                      args.lighting, args.to_heldout, args.to_development)
     print("{}/{}: {}".format(target, args.session, ", ".join(changes) or "nothing to change"))
     return 0
 
@@ -1105,6 +1125,8 @@ def main(argv=None):
     p.add_argument("--kind", choices=KINDS)
     p.add_argument("--lighting", choices=LIGHTINGS)
     p.add_argument("--to-heldout", action="store_true", help="copy a trial session into the held-out set")
+    p.add_argument("--to-development", action="store_true",
+                   help="copy a trial session recorded after the lock into the development set")
     p.add_argument("--reason", required=True, help="recorded in the session's note")
     p.set_defaults(func=cmd_correct)
     p = sub.add_parser("lock-heldout", help="once: write spec/recordings/heldout.json")
