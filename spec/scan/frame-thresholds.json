@@ -1,15 +1,131 @@
 {
   "format": 1,
-  "source": "provisional: set on the synthetic scenes in spec/fixtures/frames.txt (S3-02). scripts/calibrate_scan.py --write replaces them from development recordings only (S3-05).",
-  "development_manifest_sha256": null,
+  "source": "calibrated by scripts/calibrate_scan.py on 22 development sessions (2026-12-25)",
+  "development_manifest_sha256": "6fac235f63711d58f82f937f875eeccce39b1d92193f84482fa040d1aa7f1256",
   "thresholds": {
-    "low_light": 0.14,
-    "blur": 0.03,
-    "cell_glare": 0.2,
-    "clipped_margin": 0.01,
+    "low_light": 0.25,
+    "blur": 0.02007,
+    "cell_glare": 0.14,
+    "clipped_margin": -0.041,
     "too_small": 0.4,
     "skew_aspect": 0.6,
     "skew_angle_deg": 40.0
   },
-  "evidence": {}
+  "evidence": {
+    "low_light": {
+      "measure": "brightness",
+      "direction": "below",
+      "condition": "dim",
+      "status": "calibrated",
+      "current": 0.14,
+      "value": 0.25,
+      "positive_frames": 12,
+      "positives_measured": 12,
+      "normals_measured": 792,
+      "positives_caught": 12,
+      "normals_flagged": 0,
+      "balanced_accuracy": 1.0,
+      "gap": [
+        0.18707,
+        0.30636
+      ]
+    },
+    "blur": {
+      "measure": "sharpness",
+      "direction": "below",
+      "condition": "motion",
+      "status": "calibrated",
+      "current": 0.03,
+      "value": 0.02007,
+      "positive_frames": 12,
+      "positives_measured": 12,
+      "normals_measured": 792,
+      "positives_caught": 12,
+      "normals_flagged": 25,
+      "balanced_accuracy": 0.9842,
+      "gap": [
+        0.02001,
+        0.02013
+      ]
+    },
+    "cell_glare": {
+      "measure": "max_cell_glare",
+      "direction": "above",
+      "condition": "glare",
+      "status": "calibrated",
+      "current": 0.2,
+      "value": 0.14,
+      "positive_frames": 12,
+      "positives_measured": 6,
+      "normals_measured": 611,
+      "positives_caught": 6,
+      "normals_flagged": 0,
+      "balanced_accuracy": 1.0,
+      "gap": [
+        0.00208,
+        0.27078
+      ]
+    },
+    "clipped_margin": {
+      "measure": "corner_margin",
+      "direction": "below",
+      "condition": "clipped",
+      "status": "calibrated",
+      "current": 0.01,
+      "value": -0.041,
+      "positive_frames": 12,
+      "positives_measured": 6,
+      "normals_measured": 611,
+      "positives_caught": 6,
+      "normals_flagged": 0,
+      "balanced_accuracy": 1.0,
+      "gap": [
+        -0.04479,
+        -0.03663
+      ]
+    },
+    "too_small": {
+      "measure": "size",
+      "direction": "below",
+      "condition": "far",
+      "status": "kept",
+      "current": 0.4,
+      "value": 0.4,
+      "positive_frames": 12,
+      "positives_measured": 0,
+      "normals_measured": 611,
+      "positives_caught": 0,
+      "normals_flagged": 0,
+      "reason": "0 positive frame(s), need 3"
+    },
+    "skew_aspect": {
+      "measure": "aspect",
+      "direction": "below",
+      "condition": "angled",
+      "status": "kept",
+      "current": 0.6,
+      "value": 0.6,
+      "positive_frames": 12,
+      "positives_measured": 1,
+      "normals_measured": 611,
+      "positives_caught": 0,
+      "normals_flagged": 0,
+      "reason": "1 positive frame(s), need 3"
+    },
+    "skew_angle_deg": {
+      "measure": "max_angle_error",
+      "direction": "above",
+      "condition": "angled",
+      "status": "kept",
+      "current": 40.0,
+      "value": 40.0,
+      "positive_frames": 12,
+      "positives_measured": 1,
+      "normals_measured": 611,
+      "positives_caught": 0,
+      "normals_flagged": 0,
+      "reason": "1 positive frame(s), need 3",
+      "stage": "angled frames not caught by skew_aspect"
+    }
+  }
 }

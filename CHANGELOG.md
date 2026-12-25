@@ -10,6 +10,12 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Changed
 
+- Frame quality thresholds calibrated on 22 development recordings of four cubes in three
+  lights (S3-05, #50): low_light 0.25, blur 0.02007, glare 0.14, clipped -0.041. too_small
+  and skew keep their synthetic values because the grid is not found on far or angled faces.
+  11 development frames are fixtures in `spec/fixtures/recordings/`, and the synthetic
+  `clipped` scene is moved further past the guide.
+
 - Scan recorder: keeps the last set instead of starting every session in Trial, and fills in
   a cube's kind from its most recent session (S3-05, #50).
 

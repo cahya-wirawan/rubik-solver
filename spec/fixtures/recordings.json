@@ -1,0 +1,282 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "file": "20261223-184607-6739-R-normal-0.nv12.deflate",
+      "session": "20261223-184607-6739",
+      "source_file": "R-normal-0.nv12.deflate",
+      "sha256": "eccd04112012e4f8893910d3ace9eaeb76c22a2c29de24e0967334d9d0be4093",
+      "width": 864,
+      "height": 864,
+      "rotation": 90,
+      "mirrored": false,
+      "range": "full",
+      "matrix": "601",
+      "roi": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "condition": "normal",
+      "face": "R",
+      "letters": "FBRFRFDRU",
+      "expect": {
+        "flags": []
+      }
+    },
+    {
+      "file": "20261223-185221-1897-U-normal-2.nv12.deflate",
+      "session": "20261223-185221-1897",
+      "source_file": "U-normal-2.nv12.deflate",
+      "sha256": "a3718b51812a019b9639eccfdb3d0f3b929e498d12ed3d997860f903823fa022",
+      "width": 864,
+      "height": 864,
+      "rotation": 90,
+      "mirrored": false,
+      "range": "full",
+      "matrix": "601",
+      "roi": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "condition": "normal",
+      "face": "U",
+      "letters": "DUDLUUFBF",
+      "expect": {
+        "flags": []
+      }
+    },
+    {
+      "file": "20261223-190546-433f-F-normal-2.nv12.deflate",
+      "session": "20261223-190546-433f",
+      "source_file": "F-normal-2.nv12.deflate",
+      "sha256": "2f1e5c1ac85c7bdae68bf9d853abd3016668048052fd7bf7a8157e9deb61a94a",
+      "width": 864,
+      "height": 864,
+      "rotation": 90,
+      "mirrored": false,
+      "range": "full",
+      "matrix": "601",
+      "roi": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "condition": "normal",
+      "face": "F",
+      "letters": "UDFFFDBBF",
+      "expect": {
+        "flags": []
+      }
+    },
+    {
+      "file": "20261224-131358-ee3e-F-normal-2.nv12.deflate",
+      "session": "20261224-131358-ee3e",
+      "source_file": "F-normal-2.nv12.deflate",
+      "sha256": "19c416de38944e41412bba6a8fa07ee420da484fd1b930200df90d46c9f911be",
+      "width": 864,
+      "height": 864,
+      "rotation": 90,
+      "mirrored": false,
+      "range": "full",
+      "matrix": "601",
+      "roi": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "condition": "normal",
+      "face": "F",
+      "letters": "DURDFUFLD",
+      "expect": {
+        "flags": []
+      }
+    },
+    {
+      "file": "20261225-125826-8212-L-normal-2.nv12.deflate",
+      "session": "20261225-125826-8212",
+      "source_file": "L-normal-2.nv12.deflate",
+      "sha256": "b75ca8eae5954aa9fe8c89e2cbe2488487c719c963bbece16fcaa636369f2b32",
+      "width": 864,
+      "height": 864,
+      "rotation": 90,
+      "mirrored": false,
+      "range": "full",
+      "matrix": "601",
+      "roi": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "condition": "normal",
+      "face": "L",
+      "letters": "RFLDLLRFU",
+      "expect": {
+        "flags": [
+          "no_grid"
+        ]
+      }
+    },
+    {
+      "file": "20261225-145321-16be-D-far-2.nv12.deflate",
+      "session": "20261225-145321-16be",
+      "source_file": "D-far-2.nv12.deflate",
+      "sha256": "f872a0ca878d7866d9cdc6a4b6f65d9f4646f24b2791455845dffef1d54c8b9d",
+      "width": 864,
+      "height": 864,
+      "rotation": 90,
+      "mirrored": false,
+      "range": "full",
+      "matrix": "601",
+      "roi": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "condition": "far",
+      "face": "D",
+      "letters": "LBLLDBBLR",
+      "expect": {
+        "flags": [
+          "no_grid"
+        ]
+      }
+    },
+    {
+      "file": "20261225-150011-3ba5-D-angled-3.nv12.deflate",
+      "session": "20261225-150011-3ba5",
+      "source_file": "D-angled-3.nv12.deflate",
+      "sha256": "7ea9de297b7d0b90b53166740daee0f17547e1d221dd4dcdade754035e387334",
+      "width": 864,
+      "height": 864,
+      "rotation": 90,
+      "mirrored": false,
+      "range": "full",
+      "matrix": "601",
+      "roi": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "condition": "angled",
+      "face": "D",
+      "letters": "LURDDBLFF",
+      "expect": {
+        "flags": []
+      }
+    },
+    {
+      "file": "20261225-150514-e474-D-dim-2.nv12.deflate",
+      "session": "20261225-150514-e474",
+      "source_file": "D-dim-2.nv12.deflate",
+      "sha256": "20974a414bceb8df9f4b236649ed5a14d9f10b3369fc0834b55d887965ba36fe",
+      "width": 864,
+      "height": 864,
+      "rotation": 90,
+      "mirrored": false,
+      "range": "full",
+      "matrix": "601",
+      "roi": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "condition": "dim",
+      "face": "D",
+      "letters": "RDFUDUUUB",
+      "expect": {
+        "flags": [
+          "low_light"
+        ]
+      }
+    },
+    {
+      "file": "20261225-151152-c046-D-glare-2.nv12.deflate",
+      "session": "20261225-151152-c046",
+      "source_file": "D-glare-2.nv12.deflate",
+      "sha256": "cdb8d1094c01d341a6557a1b74645d5e11fd5f222d88e6a16867fecfb5873926",
+      "width": 864,
+      "height": 864,
+      "rotation": 90,
+      "mirrored": false,
+      "range": "full",
+      "matrix": "601",
+      "roi": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "condition": "glare",
+      "face": "D",
+      "letters": "RLFDDFBUL",
+      "expect": {
+        "flags": [
+          "glare"
+        ]
+      }
+    },
+    {
+      "file": "20261225-152421-8488-D-clipped-2.nv12.deflate",
+      "session": "20261225-152421-8488",
+      "source_file": "D-clipped-2.nv12.deflate",
+      "sha256": "978be33c0948fb4debc46e1d38e30334c2b8e013b6841e05fbf92d1e8ee0cf6e",
+      "width": 864,
+      "height": 864,
+      "rotation": 90,
+      "mirrored": false,
+      "range": "full",
+      "matrix": "601",
+      "roi": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "condition": "clipped",
+      "face": "D",
+      "letters": "LBLLDBBLR",
+      "expect": {
+        "flags": [
+          "low_light",
+          "clipped"
+        ]
+      }
+    },
+    {
+      "file": "20261225-152822-9f37-D-motion-0.nv12.deflate",
+      "session": "20261225-152822-9f37",
+      "source_file": "D-motion-0.nv12.deflate",
+      "sha256": "fda805a8e8c8de9c7d3c72fd72fc63dc890c902d37457529ff6e5bcba90345ad",
+      "width": 864,
+      "height": 864,
+      "rotation": 90,
+      "mirrored": false,
+      "range": "full",
+      "matrix": "601",
+      "roi": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "condition": "motion",
+      "face": "D",
+      "letters": "LURDDBLFF",
+      "expect": {
+        "flags": [
+          "blur"
+        ]
+      }
+    }
+  ]
+}

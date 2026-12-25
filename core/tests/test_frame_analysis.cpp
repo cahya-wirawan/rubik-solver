@@ -381,9 +381,15 @@ TEST_CASE("frame analysis: every fixture in spec/fixtures/frames.txt") {
         for (size_t k = 0; k < 4; ++k) {
             const cv::Point2d truth = scene.corners[(k + 4 - static_cast<size_t>(turns)) % 4];
             const double dx = result.corners[k][0] - truth.x / width, dy = result.corners[k][1] - truth.y / height;
-            if (std::hypot(dx, dy) > 0.02) {
+            // A corner outside the guide (a clipped face) is extrapolated from the stickers
+            // inside it, so it gets a looser bound.
+            const cv::Rect2d guide = guide_rect(f, width, height);
+            const bool outside = truth.x < guide.x || truth.y < guide.y || truth.x > guide.x + guide.width ||
+                                 truth.y > guide.y + guide.height;
+            const double tolerance = outside ? 0.05 : 0.02;
+            if (std::hypot(dx, dy) > tolerance) {
                 std::cerr << "  " << f.label << ": corner " << k << " off by " << std::hypot(dx, dy) << "\n";
-                CHECK(std::hypot(dx, dy) <= 0.02);
+                CHECK(std::hypot(dx, dy) <= tolerance);
             }
         }
         // Colours: each sample is nearest to its own sticker colour (glare-hit cells aside).
