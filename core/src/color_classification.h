@@ -36,6 +36,9 @@ bool combine_frames(const std::vector<rubik_frame_analysis> &frames, FaceSamples
 struct ClassifierLimits {
     double min_confidence = 0.2;  // 1 - nearest / runner-up distance below this: too close to call
     double max_distance = 25.0;   // CIEDE2000 to the nearest centre above this: matches no centre
+    // Two centres closer than this are probably the same face captured twice. Different
+    // centres on the development recordings are at least 10.7 apart (red and orange).
+    double similar_centres = 5.0;
 };
 
 struct StickerReading {
@@ -53,7 +56,11 @@ struct CubeReading {
     std::array<std::array<StickerReading, RUBIK_GRID_CELLS>, 6> stickers;
     std::array<int, 6> counts{};  // resolved stickers per colour, centres included
     int unresolved = 0;
+    std::array<bool, 6> similar_centre{};  // this face's centre is within similar_centres of another's
 };
+
+// Turns a face's grid `quarter_turns` clockwise (as seen from outside the face).
+FaceSamples rotate_clockwise(const FaceSamples &face, int quarter_turns);
 
 // Classifies all 54 stickers against the six faces' centre samples.
 CubeReading classify(const std::array<FaceSamples, 6> &faces, const ClassifierLimits &limits = ClassifierLimits{});

@@ -36,6 +36,8 @@ static int usage() {
                  "  classify [--json]    stdin: lines FACE L a b ... (27 numbers, one cell sample per grid cell)\n"
                  "                       for faces URFDLB, one line per frame; combine each face's frames and\n"
                  "                       classify every sticker against the six centres (TDD §7.1 step 4)\n"
+                 "  build-state          stdin as classify: the scanned cube (TDD §5.1 buildState), its\n"
+                 "                       unresolved stickers, validation, and confidence-ranked fixes\n"
                  "  validate FACELETS    check 54 facelets in URFDLB order (TDD §6); exit 0 if valid\n"
                  "  cubies FACELETS      print cp co ep eo of 54 facelets (? = fits no piece)\n"
                  "  parse TEXT           parse move notation (grammar 1) and print the moves\n"
@@ -511,9 +513,10 @@ static int analyze_cmd(int argc, char **argv) {
 // Reads frames of the six faces as CIELAB cell samples, combines and classifies them. Faces are
 // given by letter; letters in the output are the colour of each face's centre (U R F D L B),
 // '?' where unresolved.
-static int classify_cmd(bool json) {
+// Reads "FACE L a b ... (27 numbers)" lines from stdin, one per frame, into frames per face
+// (URFDLB). False after printing the problem.
+static bool read_face_frames(std::array<std::vector<rubik_frame_analysis>, 6> &frames) {
     const std::string order = "URFDLB";
-    std::array<std::vector<rubik_frame_analysis>, 6> frames;
     std::string line;
     int line_number = 0;
     while (std::getline(std::cin, line)) {
@@ -530,10 +533,17 @@ static int classify_cmd(bool json) {
         std::string extra;
         if (!ok || (in >> extra)) {
             std::fprintf(stderr, "line %d: expected a face letter (URFDLB) and 27 numbers\n", line_number);
-            return 2;
+            return false;
         }
         frames[index].push_back(f);
     }
+    return true;
+}
+
+static int classify_cmd(bool json) {
+    const std::string order = "URFDLB";
+    std::array<std::vector<rubik_frame_analysis>, 6> frames;
+    if (!read_face_frames(frames)) return 2;
     std::array<rubik::vision::FaceSamples, 6> faces;
     for (size_t k = 0; k < 6; ++k) {
         if (!rubik::vision::combine_frames(frames[k], faces[k])) {
@@ -575,6 +585,42 @@ static int classify_cmd(bool json) {
     return 0;
 }
 
+// rubik_build_state on the same input as classify, then validation and, if the state is not
+// legal, the guided fixes ranked by the scan's confidence (TDD §7.1 steps 4-5, §7.2).
+static int build_state_cmd() {
+    std::array<std::vector<rubik_frame_analysis>, 6> frames;
+    if (!read_face_frames(frames)) return 2;
+    std::array<rubik_face_capture, 6> faces;
+    for (size_t k = 0; k < 6; ++k) {
+        faces[k] = {frames[k].data(), static_cast<uint32_t>(frames[k].size()), 0};
+    }
+    rubik_scan_state state;
+    if (rubik_build_state(faces.data(), &state) != RUBIK_STATUS_OK) {
+        std::fprintf(stderr, "every face needs 1 to %d frames\n", RUBIK_MAX_FACE_FRAMES);
+        return 2;
+    }
+    const std::string facelets(state.facelets, RUBIK_FACELET_COUNT);
+    std::printf("facelets %s\n", facelets.c_str());
+    std::printf("unresolved %u", state.unresolved_count);
+    for (size_t k = 0; k < RUBIK_FACELET_COUNT; ++k) {
+        if (state.hints[k] & RUBIK_STICKER_UNRESOLVED) std::printf(" %zu(%c/%c)", k, state.facelets[k], state.runner_up[k]);
+    }
+    std::printf("\nsimilar centres 0x%02x\n", state.similar_centres);
+    rubik_validation v;
+    rubik_validate(state.facelets, RUBIK_FACELET_COUNT, &v);
+    if (v.failure_count == 0) {
+        std::printf("valid\n");
+        return 0;
+    }
+    rubik_fix_result fixes;
+    rubik_suggest_fixes(state.facelets, RUBIK_FACELET_COUNT, state.confidence, &fixes);
+    std::printf("invalid; %u fix(es), %u tied\n", fixes.fix_count, fixes.tied_count);
+    for (uint32_t n = 0; n < fixes.fix_count; ++n) {
+        std::printf("fix %u %.*s\n", n + 1, RUBIK_FACELET_COUNT, fixes.fixes[n].facelets);
+    }
+    return 1;
+}
+
 int main(int argc, char **argv) {
     if (argc < 2) return usage();
     if (std::strcmp(argv[1], "tables") == 0 && argc == 2) return tables_cmd();
@@ -591,6 +637,7 @@ int main(int argc, char **argv) {
         if (argc == 3 && std::strcmp(argv[2], "--json") != 0) return usage();
         return classify_cmd(argc == 3);
     }
+    if (std::strcmp(argv[1], "build-state") == 0 && argc == 2) return build_state_cmd();
     if (std::strcmp(argv[1], "validate") == 0 && argc == 3) return validate(argv[2]);
     if (std::strcmp(argv[1], "cubies") == 0 && argc == 3) return cubies(argv[2]);
     if (std::strcmp(argv[1], "apply") == 0 && (argc == 3 || argc == 4)) {

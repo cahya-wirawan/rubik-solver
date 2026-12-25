@@ -1,0 +1,90 @@
+import CRubikCore
+import Testing
+
+@testable import RubikCore
+
+// S3-04: the Swift bridge of rubik_build_state. The core tests cover the development
+// recordings and the seeded-misread target; these cover the mapping both ways.
+
+private let solved = "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"
+
+/// Typical CIELAB of the default colours (U white, R red, F green, D yellow, L orange, B blue).
+private let palette: [Character: SIMD3<Float>] = [
+    "U": [92, 0, 2], "R": [45, 62, 40], "F": [58, -52, 30],
+    "D": [86, -6, 78], "L": [64, 42, 66], "B": [38, 12, -55],
+]
+
+private func frame(_ letters: some Collection<Character>, override: [Int: SIMD3<Float>] = [:]) -> FrameAnalysis {
+    var raw = rubik_frame_analysis()
+    raw.grid_found = 1
+    withUnsafeMutableBytes(of: &raw.cells) { bytes in
+        let cells = bytes.bindMemory(to: rubik_cell_sample.self)
+        for (k, letter) in letters.enumerated() {
+            let lab = override[k] ?? palette[letter]!
+            cells[k].lab = (lab.x, lab.y, lab.z)
+        }
+    }
+    return FrameAnalysis(raw)
+}
+
+private func faces(_ facelets: String, override: [Int: SIMD3<Float>] = [:]) -> [FaceCapture] {
+    let letters = Array(facelets)
+    return (0..<6).map { f in
+        let mine = override.filter { $0.key / 9 == f }.reduce(into: [Int: SIMD3<Float>]()) { $0[$1.key % 9] = $1.value }
+        return FaceCapture(frames: [frame(letters[f * 9..<f * 9 + 9], override: mine)])
+    }
+}
+
+@Test func aSolvedScanReadsSolved() throws {
+    let state = try RubikCore.buildState(faces(solved))
+    #expect(state.facelets == solved)
+    #expect(state.unresolved.isEmpty)
+    #expect(state.colourCounts == [9, 9, 9, 9, 9, 9])
+    #expect(state.duplicateCentreFaces.isEmpty)
+    #expect(state.confidence.count == 54 && state.confidence[4] == 1)
+    #expect(state.runnerUp[4] == "U" && state.runnerUp[0] != "U")
+}
+
+@Test func quarterTurnsRotateAFaceGrid() throws {
+    // F captured a quarter turn anticlockwise: its top-left sticker reads bottom-left.
+    var captured = faces(solved, override: [18: palette["D"]!])   // F1 yellow, as marked
+    var turned = Array(captured[2].frames[0].cells.map(\.lab))
+    turned = (0..<9).map { k in turned[(k % 3) * 3 + (2 - k / 3)] }
+    var raw = rubik_frame_analysis()
+    raw.grid_found = 1
+    withUnsafeMutableBytes(of: &raw.cells) { bytes in
+        let cells = bytes.bindMemory(to: rubik_cell_sample.self)
+        for k in 0..<9 { cells[k].lab = (turned[k].x, turned[k].y, turned[k].z) }
+    }
+    captured[2] = FaceCapture(frames: [FrameAnalysis(raw)], quarterTurns: 1)
+    let state = try RubikCore.buildState(captured)
+    #expect(Array(state.facelets)[18] == "D")
+}
+
+@Test func aMisreadStickerIsTheTopFix() throws {
+    // R's sticker 9 sampled between red and orange, nearer orange: read as L, low confidence.
+    let state = try RubikCore.buildState(faces(solved, override: [9: [56, 51, 54]]))
+    #expect(Array(state.facelets)[9] == "L")
+    #expect(state.confidence[9] < 0.3)
+    let fixes = try RubikCore.suggestFixes(state.facelets, confidence: state.confidence)
+    #expect(fixes.fixes.first?.facelets == solved)
+}
+
+@Test func theSameFaceTwiceIsReported() throws {
+    var captured = faces(solved)
+    captured[2] = captured[0]
+    #expect(try RubikCore.buildState(captured).duplicateCentreFaces == [0, 2])
+}
+
+@Test func badCapturesThrow() throws {
+    #expect(throws: RubikCoreError.invalidArgument) { try RubikCore.buildState(Array(faces(solved).prefix(5))) }
+    var captured = faces(solved)
+    captured[1] = FaceCapture(frames: [])
+    #expect(throws: RubikCoreError.invalidArgument) { try RubikCore.buildState(captured) }
+    captured = faces(solved)
+    captured[1] = FaceCapture(frames: captured[1].frames, quarterTurns: 4)
+    #expect(throws: RubikCoreError.invalidArgument) { try RubikCore.buildState(captured) }
+    captured = faces(solved)
+    captured[3] = FaceCapture(frames: [FrameAnalysis(rubik_frame_analysis())])
+    #expect(throws: RubikCoreError.invalidArgument) { try RubikCore.buildState(captured) }
+}

@@ -1,0 +1,83 @@
+import CRubikCore
+
+/// One captured face for `RubikCore.buildState`: its frame analyses, and the clockwise
+/// quarter-turns (as seen from outside) that bring the grid as captured to the face's
+/// orientation in TDD §6.
+public struct FaceCapture: Sendable {
+    public let frames: [FrameAnalysis]
+    public let quarterTurns: Int
+
+    public init(frames: [FrameAnalysis], quarterTurns: Int = 0) {
+        self.frames = frames
+        self.quarterTurns = quarterTurns
+    }
+}
+
+/// The scanned cube from `RubikCore.buildState` (TDD §5.1, §7.1 step 4). The facelets are not
+/// checked for legality: validate them, and pass `confidence` to `suggestFixes`.
+public struct ScanState: Equatable, Sendable {
+    /// Nearest centre colour per sticker, URFDLB, 54 letters.
+    public let facelets: String
+    /// Per sticker 0–1; centres 1. Lowest means most likely misread.
+    public let confidence: [Float]
+    /// The next nearest colour per sticker (a centre's own letter).
+    public let runnerUp: [Character]
+    /// Stickers too close to two colours or far from all six: confirm or rescan them.
+    public let unresolved: [Int]
+    /// Stickers per colour, URFDLB.
+    public let colourCounts: [Int]
+    /// Faces (0–5, URFDLB) whose centre matches another face's: the same face was probably
+    /// captured twice. Empty when the six centres are distinct.
+    public let duplicateCentreFaces: [Int]
+}
+
+extension FrameAnalysis {
+    /// What `rubik_build_state` reads of an analysis: the grid and its cell colours.
+    var raw: rubik_frame_analysis {
+        var raw = rubik_frame_analysis()
+        guard cells.count == Int(RUBIK_GRID_CELLS) else { return raw }
+        raw.grid_found = 1
+        withUnsafeMutableBytes(of: &raw.cells) { bytes in
+            let out = bytes.bindMemory(to: rubik_cell_sample.self)
+            for (k, cell) in cells.enumerated() {
+                out[k].lab = (cell.lab.x, cell.lab.y, cell.lab.z)
+            }
+        }
+        return raw
+    }
+}
+
+extension RubikCore {
+    /// Builds the scanned cube from six captured faces in URFDLB order (TDD §5.1 buildState):
+    /// combines each face's frames, turns its grid, and gives every sticker the colour of the
+    /// nearest centre with a confidence. Never changes a reading to make the cube legal.
+    /// - Throws: `RubikCoreError.invalidArgument` unless there are six faces, each with 1–64
+    ///   frames of which at least one found a grid, and quarter-turns 0–3.
+    public static func buildState(_ faces: [FaceCapture]) throws -> ScanState {
+        guard faces.count == 6 else { throw RubikCoreError.invalidArgument }
+        let frames = faces.map { $0.frames.map(\.raw) }
+        var state = rubik_scan_state()
+        // Keep every face's frames alive while the pointers are in use.
+        func call(_ index: Int, _ captures: [rubik_face_capture]) -> rubik_status {
+            if index == faces.count {
+                return captures.withUnsafeBufferPointer { rubik_build_state($0.baseAddress, &state) }
+            }
+            return frames[index].withUnsafeBufferPointer { buffer in
+                call(index + 1, captures + [rubik_face_capture(frames: buffer.baseAddress,
+                                                               frame_count: UInt32(clamping: buffer.count),
+                                                               quarter_turns: Int32(clamping: faces[index].quarterTurns))])
+            }
+        }
+        try RubikCoreError.check(call(0, []))
+        let count = Int(RUBIK_FACELET_COUNT)
+        let facelets = withUnsafeBytes(of: &state.facelets) { String(decoding: $0.prefix(count), as: UTF8.self) }
+        let runnerUp = withUnsafeBytes(of: &state.runner_up) { $0.prefix(count).map { Character(UnicodeScalar($0)) } }
+        let confidence = withUnsafeBytes(of: &state.confidence) { Array($0.bindMemory(to: Float.self).prefix(count)) }
+        let hints = withUnsafeBytes(of: &state.hints) { Array($0.bindMemory(to: Int32.self).prefix(count)) }
+        let counts = withUnsafeBytes(of: &state.colour_counts) { $0.bindMemory(to: UInt32.self).map(Int.init) }
+        return ScanState(facelets: facelets, confidence: confidence, runnerUp: runnerUp,
+                         unresolved: hints.indices.filter { hints[$0] & Int32(RUBIK_STICKER_UNRESOLVED) != 0 },
+                         colourCounts: counts,
+                         duplicateCentreFaces: (0..<6).filter { state.similar_centres & (1 << UInt32($0)) != 0 })
+    }
+}

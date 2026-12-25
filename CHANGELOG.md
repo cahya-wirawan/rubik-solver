@@ -10,6 +10,13 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Scan state (S3-04, #49): `rubik_build_state` (C API 0.9.0) turns six captured faces into
+  facelets with per-sticker confidence, runner-up colour, unresolved stickers and a warning
+  when the same face was captured twice; `RubikCore.buildState` in Swift and
+  `rubik build-state` on the CLI. Passing its confidence to `rubik_suggest_fixes` makes a
+  seeded misread the top guided fix in all 1,056 seeded cases on the development recordings
+  (target 80%).
+
 - Colour classification (S3-03, #48, D-018): every sticker takes the colour of the nearest
   centre in CIEDE2000, with a confidence; ambiguous or distant readings stay unresolved.
   `rubik classify` on the CLI and `scripts/evaluate_scan.py` measure it on the development

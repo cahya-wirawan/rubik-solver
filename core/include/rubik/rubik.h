@@ -24,7 +24,7 @@ extern "C" {
 #endif
 
 #define RUBIK_API_VERSION_MAJOR 0
-#define RUBIK_API_VERSION_MINOR 8
+#define RUBIK_API_VERSION_MINOR 9
 #define RUBIK_API_VERSION_PATCH 0
 
 /* API version of the linked library as MAJOR * 10000 + MINOR * 100 + PATCH. */
@@ -455,6 +455,60 @@ typedef struct {
  * scripts/calibrate_scan.py).
  */
 rubik_status rubik_analyze_frame(const rubik_frame *frame, rubik_frame_analysis *out);
+
+/* ---- Scan state (TDD §5.1 buildState, §7.1 steps 4-5; added in 0.9.0) ------------------ */
+
+#define RUBIK_MAX_FACE_FRAMES 64 /* Frames per face that rubik_build_state accepts at most. */
+
+/* One captured face. Faces are passed in URFDLB order: the capture says which face it is,
+   the colours do not (the centres are the palette). */
+typedef struct {
+    const rubik_frame_analysis *frames; /* frame_count analyses of this face; those without a
+                                           grid are ignored, at least one must have one */
+    uint32_t frame_count;               /* 1 to RUBIK_MAX_FACE_FRAMES */
+    int32_t quarter_turns;              /* 0-3: clockwise quarter-turns, as seen from outside,
+                                           that bring the grid as captured to the face's
+                                           orientation in TDD §6 (0 when the capture pose
+                                           already matches it) */
+} rubik_face_capture;
+
+/* Why a sticker needs a look in review (bit flags). Values are stable; new flags are only added. */
+typedef int32_t rubik_sticker_hint;
+enum {
+    RUBIK_STICKER_UNRESOLVED = 1 << 0 /* Too close to two centres or far from all six: the
+                                         colour in `facelets` is only the nearest; confirm it
+                                         or rescan (TDD §7.1 step 4). */
+};
+
+typedef struct {
+    /* The colour of the nearest centre for every sticker, URFDLB, nine per face row-major
+       as in TDD §6. Not checked for legality: pass it to rubik_validate. */
+    char facelets[RUBIK_FACELET_COUNT];
+    /* Per sticker 0-1: 1 - nearest / runner-up colour distance; centres 1. Lowest means most
+       likely misread; pass it to rubik_suggest_fixes. */
+    float confidence[RUBIK_FACELET_COUNT];
+    char runner_up[RUBIK_FACELET_COUNT]; /* The next nearest colour; a centre's own letter. */
+    rubik_sticker_hint hints[RUBIK_FACELET_COUNT];
+    uint32_t unresolved_count;            /* Stickers with RUBIK_STICKER_UNRESOLVED. */
+    uint32_t colour_counts[6];            /* Stickers per colour in `facelets`, URFDLB. */
+    /* Bit k (k = 0-5, URFDLB) is set when face k's centre is so close in colour to another
+       face's centre that the same face was probably captured twice: recapture before
+       anything else (TDD §6, raw acquisition needs six distinct centres). 0 when distinct. */
+    uint32_t similar_centres;
+} rubik_scan_state;
+
+/*
+ * Build the scanned cube from six captured faces (TDD §5.1 buildState, §7.1 step 4): combine
+ * each face's frames per cell (median), turn its grid by quarter_turns, and give every
+ * sticker the colour of the nearest of the six centre samples in CIEDE2000, with a
+ * confidence and review hints. Never changes a reading to make the cube legal (TDD §7.1
+ * step 5).
+ *
+ * RUBIK_STATUS_INVALID_ARGUMENT if `faces` or `out` is NULL, a face's frames pointer is NULL,
+ * its frame_count is 0 or above RUBIK_MAX_FACE_FRAMES, none of its frames has a grid, or
+ * quarter_turns is outside 0-3; `out` is untouched then. Thread-safe; retains nothing.
+ */
+rubik_status rubik_build_state(const rubik_face_capture faces[6], rubik_scan_state *out);
 
 #ifdef __cplusplus
 } /* extern "C" */

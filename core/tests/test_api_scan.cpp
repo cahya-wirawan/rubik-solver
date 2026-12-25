@@ -1,0 +1,255 @@
+// Scan state through the C API (S3-04): rubik_build_state on the development recordings'
+// combined samples (spec/fixtures/classification.txt), grid rotation, duplicate centres,
+// argument checks, and the S3-04 target: a seeded misread is the top guided fix
+// (rubik_suggest_fixes with the scan's confidence) in at least 80% of cases.
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include "check.h"
+#include "color_classification.h"
+#include "rubik/rubik.h"
+
+namespace {
+
+const std::string kOrder = "URFDLB";
+
+struct Session {
+    std::string id;
+    std::string truth;  // 54 letters, URFDLB (the recorder's capture pose is the TDD §6 orientation)
+    std::array<std::array<std::array<float, 3>, 9>, 6> lab;
+};
+
+std::vector<Session> sessions() {
+    std::ifstream in(std::string(RUBIK_SPEC_DIR) + "/fixtures/classification.txt");
+    std::vector<Session> out;
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.empty() || line[0] == '#') continue;
+        std::istringstream fields(line);
+        Session s;
+        std::string skip, expected, samples;
+        std::getline(fields, s.id, '\t');
+        for (int k = 0; k < 3; ++k) std::getline(fields, skip, '\t');
+        std::getline(fields, expected, '\t');
+        std::getline(fields, samples, '\t');
+        std::istringstream groups(expected), values(samples);
+        std::string group;
+        while (groups >> group) s.truth += group;
+        for (auto &face : s.lab)
+            for (auto &cell : face) values >> cell[0] >> cell[1] >> cell[2];
+        out.push_back(s);
+    }
+    return out;
+}
+
+rubik_frame_analysis frame_of(const std::array<std::array<float, 3>, 9> &cells) {
+    rubik_frame_analysis f{};
+    f.grid_found = 1;
+    for (size_t c = 0; c < 9; ++c)
+        for (size_t k = 0; k < 3; ++k) f.cells[c].lab[k] = cells[c][k];
+    return f;
+}
+
+// One frame per face.
+rubik_status build(const std::array<std::array<std::array<float, 3>, 9>, 6> &lab, rubik_scan_state &out,
+                   const std::array<int32_t, 6> &turns = {}) {
+    std::array<rubik_frame_analysis, 6> frames;
+    std::array<rubik_face_capture, 6> faces;
+    for (size_t f = 0; f < 6; ++f) {
+        frames[f] = frame_of(lab[f]);
+        faces[f] = {&frames[f], 1, turns[f]};
+    }
+    return rubik_build_state(faces.data(), &out);
+}
+
+std::string facelets_of(const rubik_scan_state &s) { return std::string(s.facelets, RUBIK_FACELET_COUNT); }
+
+// The cells of a face turned one quarter anticlockwise: what a capture turned that way sees.
+std::array<std::array<float, 3>, 9> turned_anticlockwise(const std::array<std::array<float, 3>, 9> &cells) {
+    std::array<std::array<float, 3>, 9> out;
+    for (size_t r = 0; r < 3; ++r)
+        for (size_t c = 0; c < 3; ++c) out[r * 3 + c] = cells[c * 3 + (2 - r)];
+    return out;
+}
+
+}  // namespace
+
+TEST_CASE("api scan: every development session builds its ground truth") {
+    const auto all = sessions();
+    CHECK(all.size() >= size_t{20});
+    for (const auto &s : all) {
+        rubik_scan_state out;
+        CHECK_EQ(build(s.lab, out), RUBIK_STATUS_OK);
+        CHECK_EQ(facelets_of(out), s.truth);
+        CHECK_EQ(out.unresolved_count, 0u);
+        CHECK_EQ(out.similar_centres, 0u);
+        for (size_t k = 0; k < 6; ++k) CHECK_EQ(out.colour_counts[k], 9u);
+        for (size_t k = 0; k < RUBIK_FACELET_COUNT; ++k) {
+            CHECK(out.confidence[k] >= 0.0f && out.confidence[k] <= 1.0f);
+            CHECK_EQ(out.hints[k], 0);
+            if (k % 9 == 4) {
+                CHECK(out.confidence[k] == 1.0f);
+                CHECK_EQ(out.runner_up[k], out.facelets[k]);
+            } else {
+                CHECK(out.runner_up[k] != out.facelets[k]);
+            }
+        }
+        rubik_validation v;
+        CHECK_EQ(rubik_validate(out.facelets, RUBIK_FACELET_COUNT, &v), RUBIK_STATUS_OK);
+        CHECK_EQ(v.failure_count, 0u);
+    }
+}
+
+TEST_CASE("api scan: quarter_turns undoes a grid captured turned") {
+    const Session s = sessions().front();
+    for (int32_t turns = 1; turns <= 3; ++turns) {
+        auto lab = s.lab;
+        for (int k = 0; k < turns; ++k) lab[2] = turned_anticlockwise(lab[2]);  // F captured turned
+        rubik_scan_state out;
+        std::array<int32_t, 6> q{};
+        q[2] = turns;
+        CHECK_EQ(build(lab, out, q), RUBIK_STATUS_OK);
+        CHECK_EQ(facelets_of(out), s.truth);
+        CHECK_EQ(build(lab, out), RUBIK_STATUS_OK);  // without it the face reads turned
+        CHECK(facelets_of(out) != s.truth || turns == 0);
+    }
+}
+
+TEST_CASE("api scan: the same face captured twice is reported") {
+    auto lab = sessions().front().lab;
+    lab[2] = lab[0];  // U's frames passed as F too
+    rubik_scan_state out;
+    CHECK_EQ(build(lab, out), RUBIK_STATUS_OK);
+    CHECK_EQ(out.similar_centres, (1u << 0) | (1u << 2));
+}
+
+TEST_CASE("api scan: frames are combined and frames without a grid ignored") {
+    const Session s = sessions().front();
+    std::array<std::vector<rubik_frame_analysis>, 6> frames;
+    std::array<rubik_face_capture, 6> faces;
+    for (size_t f = 0; f < 6; ++f) {
+        frames[f] = {frame_of(s.lab[f]), rubik_frame_analysis{}, frame_of(s.lab[f])};
+        frames[f][1].grid_found = 0;
+        if (f == 3) {  // one wild frame on D, outvoted by the median of three good ones
+            frames[f].push_back(frame_of(s.lab[f]));
+            frames[f].push_back(frame_of(s.lab[(f + 1) % 6]));
+        }
+        faces[f] = {frames[f].data(), static_cast<uint32_t>(frames[f].size()), 0};
+    }
+    rubik_scan_state out;
+    CHECK_EQ(rubik_build_state(faces.data(), &out), RUBIK_STATUS_OK);
+    CHECK_EQ(facelets_of(out), s.truth);
+}
+
+TEST_CASE("api scan: argument checks leave the result untouched") {
+    const Session s = sessions().front();
+    std::array<rubik_frame_analysis, 6> frames;
+    std::array<rubik_face_capture, 6> faces;
+    for (size_t f = 0; f < 6; ++f) {
+        frames[f] = frame_of(s.lab[f]);
+        faces[f] = {&frames[f], 1, 0};
+    }
+    rubik_scan_state out;
+    std::memset(&out, 0x5a, sizeof out);
+    const rubik_scan_state before = out;
+    const auto untouched = [&] { return std::memcmp(&out, &before, sizeof out) == 0; };
+    CHECK_EQ(rubik_build_state(nullptr, &out), RUBIK_STATUS_INVALID_ARGUMENT);
+    CHECK_EQ(rubik_build_state(faces.data(), nullptr), RUBIK_STATUS_INVALID_ARGUMENT);
+    auto bad = faces;
+    bad[1].frames = nullptr;
+    CHECK_EQ(rubik_build_state(bad.data(), &out), RUBIK_STATUS_INVALID_ARGUMENT);
+    bad = faces;
+    bad[1].frame_count = 0;
+    CHECK_EQ(rubik_build_state(bad.data(), &out), RUBIK_STATUS_INVALID_ARGUMENT);
+    bad = faces;
+    bad[1].frame_count = RUBIK_MAX_FACE_FRAMES + 1;
+    CHECK_EQ(rubik_build_state(bad.data(), &out), RUBIK_STATUS_INVALID_ARGUMENT);
+    bad = faces;
+    bad[4].quarter_turns = 4;
+    CHECK_EQ(rubik_build_state(bad.data(), &out), RUBIK_STATUS_INVALID_ARGUMENT);
+    bad[4].quarter_turns = -1;
+    CHECK_EQ(rubik_build_state(bad.data(), &out), RUBIK_STATUS_INVALID_ARGUMENT);
+    rubik_frame_analysis empty{};
+    bad = faces;
+    bad[5] = {&empty, 1, 0};
+    CHECK_EQ(rubik_build_state(bad.data(), &out), RUBIK_STATUS_INVALID_ARGUMENT);
+    CHECK(untouched());
+}
+
+// S3-04 "done when": move one sticker's sample towards its runner-up colour's centre until it
+// reads as that colour (the smallest step that flips it: a misread at the boundary, as a real
+// one is), then ask for guided fixes with the scan's confidence.
+TEST_CASE("api scan: a seeded misread is the top guided fix in at least 80% of cases") {
+    int cases = 0, top = 0, listed = 0, no_flip = 0, deep_cases = 0, deep_top = 0;
+    for (const auto &s : sessions()) {
+        rubik_scan_state clean;
+        CHECK_EQ(build(s.lab, clean), RUBIK_STATUS_OK);
+        for (size_t f = 0; f < 6; ++f) {
+            for (size_t c = 0; c < 9; ++c) {
+                if (c == 4) continue;
+                const size_t k = f * 9 + c;
+                const size_t target = kOrder.find(clean.runner_up[k]);
+                const auto &from = s.lab[f][c];
+                const auto &to = s.lab[target][4];
+                rubik_scan_state misread{};
+                std::array<float, 3> misread_lab{};
+                bool flipped = false;
+                for (int step = 1; step <= 50 && !flipped; ++step) {
+                    const float t = 0.02f * static_cast<float>(step);
+                    auto lab = s.lab;
+                    for (size_t ch = 0; ch < 3; ++ch) lab[f][c][ch] = from[ch] + t * (to[ch] - from[ch]);
+                    CHECK_EQ(build(lab, misread), RUBIK_STATUS_OK);
+                    flipped = misread.facelets[k] != s.truth[k];
+                    misread_lab = lab[f][c];
+                }
+                if (!flipped) {
+                    ++no_flip;
+                    continue;
+                }
+                ++cases;
+                {  // Harder: 0.2 further towards the wrong centre, so the misread is more confident.
+                    rubik_scan_state deeper;
+                    auto lab = s.lab;
+                    float t = 0;
+                    for (size_t ch = 0; ch < 3; ++ch) {
+                        const float d = to[ch] - from[ch];
+                        if (std::abs(d) > 1e-6f) t = (misread_lab[ch] - from[ch]) / d;
+                    }
+                    t = std::min(1.0f, t + 0.2f);
+                    for (size_t ch = 0; ch < 3; ++ch) lab[f][c][ch] = from[ch] + t * (to[ch] - from[ch]);
+                    CHECK_EQ(build(lab, deeper), RUBIK_STATUS_OK);
+                    rubik_fix_result deep_fixes;
+                    CHECK_EQ(rubik_suggest_fixes(deeper.facelets, RUBIK_FACELET_COUNT, deeper.confidence, &deep_fixes),
+                             RUBIK_STATUS_OK);
+                    ++deep_cases;
+                    if (deep_fixes.fix_count > 0 &&
+                        std::string(deep_fixes.fixes[0].facelets, RUBIK_FACELET_COUNT) == s.truth)
+                        ++deep_top;
+                }
+                rubik_fix_result fixes;
+                CHECK_EQ(rubik_suggest_fixes(misread.facelets, RUBIK_FACELET_COUNT, misread.confidence, &fixes),
+                         RUBIK_STATUS_OK);
+                for (uint32_t n = 0; n < fixes.fix_count; ++n) {
+                    if (std::string(fixes.fixes[n].facelets, RUBIK_FACELET_COUNT) != s.truth) continue;
+                    if (n == 0) ++top;
+                    ++listed;
+                    break;
+                }
+            }
+        }
+    }
+    std::fprintf(stderr, "  seeded misreads: %d; top suggestion %d (%.1f%%); among the three %d; no flip %d\n",
+                 cases, top, 100.0 * top / cases, listed, no_flip);
+    std::fprintf(stderr, "  0.2 further past the boundary: top suggestion %d of %d (%.1f%%)\n", deep_top, deep_cases,
+                 100.0 * deep_top / deep_cases);
+    CHECK(cases > 500);
+    CHECK(top * 100 >= cases * 80);
+    CHECK(deep_top * 100 >= deep_cases * 80);
+}
