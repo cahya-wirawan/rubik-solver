@@ -10,6 +10,8 @@ from test_scan_recordings import Base, fake_cli, make_session, normal_result, qu
 
 CURRENT = {"low_light": 0.14, "blur": 0.03, "cell_glare": 0.2, "clipped_margin": 0.01, "too_small": 0.4,
            "skew_aspect": 0.6, "skew_angle_deg": 40.0}
+# The values committed in spec/scan/frame-thresholds.json (and so in frame_analysis.h).
+COMMITTED = json.loads((sr.DEFAULT_SPEC / "scan" / "frame-thresholds.json").read_text())["thresholds"]
 
 
 def rec(condition, grid=True, **measures):
@@ -106,12 +108,20 @@ class Skew(unittest.TestCase):
 class Writing(unittest.TestCase):
     def test_header_update_keeps_comments(self):
         text = sr.ROOT.joinpath("core/src/frame_analysis.h").read_text()
-        values = dict(CURRENT, low_light=0.137, skew_angle_deg=38.5)
+        values = dict(COMMITTED, low_light=0.137, skew_angle_deg=38.5)
         new = cs.update_header(text, values)
-        self.assertIn("float low_light = 0.137f;       // mean luma", new)
+        self.assertIn("float low_light = 0.137f;      // mean luma", new)
         self.assertIn("float skew_angle_deg = 38.5f;  // a corner angle", new)
-        self.assertIn("float blur = 0.03f;", new)
-        self.assertEqual(cs.update_header(text, CURRENT), text)
+        # Comments keep their column; a literal too long for it still gets one space.
+        wide = cs.update_header(text, dict(COMMITTED, blur=0.025, clipped_margin=-0.041, cell_glare=0.123456789))
+        column = text.index("// mean luma") - text.rindex("\n", 0, text.index("// mean luma"))
+        for line in wide.splitlines():
+            if "float blur" in line:
+                self.assertEqual(line.index("//") + 1, column, line)
+        self.assertIn("float clipped_margin = -0.041f; // a grid corner", wide)
+        self.assertIn("float cell_glare = 0.123456789f; // a cell", wide)
+        self.assertIn("float blur = {}f;".format(cs.format_float(COMMITTED["blur"])), new)
+        self.assertEqual(cs.update_header(text, COMMITTED), text)
         self.assertEqual(len(new.splitlines()), len(text.splitlines()))
 
     def test_format_float(self):
@@ -165,7 +175,7 @@ class EndToEnd(Base):
     def test_write_updates_json_and_header_consistently(self):
         self.assertEqual(self.calibrate(), 0)
         self.assertEqual(json.loads((self.spec / "scan" / "frame-thresholds.json").read_text())["thresholds"],
-                         CURRENT)  # dry run
+                         COMMITTED)  # dry run
         self.assertTrue(any((self.root / ".cache" / "analyze").iterdir()))
         self.assertEqual(self.calibrate("--write"), 0)
         record = json.loads((self.spec / "scan" / "frame-thresholds.json").read_text())
@@ -188,7 +198,7 @@ class EndToEnd(Base):
         for name, value in t.items():
             at = text.find('"{}":'.format(name))
             self.assertEqual(float(re.match(r'\s*([-0-9.e]+)', text[at + len(name) + 3:]).group(1)), value)
-            m = re.search(r"float {} = ([0-9.]+)f;".format(name), header)
+            m = re.search(r"float {} = (-?[0-9.]+)f;".format(name), header)
             self.assertEqual(float(m.group(1)), value)
 
     def test_refuses_development_sessions_in_heldout(self):

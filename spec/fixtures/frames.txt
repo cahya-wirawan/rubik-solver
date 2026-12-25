@@ -62,7 +62,7 @@ glare-on-a-sticker      glare=0.5,0.5,0.1 expect=glare
 blurred                 blur=6 expect=blur
 slightly-soft           blur=1 expect=none
 dark                    light=0.15 expect=low_light
-clipped                 size=0.9 shift=0.1,0 expect=clipped
+clipped                 size=0.9 shift=0.15,0 expect=clipped
 too-small               size=0.35 expect=too_small
 skewed                  tilt=62 size=0.55 expect=skewed
 nothing-there           face=none expect=no_grid

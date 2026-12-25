@@ -221,8 +221,16 @@ def update_header(text, values):
         raise Failure("struct FrameThresholds not found in the header")
     body = text[start:end]
     for name, value in values.items():
-        pattern = re.compile(r"(\bfloat\s+{}\s*=\s*)-?[0-9]+(?:\.[0-9]*)?(?:[eE][-+]?[0-9]+)?f;".format(re.escape(name)))
-        body, n = pattern.subn(lambda m: "{}{}f;".format(m.group(1), format_float(value)), body)
+        pattern = re.compile(r"(\bfloat\s+{}\s*=\s*)(-?[0-9]+(?:\.[0-9]*)?(?:[eE][-+]?[0-9]+)?f;)( *)(?=//)?"
+                             .format(re.escape(name)))
+
+        def replace(m):
+            literal = format_float(value) + "f;"
+            # Keep a trailing comment in its column; at least one space before it.
+            spaces = max(1, len(m.group(2)) + len(m.group(3)) - len(literal)) if m.group(3) else 0
+            return m.group(1) + literal + " " * spaces
+
+        body, n = pattern.subn(replace, body)
         if n != 1:
             raise Failure("FrameThresholds.{} default not found exactly once in the header".format(name))
     return text[:start] + body + text[end:]
