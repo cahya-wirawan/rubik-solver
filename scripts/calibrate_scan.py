@@ -151,8 +151,11 @@ def calibrate(records, current):
         remaining = [float(x["result"]["measures"][measure]) for x in angled
                      if not is_flagged(float(x["result"]["measures"]["aspect"]), proposed["skew_aspect"], "below")]
         if not remaining:
-            r = {"positives": 0, "negatives": len(neg), "status": "calibrated", "value": bound,
-                 "reason": "every angled frame is caught by skew_aspect: largest normal angle error + 1 degree"}
+            # No evidence for a tighter angle limit: keep the current one, unless a normal frame
+            # would cross it.
+            r = {"positives": 0, "negatives": len(neg), "status": "kept", "value": max(current[name], bound),
+                 "reason": "every angled frame is caught by skew_aspect, so no evidence for a tighter "
+                           "limit (never under the largest normal angle error + 1 degree)"}
         else:
             r = choose_threshold(remaining, neg, direction, min_positives=1, min_negatives=0)
             value = r.get("value", bound)

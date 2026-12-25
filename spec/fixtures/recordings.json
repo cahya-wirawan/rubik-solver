@@ -98,6 +98,30 @@
       }
     },
     {
+      "file": "20261224-131630-a08e-L-normal-2.nv12.deflate",
+      "session": "20261224-131630-a08e",
+      "source_file": "L-normal-2.nv12.deflate",
+      "sha256": "c6c719778c149dd461f4c7494ff069d20ed6e537558097620fd60ff7b92b472c",
+      "width": 864,
+      "height": 864,
+      "rotation": 90,
+      "mirrored": false,
+      "range": "full",
+      "matrix": "601",
+      "roi": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "condition": "normal",
+      "face": "L",
+      "letters": "BRLRLRFFD",
+      "expect": {
+        "flags": []
+      }
+    },
+    {
       "file": "20261225-125826-8212-L-normal-2.nv12.deflate",
       "session": "20261225-125826-8212",
       "source_file": "L-normal-2.nv12.deflate",
@@ -118,8 +142,56 @@
       "face": "L",
       "letters": "RFLDLLRFU",
       "expect": {
+        "flags": []
+      }
+    },
+    {
+      "file": "20261225-125826-8212-U-normal-3.nv12.deflate",
+      "session": "20261225-125826-8212",
+      "source_file": "U-normal-3.nv12.deflate",
+      "sha256": "cb6594f89c9db2be4931ca5da6df9f46845f70ba1f32c8758fd57596606658b2",
+      "width": 864,
+      "height": 864,
+      "rotation": 90,
+      "mirrored": false,
+      "range": "full",
+      "matrix": "601",
+      "roi": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "condition": "normal",
+      "face": "U",
+      "letters": "BBBRUFFBD",
+      "expect": {
+        "flags": []
+      }
+    },
+    {
+      "file": "20261225-145321-16be-D-far-0.nv12.deflate",
+      "session": "20261225-145321-16be",
+      "source_file": "D-far-0.nv12.deflate",
+      "sha256": "6b18a1ad0355d81da5c9316f53015a5712047acae4bc9f686aa54027608471ad",
+      "width": 864,
+      "height": 864,
+      "rotation": 90,
+      "mirrored": false,
+      "range": "full",
+      "matrix": "601",
+      "roi": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "condition": "far",
+      "face": "D",
+      "letters": "LBLLDBBLR",
+      "expect": {
         "flags": [
-          "no_grid"
+          "too_small"
         ]
       }
     },
@@ -170,7 +242,10 @@
       "face": "D",
       "letters": "LURDDBLFF",
       "expect": {
-        "flags": []
+        "flags": [
+          "blur",
+          "skewed"
+        ]
       }
     },
     {

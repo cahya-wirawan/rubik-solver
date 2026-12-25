@@ -4,11 +4,11 @@
   "development_manifest_sha256": "6fac235f63711d58f82f937f875eeccce39b1d92193f84482fa040d1aa7f1256",
   "thresholds": {
     "low_light": 0.25,
-    "blur": 0.02007,
-    "cell_glare": 0.14,
-    "clipped_margin": -0.041,
-    "too_small": 0.4,
-    "skew_aspect": 0.6,
+    "blur": 0.02658,
+    "cell_glare": 0.12,
+    "clipped_margin": -0.03,
+    "too_small": 0.36,
+    "skew_aspect": 0.83,
     "skew_angle_deg": 40.0
   },
   "evidence": {
@@ -17,7 +17,7 @@
       "direction": "below",
       "condition": "dim",
       "status": "calibrated",
-      "current": 0.14,
+      "current": 0.25,
       "value": 0.25,
       "positive_frames": 12,
       "positives_measured": 12,
@@ -35,17 +35,17 @@
       "direction": "below",
       "condition": "motion",
       "status": "calibrated",
-      "current": 0.03,
-      "value": 0.02007,
+      "current": 0.02658,
+      "value": 0.02658,
       "positive_frames": 12,
       "positives_measured": 12,
       "normals_measured": 792,
-      "positives_caught": 12,
-      "normals_flagged": 25,
-      "balanced_accuracy": 0.9842,
+      "positives_caught": 11,
+      "normals_flagged": 26,
+      "balanced_accuracy": 0.9419,
       "gap": [
-        0.02001,
-        0.02013
+        0.02656,
+        0.0266
       ]
     },
     "cell_glare": {
@@ -53,17 +53,17 @@
       "direction": "above",
       "condition": "glare",
       "status": "calibrated",
-      "current": 0.2,
-      "value": 0.14,
+      "current": 0.12,
+      "value": 0.12,
       "positive_frames": 12,
-      "positives_measured": 6,
-      "normals_measured": 611,
-      "positives_caught": 6,
+      "positives_measured": 12,
+      "normals_measured": 779,
+      "positives_caught": 12,
       "normals_flagged": 0,
       "balanced_accuracy": 1.0,
       "gap": [
-        0.00208,
-        0.27078
+        0.00139,
+        0.24654
       ]
     },
     "clipped_margin": {
@@ -71,46 +71,54 @@
       "direction": "below",
       "condition": "clipped",
       "status": "calibrated",
-      "current": 0.01,
-      "value": -0.041,
+      "current": -0.03,
+      "value": -0.03,
       "positive_frames": 12,
       "positives_measured": 6,
-      "normals_measured": 611,
+      "normals_measured": 779,
       "positives_caught": 6,
       "normals_flagged": 0,
       "balanced_accuracy": 1.0,
       "gap": [
         -0.04479,
-        -0.03663
+        -0.01487
       ]
     },
     "too_small": {
       "measure": "size",
       "direction": "below",
       "condition": "far",
-      "status": "kept",
-      "current": 0.4,
-      "value": 0.4,
+      "status": "calibrated",
+      "current": 0.36,
+      "value": 0.36,
       "positive_frames": 12,
-      "positives_measured": 0,
-      "normals_measured": 611,
-      "positives_caught": 0,
+      "positives_measured": 8,
+      "normals_measured": 779,
+      "positives_caught": 8,
       "normals_flagged": 0,
-      "reason": "0 positive frame(s), need 3"
+      "balanced_accuracy": 1.0,
+      "gap": [
+        0.29696,
+        0.42818
+      ]
     },
     "skew_aspect": {
       "measure": "aspect",
       "direction": "below",
       "condition": "angled",
-      "status": "kept",
-      "current": 0.6,
-      "value": 0.6,
+      "status": "calibrated",
+      "current": 0.83,
+      "value": 0.83,
       "positive_frames": 12,
-      "positives_measured": 1,
-      "normals_measured": 611,
-      "positives_caught": 0,
+      "positives_measured": 7,
+      "normals_measured": 779,
+      "positives_caught": 7,
       "normals_flagged": 0,
-      "reason": "1 positive frame(s), need 3"
+      "balanced_accuracy": 1.0,
+      "gap": [
+        0.71754,
+        0.93672
+      ]
     },
     "skew_angle_deg": {
       "measure": "max_angle_error",
@@ -120,11 +128,12 @@
       "current": 40.0,
       "value": 40.0,
       "positive_frames": 12,
-      "positives_measured": 1,
-      "normals_measured": 611,
+      "positives_measured": 7,
+      "normals_measured": 779,
       "positives_caught": 0,
       "normals_flagged": 0,
-      "reason": "1 positive frame(s), need 3",
+      "bound": 9.1,
+      "reason": "every angled frame is caught by skew_aspect, so no evidence for a tighter limit (never under the largest normal angle error + 1 degree)",
       "stage": "angled frames not caught by skew_aspect"
     }
   }

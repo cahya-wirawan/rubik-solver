@@ -3,10 +3,13 @@
 // 1. Read the guide region of the frame into a small upright, unmirrored float BGR image
 //    (any supported layout, stride, rotation, mirror), averaging blocks to about kWorkSide px.
 // 2. Find sticker-like quadrilaterals: regions enclosed by colour edges (Canny on each
-//    channel, so stickers touching without a dark gap still separate).
-// 3. Link stickers into a lattice by walking from sticker to neighbouring sticker along the
-//    stickers' own edge directions, and keep the best 3x3 window with at least five stickers
-//    spanning all rows and columns.
+//    channel, so stickers touching without a dark gap still separate), at full and at half
+//    size. The half-size pass is median-filtered, so textured stickers (glitter) that break
+//    into fragments at full size still come out whole.
+// 3. Put the stickers on a lattice: from each seed sticker's edge directions, the pitch that
+//    puts the most sticker centres on lattice points, so stickers two cells apart (a missing
+//    neighbour between them) and stickers found at different sizes still line up. Keep the
+//    best 3x3 window with at least five stickers spanning all rows and columns.
 // 4. Fit a homography from the lattice to the sticker centres (least squares), orient it so
 //    the grid reads row-major from the image's top-left, and rectify the grid.
 // 5. Sample each cell's interior (the centre on a ring, around any logo) in CIELAB, dropping
@@ -20,7 +23,6 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <deque>
 #include <limits>
 #include <vector>
 
@@ -31,6 +33,9 @@ namespace {
 constexpr int kWorkSide = 360;  // longest side of the working image, px
 constexpr int kCell = 64;       // rectified cell size, px
 constexpr int kMaxSide = 8192;
+constexpr double kSecondScale = 0.5;  // the second sticker pass works at this size
+constexpr int kSecondScaleMedian = 3; // median filter before that pass's edges, px
+constexpr double kMinStickerSide = 1.0 / 28;  // smallest sticker side, fraction of the image's shorter side
 constexpr double kPi = 3.14159265358979323846;
 
 // ---- 1. Reading the frame ---------------------------------------------------------------
@@ -191,9 +196,11 @@ double angle_deg(cv::Point2d a, cv::Point2d b) {
     return std::acos(std::clamp(c, -1.0, 1.0)) * 180.0 / kPi;
 }
 
-std::vector<Sticker> find_stickers(const cv::Mat &bgr) {
+// Sticker candidates in `bgr`, in its own pixels. median > 0: median-filter it first.
+std::vector<Sticker> stickers_at(const cv::Mat &bgr, int median) {
     cv::Mat bgr8;
     bgr.convertTo(bgr8, CV_8UC3, 255.0);
+    if (median > 0) cv::medianBlur(bgr8, bgr8, median);
     cv::GaussianBlur(bgr8, bgr8, cv::Size(3, 3), 0);
     std::vector<cv::Mat> channels;
     cv::split(bgr8, channels);
@@ -210,7 +217,7 @@ std::vector<Sticker> find_stickers(const cv::Mat &bgr) {
     std::vector<std::vector<cv::Point>> contours;
     cv::findContours(regions, contours, cv::RETR_LIST, cv::CHAIN_APPROX_SIMPLE);
     const double side = std::min(bgr.cols, bgr.rows);
-    const double min_area = (side / 16) * (side / 16), max_area = (side / 2.4) * (side / 2.4);
+    const double min_area = (side * kMinStickerSide) * (side * kMinStickerSide), max_area = (side / 2.4) * (side / 2.4);
     std::vector<Sticker> stickers;
     for (const auto &contour : contours) {
         const double area = cv::contourArea(contour);
@@ -244,9 +251,25 @@ std::vector<Sticker> find_stickers(const cv::Mat &bgr) {
         s.edge_b = ((s.corners[3] - s.corners[0]) + (s.corners[2] - s.corners[1])) * 0.5;
         stickers.push_back(s);
     }
-    // The same sticker can pass twice (its region and a slightly smaller nested one); keep
-    // the larger. Candidates of another size at the same place (an outline around the whole
-    // face, a logo) stay: the lattice only links stickers of similar size.
+    return stickers;
+}
+
+std::vector<Sticker> find_stickers(const cv::Mat &bgr) {
+    std::vector<Sticker> stickers = stickers_at(bgr, 0);
+    cv::Mat small;
+    cv::resize(bgr, small, cv::Size(), kSecondScale, kSecondScale, cv::INTER_AREA);
+    const double k = static_cast<double>(bgr.cols) / small.cols;
+    for (Sticker s : stickers_at(small, kSecondScaleMedian)) {
+        for (auto &c : s.corners) c *= k;
+        s.centre *= k;
+        s.area *= k * k;
+        s.edge_a *= k;
+        s.edge_b *= k;
+        stickers.push_back(s);
+    }
+    // The same sticker can pass twice (once per size, or its region and a slightly smaller
+    // nested one); keep the larger. Candidates of another size at the same place (an outline
+    // around the whole face, a logo) stay: the lattice skips sizes far from the seed's.
     std::sort(stickers.begin(), stickers.end(), [](const Sticker &a, const Sticker &b) { return a.area > b.area; });
     std::vector<Sticker> unique;
     for (const auto &s : stickers) {
@@ -268,53 +291,47 @@ struct LatticeMember {
 
 cv::Point2d unit(cv::Point2d v) { return v / (std::hypot(v.x, v.y) + 1e-12); }
 
-// The sticker's two edge vectors, matched to the reference directions (same axis, same sign).
-void aligned_axes(const Sticker &s, cv::Point2d ref_a, cv::Point2d ref_b, cv::Point2d &a, cv::Point2d &b) {
-    const cv::Point2d ua = unit(ref_a);
-    if (std::abs(unit(s.edge_a).dot(ua)) >= std::abs(unit(s.edge_b).dot(ua))) {
-        a = s.edge_a;
-        b = s.edge_b;
-    } else {
-        a = s.edge_b;
-        b = s.edge_a;
-    }
-    if (a.dot(ref_a) < 0) a = -a;
-    if (b.dot(ref_b) < 0) b = -b;
-}
+// Lattice coordinates from the seed: each candidate's offset from the seed sticker along the
+// seed's two edge directions, divided by the pitch (centre spacing in edge lengths) that puts
+// the most candidates within kLatticeTolerance of a lattice point no more than two cells away.
+// A ratio, so sticker size and gap width don't matter; one affine frame for the whole face,
+// which holds over the three cells for the tilts the scan accepts.
+constexpr double kLatticeTolerance = 0.22;  // cells
 
-std::vector<LatticeMember> walk_lattice(const std::vector<Sticker> &stickers, size_t seed) {
-    cv::Point2d ref_a = stickers[seed].edge_a, ref_b = stickers[seed].edge_b;
+std::vector<LatticeMember> lattice_from(const std::vector<Sticker> &stickers, size_t seed) {
+    cv::Point2d a = stickers[seed].edge_a, b = stickers[seed].edge_b;
     // Right-handed in image coordinates (y down), so the lattice is never a mirror image.
-    if (ref_a.x * ref_b.y - ref_a.y * ref_b.x < 0) ref_b = -ref_b;
-    std::vector<int> assigned(stickers.size(), 0);
-    std::vector<LatticeMember> members{{seed, 0, 0}};
-    assigned[seed] = 1;
-    std::deque<size_t> queue{0};
-    while (!queue.empty()) {
-        const LatticeMember here = members[queue.front()];
-        queue.pop_front();
-        const Sticker &s = stickers[here.sticker];
-        cv::Point2d a, b;
-        aligned_axes(s, ref_a, ref_b, a, b);
-        const double det = a.x * b.y - a.y * b.x;
-        if (std::abs(det) < 1e-9) continue;
+    if (a.x * b.y - a.y * b.x < 0) b = -b;
+    const double det = a.x * b.y - a.y * b.x;
+    std::vector<LatticeMember> best;
+    if (std::abs(det) < 1e-9) return best;
+    double best_error = 0;
+    for (int step = 0; step <= 55; ++step) {  // pitch 0.9 to 2.0 edge lengths
+        const double pitch = 0.9 + 0.02 * step;
+        std::vector<LatticeMember> members{{seed, 0, 0}};
+        double error = 0;
         for (size_t k = 0; k < stickers.size(); ++k) {
-            if (assigned[k]) continue;
-            const Sticker &t = stickers[k];
-            if (t.area < 0.5 * s.area || t.area > 2.0 * s.area) continue;
-            const cv::Point2d d = t.centre - s.centre;
-            const double alpha = (d.x * b.y - d.y * b.x) / det;  // d = alpha * a + beta * b
-            const double beta = (a.x * d.y - a.y * d.x) / det;
-            int di = 0, dj = 0;
-            if (std::abs(alpha) >= 0.8 && std::abs(alpha) <= 1.7 && std::abs(beta) <= 0.3) di = alpha > 0 ? 1 : -1;
-            else if (std::abs(beta) >= 0.8 && std::abs(beta) <= 1.7 && std::abs(alpha) <= 0.3) dj = beta > 0 ? 1 : -1;
-            else continue;
-            assigned[k] = 1;
-            members.push_back({k, here.i + di, here.j + dj});
-            queue.push_back(members.size() - 1);
+            if (k == seed || stickers[k].area < 0.25 * stickers[seed].area || stickers[k].area > 4 * stickers[seed].area)
+                continue;
+            const cv::Point2d d = stickers[k].centre - stickers[seed].centre;
+            const double ra = (d.x * b.y - d.y * b.x) / det / pitch, rb = (a.x * d.y - a.y * d.x) / det / pitch;
+            const double na = std::round(ra), nb = std::round(rb);
+            if (std::abs(na) > 2 || std::abs(nb) > 2) continue;
+            const double e = std::hypot(ra - na, rb - nb);
+            if (e > kLatticeTolerance) continue;
+            const int i = static_cast<int>(na), j = static_cast<int>(nb);
+            // One sticker per lattice point; candidates come largest first.
+            if (std::any_of(members.begin(), members.end(), [&](const LatticeMember &m) { return m.i == i && m.j == j; }))
+                continue;
+            members.push_back({k, i, j});
+            error += e;
+        }
+        if (members.size() > best.size() || (members.size() == best.size() && error < best_error)) {
+            best = members;
+            best_error = error;
         }
     }
-    return members;
+    return best;
 }
 
 // Least-squares homography (normalized DLT) mapping src to dst, at least four points.
@@ -400,7 +417,7 @@ bool find_grid(const std::vector<Sticker> &stickers, Grid &grid) {
     int best_count = 0;
     double best_error = std::numeric_limits<double>::max();
     for (size_t seed = 0; seed < stickers.size(); ++seed) {
-        const std::vector<LatticeMember> members = walk_lattice(stickers, seed);
+        const std::vector<LatticeMember> members = lattice_from(stickers, seed);
         if (members.size() < 5) continue;
         int min_i = 0, min_j = 0, max_i = 0, max_j = 0;
         for (const auto &m : members) {

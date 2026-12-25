@@ -8,6 +8,15 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- Scan grid finder (#148): finds the face on 98% of the development recordings' normal frames
+  (was 77%), including glitter stickers, stickerless cubes and faces filling only a third of
+  the guide. Stickers are also looked for at half size with a median filter, and the lattice
+  takes the spacing that fits the most sticker centres, so stickers two cells apart line up.
+  Thresholds recalibrated: too_small and skew_aspect are now calibrated, skew_angle_deg stays
+  at 40 because skew_aspect alone catches every angled frame.
+
 ### Changed
 
 - Frame quality thresholds calibrated on 22 development recordings of four cubes in three
