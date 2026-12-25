@@ -8,6 +8,13 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ## [Unreleased]
 
+### Added
+
+- Colour classification (S3-03, #48, D-018): every sticker takes the colour of the nearest
+  centre in CIEDE2000, with a confidence; ambiguous or distant readings stay unresolved.
+  `rubik classify` on the CLI and `scripts/evaluate_scan.py` measure it on the development
+  recordings: 22 of 22 sessions exact (target 95%).
+
 ### Fixed
 
 - Scan grid finder (#148): finds the face on 98% of the development recordings' normal frames

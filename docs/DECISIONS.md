@@ -28,6 +28,7 @@ you (or a later port) can tell whether the reasons still hold.
 | [D-015](#d-015-milestone-versions-are-0y0) | Milestone versions are 0.y.0 | Decided | – | – |
 | [D-016](#d-016-solver-falls-back-to-22-moves) | Solver falls back to 22 moves | Decided | – | S1-07 follow-up |
 | [D-017](#d-017-opencv-version-modules-and-build) | OpenCV version, modules, and build | Decided | – | S3-01 |
+| [D-018](#d-018-colour-classification-method-and-limits) | Colour classification method and limits | Decided | – | S3-03 |
 
 ## Entry template
 
@@ -611,3 +612,55 @@ which the script generates from the pinned source (`build_opencv.py licence`).
   Xcode or `swift build` can build the package; every make target that compiles the core
   depends on it.
 - Intel Macs and x86_64 simulators are not supported by the Apple slices.
+
+## D-018 Colour classification method and limits
+
+- **Status:** Decided
+- **Decide by:** S3-03 (#48)
+- **Decided on:** 2026-12-26
+
+**Context.** TDD §7.1 step 4: use the six centre samples as palette anchors, compare each
+sticker with them in CIELAB with calibrated distances and confidence margins, and leave poor
+or ambiguous readings unresolved instead of guessing. The target (TDD §10.1, Plan S3-03) is
+at least 95% exact first-pass states, measured on the development recordings (S3-05).
+
+**Options.**
+- Distance: CIE76 (Euclidean Lab), CIEDE2000, or LCh with chosen weights for lightness,
+  chroma and hue.
+- Assignment: nearest centre per sticker, or a balanced assignment forcing nine per colour.
+
+**Decision.** Nearest centre per sticker in CIEDE2000 (kL = kC = kH = 1). Confidence is
+1 − nearest / runner-up distance. A sticker is unresolved below confidence 0.2 or above
+distance 25. Each face's frames are combined per cell by the median first. No balanced
+assignment: counts may flag a suspect reading in review (S3-04), but never change one (TDD
+§7.1 step 5). Code: `core/src/color_classification.h`. Measured with `scripts/evaluate_scan.py`.
+
+**Evidence.** On the 22 development sessions (4 cubes, 3 lightings, normal bursts; each face
+combines its frames without a quality flag, or with a grid when none is clean):
+- CIE76: 21 of 22 exact. One saturated red glitter sticker (cube A) was read as orange: it is
+  nearer red in hue and lightness but nearer orange in chroma.
+- CIEDE2000: 22 of 22 exact, no wrong or unresolved sticker. The smallest margin is
+  runner-up / nearest = 1.33.
+- LCh with chroma down-weighted: also 22 of 22, with margins up to 1.54. Rejected because the
+  weights would be fitted to these sessions; CIEDE2000 is the standard and fits nothing.
+- Single frames (frame k of every face) with CIEDE2000: 118 of 119 exact, no wrong sticker,
+  one unresolved. Over 6,232 single-frame stickers there was no wrong reading. No correct one
+  falls below confidence 0.2 (the first are at 0.25), and correct distances reach 17.2. So the
+  limits sit just under and well above what correct readings show. There are no errors to
+  place them against yet.
+- Condition bursts are not scored. The glare burst of 20261225-150850-1507 was recorded with
+  the cube a quarter turn off, so its ground truth does not apply.
+
+The core test classifies `spec/fixtures/classification.txt` (written by `evaluate_scan.py
+--write-fixture` from development data only) and requires every session exact. CIEDE2000 is
+checked against the 34 published pairs of Sharma, Wu and Dalal (2005) in
+`spec/fixtures/ciede2000.txt`.
+
+**Consequences.**
+- The held-out set has not been used; its first evaluation tells whether the limits hold.
+- Errors in later recordings or the scan study (S3-10) are what to place the limits
+  against. Change them here and in `ClassifierLimits` together.
+- Illumination differences between faces are handled only by the anchors coming from the
+  same session and by CIEDE2000's weighting. Dim frames read against normal-light anchors do
+  fail (the dim and clipped condition bursts). The scan prompts for light (`low_light`)
+  before capture, so such frames are not captured.

@@ -1,6 +1,7 @@
 // Command-line front end to the core library. Each core operation gets a subcommand
 // here before it is wired into the app (Implementation Plan §4.1: core first, on the desktop).
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -11,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "color_classification.h"
 #include "cube_model.h"
 #include "frame_analysis.h"
 #include "moves.h"
@@ -31,6 +33,9 @@ static int usage() {
                  "      (tightly packed 4:2:0 bi-planar frame as the scan recorder stores it, S3-05)\n"
                  "                       find a cube face in a binary PPM (P6) frame (TDD §7.1); print flags,\n"
                  "                       corners, each cell's CIELAB sample, and the time per analysis\n"
+                 "  classify [--json]    stdin: lines FACE L a b ... (27 numbers, one cell sample per grid cell)\n"
+                 "                       for faces URFDLB, one line per frame; combine each face's frames and\n"
+                 "                       classify every sticker against the six centres (TDD §7.1 step 4)\n"
                  "  validate FACELETS    check 54 facelets in URFDLB order (TDD §6); exit 0 if valid\n"
                  "  cubies FACELETS      print cp co ep eo of 54 facelets (? = fits no piece)\n"
                  "  parse TEXT           parse move notation (grammar 1) and print the moves\n"
@@ -503,6 +508,73 @@ static int analyze_cmd(int argc, char **argv) {
     return 0;
 }
 
+// Reads frames of the six faces as CIELAB cell samples, combines and classifies them. Faces are
+// given by letter; letters in the output are the colour of each face's centre (U R F D L B),
+// '?' where unresolved.
+static int classify_cmd(bool json) {
+    const std::string order = "URFDLB";
+    std::array<std::vector<rubik_frame_analysis>, 6> frames;
+    std::string line;
+    int line_number = 0;
+    while (std::getline(std::cin, line)) {
+        ++line_number;
+        std::istringstream in(line);
+        std::string face;
+        if (!(in >> face) || face[0] == '#') continue;
+        const size_t index = order.find(face);
+        rubik_frame_analysis f{};
+        f.grid_found = 1;
+        bool ok = face.size() == 1 && index != std::string::npos;
+        for (int k = 0; k < RUBIK_GRID_CELLS && ok; ++k)
+            ok = static_cast<bool>(in >> f.cells[k].lab[0] >> f.cells[k].lab[1] >> f.cells[k].lab[2]);
+        std::string extra;
+        if (!ok || (in >> extra)) {
+            std::fprintf(stderr, "line %d: expected a face letter (URFDLB) and 27 numbers\n", line_number);
+            return 2;
+        }
+        frames[index].push_back(f);
+    }
+    std::array<rubik::vision::FaceSamples, 6> faces;
+    for (size_t k = 0; k < 6; ++k) {
+        if (!rubik::vision::combine_frames(frames[k], faces[k])) {
+            std::fprintf(stderr, "no samples for face %c\n", order[k]);
+            return 2;
+        }
+    }
+    const rubik::vision::CubeReading r = rubik::vision::classify(faces);
+    const auto letter = [&](int colour) { return colour < 0 ? '?' : order[static_cast<size_t>(colour)]; };
+    if (json) {
+        std::printf("{\"faces\":[");
+        for (size_t k = 0; k < 6; ++k) {
+            std::string letters;
+            for (const auto &s : r.stickers[k]) letters += s.resolved ? letter(s.colour) : '?';
+            std::printf("%s{\"face\":\"%c\",\"letters\":\"%s\",\"cells\":[", k ? "," : "", order[k], letters.c_str());
+            for (size_t c = 0; c < RUBIK_GRID_CELLS; ++c) {
+                const auto &s = r.stickers[k][c];
+                const auto &lab = faces[k][c];
+                std::printf("%s{\"colour\":\"%c\",\"runner_up\":\"%c\",\"distance\":%.3f,\"runner_up_distance\":%.3f,"
+                            "\"confidence\":%.4f,\"resolved\":%s,\"lab\":[%.2f,%.2f,%.2f]}",
+                            c ? "," : "", letter(s.colour), letter(s.runner_up), s.distance, s.runner_up_distance,
+                            s.confidence, s.resolved ? "true" : "false", lab.l, lab.a, lab.b);
+            }
+            std::printf("]}");
+        }
+        std::printf("],\"counts\":{");
+        for (size_t k = 0; k < 6; ++k) std::printf("%s\"%c\":%d", k ? "," : "", order[k], r.counts[k]);
+        std::printf("},\"unresolved\":%d}\n", r.unresolved);
+        return 0;
+    }
+    for (size_t k = 0; k < 6; ++k) {
+        std::printf("%c ", order[k]);
+        for (const auto &s : r.stickers[k]) std::printf("%c", s.resolved ? letter(s.colour) : '?');
+        std::printf("  confidence");
+        for (const auto &s : r.stickers[k]) std::printf(" %.2f", s.confidence);
+        std::printf("\n");
+    }
+    std::printf("unresolved %d\n", r.unresolved);
+    return 0;
+}
+
 int main(int argc, char **argv) {
     if (argc < 2) return usage();
     if (std::strcmp(argv[1], "tables") == 0 && argc == 2) return tables_cmd();
@@ -514,6 +586,10 @@ int main(int argc, char **argv) {
     if (std::strcmp(argv[1], "version") == 0) {
         std::printf("%s\n", rubik_api_version_string());
         return 0;
+    }
+    if (std::strcmp(argv[1], "classify") == 0 && argc <= 3) {
+        if (argc == 3 && std::strcmp(argv[2], "--json") != 0) return usage();
+        return classify_cmd(argc == 3);
     }
     if (std::strcmp(argv[1], "validate") == 0 && argc == 3) return validate(argv[2]);
     if (std::strcmp(argv[1], "cubies") == 0 && argc == 3) return cubies(argv[2]);

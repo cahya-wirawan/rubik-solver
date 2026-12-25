@@ -115,6 +115,7 @@ python3 scripts/scan_recordings.py register-development # adds new development s
 python3 scripts/scan_recordings.py verify               # local files match the manifests
 python3 scripts/scan_recordings.py analyze ID           # replay a trial/development session, next to the live result
 python3 scripts/calibrate_scan.py [--write]             # thresholds from development data only
+python3 scripts/evaluate_scan.py [--write-fixture]      # colour classification accuracy (S3-03, D-018)
 python3 scripts/scan_recordings.py export-fixtures ...  # copy chosen development frames into spec/fixtures
 make recordings-check                                   # manifests, pin, fixtures (CI)
 ```
