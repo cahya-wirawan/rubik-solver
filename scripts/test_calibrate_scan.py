@@ -77,8 +77,13 @@ class Skew(unittest.TestCase):
         angled = [rec("angled", aspect=0.3 + 0.01 * k, max_angle_error=30.0) for k in range(5)]
         proposed, evidence = cs.calibrate(self.normals() + angled, CURRENT)
         self.assertTrue(0.34 < proposed["skew_aspect"] < 0.9)
-        self.assertEqual(proposed["skew_angle_deg"], 6.9)  # largest normal 5.9 + 1
-        self.assertEqual(evidence["skew_angle_deg"]["bound"], 6.9)
+        # No evidence for a tighter angle limit: the current one stays.
+        self.assertEqual(proposed["skew_angle_deg"], 40.0)
+        self.assertEqual(evidence["skew_angle_deg"]["status"], "kept")
+        self.assertEqual(evidence["skew_angle_deg"]["bound"], 6.9)  # largest normal 5.9 + 1
+        # ...unless a normal frame would cross it.
+        proposed, _ = cs.calibrate(self.normals() + angled, dict(CURRENT, skew_angle_deg=5.0))
+        self.assertEqual(proposed["skew_angle_deg"], 6.9)
 
     def test_angle_from_frames_aspect_misses_but_not_below_the_bound(self):
         angled = [rec("angled", aspect=0.3, max_angle_error=30.0) for _ in range(3)]
@@ -186,7 +191,8 @@ class EndToEnd(Base):
         self.assertTrue(0.002 < t["clipped_margin"] < 0.05)
         self.assertTrue(0.3 < t["too_small"] < 0.7)
         self.assertTrue(0.4 < t["skew_aspect"] < 0.85)
-        self.assertEqual(t["skew_angle_deg"], 6.5)  # every angled frame caught by aspect; normals reach 5.5
+        # Every angled frame caught by aspect (normals reach 5.5): the committed value stays.
+        self.assertEqual(t["skew_angle_deg"], max(COMMITTED["skew_angle_deg"], 6.5))
         self.assertEqual(record["development_manifest_sha256"],
                          sr.sha256_file(sr.manifest_path(self.spec, "development")))
         self.assertIn("on 1 development sessions", record["source"])

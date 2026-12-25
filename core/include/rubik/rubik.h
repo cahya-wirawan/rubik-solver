@@ -451,7 +451,8 @@ typedef struct {
  * rotation, the YUV range or matrix, or the guide region is out of range, or a plane's length
  * is too small for its strides and the size; `out` is untouched then. Otherwise RUBIK_STATUS_OK, also when no grid is found.
  * Reads the planes only during the call (they may be a locked camera buffer). Thread-safe.
- * Thresholds are provisional until the scan recordings calibrate them (S3-05).
+ * Thresholds are calibrated on the development scan recordings (S3-05,
+ * scripts/calibrate_scan.py).
  */
 rubik_status rubik_analyze_frame(const rubik_frame *frame, rubik_frame_analysis *out);
 

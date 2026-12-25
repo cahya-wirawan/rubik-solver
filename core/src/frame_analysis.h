@@ -8,17 +8,17 @@
 namespace rubik::vision {
 
 // Thresholds calibrated on the development recordings by scripts/calibrate_scan.py (S3-05,
-// TDD §11; evidence in spec/scan/frame-thresholds.json). too_small and the skew pair keep
-// their synthetic values: no far or angled recording had a grid found. Change them only with
+// TDD §11; evidence in spec/scan/frame-thresholds.json). skew_angle_deg keeps its synthetic
+// value: skew_aspect alone catches every angled recording. Change them only with
 // calibrate_scan.py --write; keep them in this one place.
 struct FrameThresholds {
     float low_light = 0.25f;       // mean luma of the guide region below this: too dark
-    float blur = 0.02007f;         // sharpness below this: blurred
-    float cell_glare = 0.14f;      // a cell with a larger glare fraction: glare
-    float clipped_margin = -0.041f; // a grid corner closer to the guide edge (fraction): clipped
-    float too_small = 0.4f;        // grid's longer mid-line under this fraction of the guide side
-    float skew_aspect = 0.6f;      // shorter / longer of the grid's two mid-lines below this
-                                   // (seen more than about 53 degrees off axis): skewed
+    float blur = 0.02658f;         // sharpness below this: blurred
+    float cell_glare = 0.12f;      // a cell with a larger glare fraction: glare
+    float clipped_margin = -0.03f;  // a grid corner closer to the guide edge (fraction): clipped
+    float too_small = 0.36f;       // grid's longer mid-line under this fraction of the guide side
+    float skew_aspect = 0.83f;     // shorter / longer of the grid's two mid-lines below this
+                                   // (0.83: seen more than about 34 degrees off axis): skewed
     float skew_angle_deg = 40.0f;  // a corner angle further than this from 90 degrees: skewed
 };
 
