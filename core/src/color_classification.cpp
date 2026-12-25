@@ -83,9 +83,24 @@ bool combine_frames(const std::vector<rubik_frame_analysis> &frames, FaceSamples
     return true;
 }
 
+FaceSamples rotate_clockwise(const FaceSamples &face, int quarter_turns) {
+    FaceSamples out = face;
+    for (int turn = 0; turn < ((quarter_turns % 4) + 4) % 4; ++turn) {
+        const FaceSamples before = out;
+        // Clockwise: the new row r, column c is the old row 2 - c, column r.
+        for (size_t r = 0; r < 3; ++r)
+            for (size_t c = 0; c < 3; ++c) out[r * 3 + c] = before[(2 - c) * 3 + r];
+    }
+    return out;
+}
+
 CubeReading classify(const std::array<FaceSamples, 6> &faces, const ClassifierLimits &limits) {
     constexpr size_t kCentre = RUBIK_GRID_CELLS / 2;
     CubeReading reading;
+    for (size_t i = 0; i < 6; ++i)
+        for (size_t j = i + 1; j < 6; ++j)
+            if (ciede2000(faces[i][kCentre], faces[j][kCentre]) < limits.similar_centres)
+                reading.similar_centre[i] = reading.similar_centre[j] = true;
     for (size_t face = 0; face < 6; ++face) {
         for (size_t cell = 0; cell < RUBIK_GRID_CELLS; ++cell) {
             StickerReading &s = reading.stickers[face][cell];
