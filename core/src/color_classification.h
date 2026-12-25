@@ -1,0 +1,61 @@
+// Colour classification (S3-03, TDD §7.1 step 4). Project code.
+//
+// The six centre samples are the palette: each sticker takes the colour of the centre it is
+// nearest to in CIEDE2000, with a confidence from how much nearer that centre is than the
+// runner-up. Readings that are too far from every centre or too close to two are unresolved,
+// never guessed (TDD §7.1 steps 4 and 5). Centre cells are already sampled on a ring around
+// any logo by the frame analysis (frame_analysis.cpp), so a logo does not shift the palette.
+// Method and limits: D-018.
+#pragma once
+
+#include "rubik/rubik.h"
+
+#include <array>
+#include <cstddef>
+#include <vector>
+
+namespace rubik::vision {
+
+struct Lab {
+    double l = 0, a = 0, b = 0;
+};
+
+// CIEDE2000 colour difference (CIE 142-2001; Sharma, Wu and Dalal 2005), kL = kC = kH = 1.
+// Checked against the published test pairs in spec/fixtures/ciede2000.txt.
+double ciede2000(const Lab &x, const Lab &y);
+
+// One face's nine samples, row-major as the upright image shows the face (rubik_frame_analysis
+// order). Which face it is comes from the capture order, not from the colours.
+using FaceSamples = std::array<Lab, RUBIK_GRID_CELLS>;
+
+// A robust sample per cell across several frames of the same face: the median of each
+// channel over the frames whose grid was found (TDD §7.1 step 2). False if none was.
+bool combine_frames(const std::vector<rubik_frame_analysis> &frames, FaceSamples &out);
+
+// When a reading is left unresolved. Chosen on the development recordings (D-018).
+struct ClassifierLimits {
+    double min_confidence = 0.2;  // 1 - nearest / runner-up distance below this: too close to call
+    double max_distance = 25.0;   // CIEDE2000 to the nearest centre above this: matches no centre
+};
+
+struct StickerReading {
+    int colour = -1;     // index of the nearest centre's face, 0-5 in the caller's face order
+    int runner_up = -1;  // the next nearest
+    double distance = 0;            // CIEDE2000 to the nearest centre
+    double runner_up_distance = 0;  // to the runner-up
+    double confidence = 0;  // 1 - distance / runner_up_distance: 0 a tie, towards 1 clear
+    bool resolved = false;  // confident enough and close enough (ClassifierLimits)
+};
+
+struct CubeReading {
+    // Per face in the caller's order, per cell as in FaceSamples. Centres read as their own
+    // face with confidence 1.
+    std::array<std::array<StickerReading, RUBIK_GRID_CELLS>, 6> stickers;
+    std::array<int, 6> counts{};  // resolved stickers per colour, centres included
+    int unresolved = 0;
+};
+
+// Classifies all 54 stickers against the six faces' centre samples.
+CubeReading classify(const std::array<FaceSamples, 6> &faces, const ClassifierLimits &limits = ClassifierLimits{});
+
+}  // namespace rubik::vision

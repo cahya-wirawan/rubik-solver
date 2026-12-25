@@ -1,0 +1,114 @@
+// Colour classification (S3-03, TDD §7.1 step 4). Project code.
+#include "color_classification.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace rubik::vision {
+
+namespace {
+
+constexpr double kPi = 3.14159265358979323846;
+
+double radians(double degrees) { return degrees * kPi / 180.0; }
+double degrees(double radians_value) { return radians_value * 180.0 / kPi; }
+
+double pow7(double x) {
+    const double x2 = x * x, x3 = x2 * x;
+    return x3 * x3 * x;
+}
+
+// Hue angle in degrees, 0-360; 0 for a neutral colour.
+double hue(double a, double b) {
+    if (a == 0 && b == 0) return 0;
+    const double h = degrees(std::atan2(b, a));
+    return h < 0 ? h + 360 : h;
+}
+
+double median(std::vector<double> v) {
+    std::sort(v.begin(), v.end());
+    const size_t n = v.size();
+    return n % 2 ? v[n / 2] : 0.5 * (v[n / 2 - 1] + v[n / 2]);
+}
+
+}  // namespace
+
+double ciede2000(const Lab &x, const Lab &y) {
+    const double c1 = std::hypot(x.a, x.b), c2 = std::hypot(y.a, y.b);
+    const double c_mean = 0.5 * (c1 + c2);
+    const double g = 0.5 * (1 - std::sqrt(pow7(c_mean) / (pow7(c_mean) + pow7(25))));
+    const double a1 = (1 + g) * x.a, a2 = (1 + g) * y.a;
+    const double cp1 = std::hypot(a1, x.b), cp2 = std::hypot(a2, y.b);
+    const double hp1 = hue(a1, x.b), hp2 = hue(a2, y.b);
+
+    const double dl = y.l - x.l, dc = cp2 - cp1;
+    double dh = 0;
+    if (cp1 * cp2 != 0) {
+        dh = hp2 - hp1;
+        if (dh > 180) dh -= 360;
+        else if (dh < -180) dh += 360;
+    }
+    const double dhh = 2 * std::sqrt(cp1 * cp2) * std::sin(radians(dh / 2));
+
+    const double l_mean = 0.5 * (x.l + y.l), cp_mean = 0.5 * (cp1 + cp2);
+    double hp_mean = hp1 + hp2;
+    if (cp1 * cp2 != 0) {
+        if (std::abs(hp1 - hp2) <= 180) hp_mean = 0.5 * (hp1 + hp2);
+        else if (hp1 + hp2 < 360) hp_mean = 0.5 * (hp1 + hp2 + 360);
+        else hp_mean = 0.5 * (hp1 + hp2 - 360);
+    }
+    const double t = 1 - 0.17 * std::cos(radians(hp_mean - 30)) + 0.24 * std::cos(radians(2 * hp_mean)) +
+                     0.32 * std::cos(radians(3 * hp_mean + 6)) - 0.20 * std::cos(radians(4 * hp_mean - 63));
+    const double d_theta = 30 * std::exp(-std::pow((hp_mean - 275) / 25, 2));
+    const double rc = 2 * std::sqrt(pow7(cp_mean) / (pow7(cp_mean) + pow7(25)));
+    const double sl = 1 + 0.015 * std::pow(l_mean - 50, 2) / std::sqrt(20 + std::pow(l_mean - 50, 2));
+    const double sc = 1 + 0.045 * cp_mean;
+    const double sh = 1 + 0.015 * cp_mean * t;
+    const double rt = -std::sin(radians(2 * d_theta)) * rc;
+    const double tl = dl / sl, tc = dc / sc, th = dhh / sh;
+    return std::sqrt(std::max(0.0, tl * tl + tc * tc + th * th + rt * tc * th));
+}
+
+bool combine_frames(const std::vector<rubik_frame_analysis> &frames, FaceSamples &out) {
+    std::vector<const rubik_frame_analysis *> found;
+    for (const auto &f : frames)
+        if (f.grid_found) found.push_back(&f);
+    if (found.empty()) return false;
+    for (size_t cell = 0; cell < RUBIK_GRID_CELLS; ++cell) {
+        std::array<std::vector<double>, 3> channel;
+        for (const auto *f : found)
+            for (size_t k = 0; k < 3; ++k) channel[k].push_back(static_cast<double>(f->cells[cell].lab[k]));
+        out[cell] = {median(channel[0]), median(channel[1]), median(channel[2])};
+    }
+    return true;
+}
+
+CubeReading classify(const std::array<FaceSamples, 6> &faces, const ClassifierLimits &limits) {
+    constexpr size_t kCentre = RUBIK_GRID_CELLS / 2;
+    CubeReading reading;
+    for (size_t face = 0; face < 6; ++face) {
+        for (size_t cell = 0; cell < RUBIK_GRID_CELLS; ++cell) {
+            StickerReading &s = reading.stickers[face][cell];
+            if (cell == kCentre) {
+                s.colour = static_cast<int>(face);
+                s.confidence = 1;
+                s.resolved = true;
+            } else {
+                std::array<std::pair<double, int>, 6> d;
+                for (size_t c = 0; c < 6; ++c) d[c] = {ciede2000(faces[face][cell], faces[c][kCentre]), static_cast<int>(c)};
+                std::sort(d.begin(), d.end());
+                s.colour = d[0].second;
+                s.runner_up = d[1].second;
+                s.distance = d[0].first;
+                s.runner_up_distance = d[1].first;
+                s.confidence = d[1].first > 0 ? 1 - d[0].first / d[1].first : 0;
+                s.resolved = s.confidence >= limits.min_confidence && s.distance <= limits.max_distance;
+            }
+            if (s.resolved) ++reading.counts[static_cast<size_t>(s.colour)];
+            else ++reading.unresolved;
+        }
+    }
+    return reading;
+}
+
+}  // namespace rubik::vision
