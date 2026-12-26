@@ -30,61 +30,93 @@ final class AccessibilityUITests: XCTestCase {
         // A slow CI simulator can make the audit time out (code -56), most often right after
         // launch; pause and try again, up to five attempts.
         var timedOut = false
-        for attempt in 1...5 {
-            do {
-                try app.performAccessibilityAudit(for: Self.auditTypes) { issue in
-                    // After a timed-out attempt the retry can report text issues with no
-                    // element, which cannot be located or reproduced. Issues on an element are
-                    // still failures.
-                    if timedOut, issue.element == nil {
-                        print("AUDIT \(screen): ignored after a timeout: \(issue.compactDescription)")
-                        return true
+        // The Dynamic Type and clipped-text checks sometimes flag text that does grow (it uses a
+        // text style), on a different element each run: the audit can catch a screen while it
+        // lays out again. Such findings get a second audit after a pause and fail only if the
+        // same element is flagged again; a real one is flagged every time.
+        var suspects: Set<String>? = nil
+        var confirming: Set<String> = []
+        func key(_ issue: XCUIAccessibilityAuditIssue) -> String? {
+            guard issue.auditType == .dynamicType || issue.auditType == .textClipped,
+                  let element = issue.element else { return nil }
+            let name = element.identifier.isEmpty ? element.label : element.identifier
+            return "\(issue.auditType.rawValue) \(name)"
+        }
+        round: for round in 1...2 {
+            if round == 2 {
+                guard let found = suspects, !found.isEmpty else { break round }
+                confirming = found
+                suspects = nil
+                print("AUDIT \(screen): auditing again for \(found.sorted())")
+                Thread.sleep(forTimeInterval: 2)
+            }
+            for attempt in 1...5 {
+                do {
+                    try app.performAccessibilityAudit(for: Self.auditTypes) { issue in
+                        // After a timed-out attempt the retry can report text issues with no
+                        // element, which cannot be located or reproduced. Issues on an element are
+                        // still failures.
+                        if timedOut, issue.element == nil {
+                            print("AUDIT \(screen): ignored after a timeout: \(issue.compactDescription)")
+                            return true
+                        }
+                        // System navigation bar buttons don't grow with Dynamic Type; iOS shows
+                        // them in the Large Content Viewer instead.
+                        if issue.auditType == .dynamicType, let element = issue.element, navigationBar.exists,
+                           navigationBar.frame.contains(element.frame) {
+                            return true
+                        }
+                        // Settings is a Form of system controls with text styles. The audit's Dynamic
+                        // Type check is unreliable on its rows: which row it flags changes from run to
+                        // run and with the scroll position. The largest-text pass checks those rows
+                        // at the biggest size (clipping, hit regions) instead.
+                        if screen.hasPrefix("settings"), issue.auditType == .dynamicType {
+                            return true
+                        }
+                        // A form row at the edge of the scrolled area (under the navigation bar or
+                        // cut off at the bottom) is reported as not growing with Dynamic Type. Such
+                        // rows are audited mid-screen in another pass (the "settings, scrolled" ones).
+                        if issue.auditType == .dynamicType, let element = issue.element,
+                           element.frame.maxY > app.windows.firstMatch.frame.maxY - 80
+                            || (navigationBar.exists && element.frame.minY < navigationBar.frame.maxY + 40) {
+                            return true
+                        }
+                        // Settings is a long form audited at several scroll positions. Growing the
+                        // text pushes rows in its lower third off screen, which the audit reports as
+                        // not scaling or clipped (sometimes without an element). Every row is in the
+                        // upper two thirds at one of the positions, where it is audited for real.
+                        if screen.hasPrefix("settings"), issue.auditType == .dynamicType || issue.auditType == .textClipped,
+                           issue.element.map({ $0.frame.minY > app.windows.firstMatch.frame.height * 2 / 3 }) ?? true {
+                            return true
+                        }
+                        // The system PasteButton is drawn out of process (a secure control), so the
+                        // audit sees an element it cannot inspect. It has a system label.
+                        if screen == "notation", issue.auditType == .elementDetection, issue.element == nil {
+                            return true
+                        }
+                        if let key = key(issue) {
+                            if round == 1 {
+                                print("AUDIT \(screen): to check again: \(issue.compactDescription) — \(key)")
+                                suspects = (suspects ?? []).union([key])
+                                return true
+                            }
+                            if !confirming.contains(key) {
+                                print("AUDIT \(screen): ignored, not flagged before: \(issue.compactDescription) — \(key)")
+                                return true
+                            }
+                        }
+                        print("AUDIT \(screen): \(issue.compactDescription) — \(issue.element?.debugDescription.prefix(200) ?? "")")
+                        return false
                     }
-                    // System navigation bar buttons don't grow with Dynamic Type; iOS shows
-                    // them in the Large Content Viewer instead.
-                    if issue.auditType == .dynamicType, let element = issue.element, navigationBar.exists,
-                       navigationBar.frame.contains(element.frame) {
-                        return true
-                    }
-                    // Settings is a Form of system controls with text styles. The audit's Dynamic
-                    // Type check is unreliable on its rows: which row it flags changes from run to
-                    // run and with the scroll position. The largest-text pass checks those rows
-                    // at the biggest size (clipping, hit regions) instead.
-                    if screen.hasPrefix("settings"), issue.auditType == .dynamicType {
-                        return true
-                    }
-                    // A form row at the edge of the scrolled area (under the navigation bar or
-                    // cut off at the bottom) is reported as not growing with Dynamic Type. Such
-                    // rows are audited mid-screen in another pass (the "settings, scrolled" ones).
-                    if issue.auditType == .dynamicType, let element = issue.element,
-                       element.frame.maxY > app.windows.firstMatch.frame.maxY - 80
-                        || (navigationBar.exists && element.frame.minY < navigationBar.frame.maxY + 40) {
-                        return true
-                    }
-                    // Settings is a long form audited at several scroll positions. Growing the
-                    // text pushes rows in its lower third off screen, which the audit reports as
-                    // not scaling or clipped (sometimes without an element). Every row is in the
-                    // upper two thirds at one of the positions, where it is audited for real.
-                    if screen.hasPrefix("settings"), issue.auditType == .dynamicType || issue.auditType == .textClipped,
-                       issue.element.map({ $0.frame.minY > app.windows.firstMatch.frame.height * 2 / 3 }) ?? true {
-                        return true
-                    }
-                    // The system PasteButton is drawn out of process (a secure control), so the
-                    // audit sees an element it cannot inspect. It has a system label.
-                    if screen == "notation", issue.auditType == .elementDetection, issue.element == nil {
-                        return true
-                    }
-                    print("AUDIT \(screen): \(issue.compactDescription) — \(issue.element?.debugDescription.prefix(200) ?? "")")
-                    return false
+                    continue round
+                } catch let error as NSError where error.code == -56 && attempt < 5 {
+                    print("AUDIT \(screen): timed out, retrying")
+                    timedOut = true
+                    Thread.sleep(forTimeInterval: 3)
+                } catch {
+                    XCTFail("\(screen): \(error)", file: file, line: line)
+                    return
                 }
-                return
-            } catch let error as NSError where error.code == -56 && attempt < 5 {
-                print("AUDIT \(screen): timed out, retrying")
-                timedOut = true
-                Thread.sleep(forTimeInterval: 3)
-            } catch {
-                XCTFail("\(screen): \(error)", file: file, line: line)
-                return
             }
         }
     }

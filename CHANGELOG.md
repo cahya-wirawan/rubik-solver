@@ -61,6 +61,9 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Fixed
 
+- 3D player on ProMotion (120 Hz) iPhones: it no longer falls back to the flat net as "not
+  smooth enough". The frame check took 1/120 s as the budget while iOS runs the app at 60 frames
+  a second, so every frame counted as late; the budget is now 60 Hz (TDD §10.1).
 - Scan grid finder (#148): finds the face on 98% of the development recordings' normal frames
   (was 77%), including glitter stickers, stickerless cubes and faces filling only a third of
   the guide. Stickers are also looked for at half size with a median filter, and the lattice
