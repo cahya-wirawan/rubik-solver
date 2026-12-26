@@ -61,6 +61,9 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Fixed
 
+- Scan overlay: no longer shows orange stickers as red (or any colour as a neighbour) before
+  that colour's centre is captured; such stickers stay unknown until then (D-018 update). On
+  the development recordings the overlay showed 60 wrong colours in capture order, now none.
 - 3D player on ProMotion (120 Hz) iPhones: it no longer falls back to the flat net as "not
   smooth enough". The frame check took 1/120 s as the budget while iOS runs the app at 60 frames
   a second, so every frame counted as late; the budget is now 60 Hz (TDD §10.1).

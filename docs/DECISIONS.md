@@ -667,6 +667,15 @@ checked against the 34 published pairs of Sharma, Wu and Dalal (2005) in
   fail (the dim and clipped condition bursts). The scan prompts for light (`low_light`)
   before capture, so such frames are not captured.
 
+**Update 2026-12-26 (live overlay).** The scan preview read stickers against the centres
+captured so far, so an orange sticker on B (third face; red known, orange not) showed as red.
+Owner feedback from the first device tests: red and orange are confused in the live overlay.
+`classify_tentative` now counts a centre not yet captured as a possible runner-up at
+`centre_gap` (10.7, the smallest gap between different centres above) minus the distance to
+the nearest known centre. On the 22 development sessions in capture order the overlay went
+from 641 right / 355 unknown / 60 wrong to 585 right / 471 unknown / 0 wrong (stickers only,
+centres excluded). The final reading (`classify`, all six centres) is unchanged.
+
 ## D-019 Auto-capture stability
 
 - **Status:** Decided

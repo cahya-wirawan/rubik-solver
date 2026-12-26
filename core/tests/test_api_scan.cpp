@@ -280,9 +280,10 @@ TEST_CASE("api scan: the preview with every centre known reads the ground truth"
     }
 }
 
-// Faces in capture order F R B L U D, each read against the centres captured before it: a
-// tentative letter may be wrong only while the right centre is still unknown.
-TEST_CASE("api scan: the preview in capture order is wrong only before the right centre is known") {
+// Faces in capture order F R B L U D, each read against the centres captured before it. A
+// sticker whose centre is not captured yet could be nearer an unseen centre (an orange sticker
+// on B, with red known and orange not), so it stays unknown: the preview is never wrong.
+TEST_CASE("api scan: the preview in capture order never shows a wrong letter") {
     const int32_t order[] = {2, 1, 5, 4, 0, 3};
     int letters = 0, unknown = 0, wrong = 0;
     for (const auto &s : sessions()) {
@@ -303,15 +304,37 @@ TEST_CASE("api scan: the preview in capture order is wrong only before the right
                     ++letters;
                 } else {
                     ++wrong;
-                    CHECK(!truth_known);
+                    std::fprintf(stderr, "  wrong: %s face %d cell %zu %c for %c (its centre %s)\n", s.id.c_str(), f, c,
+                                 out.letters[c], truth, truth_known ? "known" : "not known yet");
                 }
             }
             for (size_t ch = 0; ch < 3; ++ch) anchors[face][ch] = out.centre_lab[ch];
             known |= 1u << f;
         }
     }
-    std::fprintf(stderr, "  capture-order preview: %d right, %d unknown, %d wrong (right centre not yet known)\n",
-                 letters, unknown, wrong);
+    std::fprintf(stderr, "  capture-order preview: %d right, %d unknown, %d wrong\n", letters, unknown, wrong);
+    CHECK_EQ(wrong, 0);
+    CHECK(letters > unknown);  // still mostly letters
+}
+
+// Cube B (stickerless) under the ceiling light: its orange is 18.4 (CIEDE2000) from red. With
+// only red known it is not shown as red; once orange is known it is orange.
+TEST_CASE("api scan: an orange sticker is not shown as red before the orange centre is captured") {
+    std::array<std::array<float, 3>, 9> cells;
+    for (auto &c : cells) c = {36.5f, -2.6f, -34.4f};  // blue face
+    cells[0] = {61.41f, 52.74f, 70.24f};               // orange
+    cells[1] = {43.49f, 60.88f, 49.26f};               // red
+    float anchors[6][3] = {};
+    const float red[3] = {44.79f, 62.79f, 51.33f}, orange[3] = {60.16f, 53.51f, 69.37f};
+    for (size_t ch = 0; ch < 3; ++ch) anchors[1][ch] = red[ch];  // R captured
+    rubik_face_preview out;
+    CHECK_EQ(preview(cells, 5, anchors, 1u << 1, out), RUBIK_STATUS_OK);
+    CHECK_EQ(out.letters[0], '?');
+    CHECK_EQ(out.letters[1], 'R');
+    for (size_t ch = 0; ch < 3; ++ch) anchors[4][ch] = orange[ch];  // L captured
+    CHECK_EQ(preview(cells, 5, anchors, (1u << 1) | (1u << 4), out), RUBIK_STATUS_OK);
+    CHECK_EQ(out.letters[0], 'L');
+    CHECK_EQ(out.letters[1], 'R');
 }
 
 TEST_CASE("api scan: with only its own centre a face shows its own stickers and leaves others unknown") {
