@@ -16,9 +16,11 @@ enum Feedback {
         case failure
         /// The last move was committed.
         case solved
+        /// A face was captured in the scan.
+        case captured
     }
 
-    enum Haptic: Equatable { case light, warning, success }
+    enum Haptic: Equatable { case light, medium, warning, success }
 
     /// What to play for `event` with the given switches (TDD §3.4 table).
     static func plan(_ event: Event, haptics: Bool, sound: Bool) -> (haptic: Haptic?, sound: String?) {
@@ -28,6 +30,7 @@ enum Feedback {
         case .turn: (haptic, file) = (.light, "turn")
         case .failure: (haptic, file) = (.warning, nil)
         case .solved: (haptic, file) = (.success, "solved")
+        case .captured: (haptic, file) = (.medium, "shutter")
         }
         return (haptics ? haptic : nil, sound ? file : nil)
     }
@@ -40,6 +43,7 @@ final class FeedbackPlayer {
     static let shared = FeedbackPlayer()
     private var players: [String: AVAudioPlayer] = [:]
     private let light = UIImpactFeedbackGenerator(style: .light)
+    private let medium = UIImpactFeedbackGenerator(style: .medium)
     private let notification = UINotificationFeedbackGenerator()
 
     func play(_ event: Feedback.Event) {
@@ -49,6 +53,7 @@ final class FeedbackPlayer {
         let plan = Feedback.plan(event, haptics: haptics, sound: sound)
         switch plan.haptic {
         case .light: light.impactOccurred()
+        case .medium: medium.impactOccurred()
         case .warning: notification.notificationOccurred(.warning)
         case .success: notification.notificationOccurred(.success)
         case nil: break

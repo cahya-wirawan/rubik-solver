@@ -81,3 +81,53 @@ extension RubikCore {
                          duplicateCentreFaces: (0..<6).filter { state.similar_centres & (1 << UInt32($0)) != 0 })
     }
 }
+
+/// A tentative reading of one face while scanning (`RubikCore.previewFace`).
+public struct FacePreview: Equatable, Sendable {
+    /// Nine face letters row-major as captured, or "?" where no known centre is close enough.
+    public let letters: [Character]
+    /// Per cell 0–1; 0 for "?".
+    public let confidence: [Float]
+    /// The face's combined centre sample (CIELAB): its anchor once it is captured.
+    public let centreLab: SIMD3<Float>
+}
+
+extension RubikCore {
+    /// Reads one face tentatively against the centres captured so far (TDD §7.1 step 4).
+    /// - Parameters:
+    ///   - frames: the face's analyses; at least one with a grid.
+    ///   - face: which face it is, 0–5 in URFDLB order.
+    ///   - anchors: centre samples of captured faces, by face index 0–5.
+    /// - Throws: `RubikCoreError.invalidArgument` without a usable frame, for more than 64
+    ///   frames, or for a face index outside 0–5.
+    public static func previewFace(_ frames: [FrameAnalysis], face: Int,
+                                   anchors: [Int: SIMD3<Float>] = [:]) throws -> FacePreview {
+        guard (0..<6).contains(face), anchors.keys.allSatisfy({ (0..<6).contains($0) }) else {
+            throw RubikCoreError.invalidArgument
+        }
+        var table = [Float](repeating: 0, count: 18)
+        var known: UInt32 = 0
+        for (k, lab) in anchors {
+            table[k * 3] = lab.x
+            table[k * 3 + 1] = lab.y
+            table[k * 3 + 2] = lab.z
+            known |= 1 << UInt32(k)
+        }
+        let raw = frames.map(\.raw)
+        var out = rubik_face_preview()
+        let status = raw.withUnsafeBufferPointer { buffer in
+            table.withUnsafeBufferPointer { values in
+                values.baseAddress!.withMemoryRebound(to: (Float, Float, Float).self, capacity: 6) { anchorRows in
+                    var capture = rubik_face_capture(frames: buffer.baseAddress, frame_count: UInt32(clamping: buffer.count),
+                                                     quarter_turns: 0)
+                    return rubik_preview_face(&capture, Int32(face), anchorRows, known, &out)
+                }
+            }
+        }
+        try RubikCoreError.check(status)
+        let letters = withUnsafeBytes(of: &out.letters) { $0.map { Character(UnicodeScalar($0)) } }
+        let confidence = withUnsafeBytes(of: &out.confidence) { Array($0.bindMemory(to: Float.self)) }
+        return FacePreview(letters: letters, confidence: confidence,
+                           centreLab: SIMD3(out.centre_lab.0, out.centre_lab.1, out.centre_lab.2))
+    }
+}

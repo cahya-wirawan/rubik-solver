@@ -1,5 +1,7 @@
-// C interface of the scan state: rubik_build_state (S3-04). Project code.
+// C interface of the scan state: rubik_build_state (S3-04) and rubik_preview_face (S3-07).
+// Project code.
 #include <array>
+#include <optional>
 #include <vector>
 
 #include "color_classification.h"
@@ -38,6 +40,40 @@ extern "C" rubik_status rubik_build_state(const rubik_face_capture faces[6], rub
             }
             if (reading.similar_centre[f]) result.similar_centres |= 1u << f;
         }
+        *out = result;
+        return RUBIK_STATUS_OK;
+    } catch (...) {
+        return RUBIK_STATUS_INTERNAL_ERROR;
+    }
+}
+
+extern "C" rubik_status rubik_preview_face(const rubik_face_capture *face, int32_t face_index, const float anchors[6][3],
+                                           uint32_t known, rubik_face_preview *out) {
+    try {
+        if (face == nullptr || out == nullptr || face->frames == nullptr || face->frame_count == 0 ||
+            face->frame_count > RUBIK_MAX_FACE_FRAMES || face_index < 0 || face_index > 5 || (known & ~0x3fu) != 0 ||
+            (anchors == nullptr && known != 0)) {
+            return RUBIK_STATUS_INVALID_ARGUMENT;
+        }
+        const std::vector<rubik_frame_analysis> frames(face->frames, face->frames + face->frame_count);
+        rubik::vision::FaceSamples samples;
+        if (!rubik::vision::combine_frames(frames, samples)) return RUBIK_STATUS_INVALID_ARGUMENT;
+        std::array<std::optional<rubik::vision::Lab>, 6> known_anchors;
+        for (size_t k = 0; k < 6; ++k) {
+            if (known & (1u << k)) known_anchors[k] = rubik::vision::Lab{anchors[k][0], anchors[k][1], anchors[k][2]};
+        }
+        const auto reading =
+            rubik::vision::classify_tentative(samples, static_cast<size_t>(face_index), known_anchors);
+        static const char kOrder[] = "URFDLB";
+        rubik_face_preview result{};
+        for (size_t c = 0; c < RUBIK_GRID_CELLS; ++c) {
+            result.letters[c] = reading[c].resolved ? kOrder[reading[c].colour] : '?';
+            result.confidence[c] = reading[c].resolved ? static_cast<float>(reading[c].confidence) : 0.0f;
+        }
+        const auto &centre = samples[RUBIK_GRID_CELLS / 2];
+        result.centre_lab[0] = static_cast<float>(centre.l);
+        result.centre_lab[1] = static_cast<float>(centre.a);
+        result.centre_lab[2] = static_cast<float>(centre.b);
         *out = result;
         return RUBIK_STATUS_OK;
     } catch (...) {

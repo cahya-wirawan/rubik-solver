@@ -88,3 +88,18 @@ private func faces(_ facelets: String, override: [Int: SIMD3<Float>] = [:]) -> [
     captured[3] = FaceCapture(frames: [FrameAnalysis(rubik_frame_analysis())])
     #expect(throws: RubikCoreError.invalidArgument) { try RubikCore.buildState(captured) }
 }
+
+@Test func thePreviewReadsAgainstKnownCentres() throws {
+    let letters = Array("UUURUUUUL")
+    let cells = letters.map { CellSample(lab: palette[$0]!) }
+    let analysis = FrameAnalysis(quality: [], cells: cells)
+    // Only its own centre known: red and orange are far from white.
+    let alone = try RubikCore.previewFace([analysis], face: 0)
+    #expect(String(alone.letters) == "UUU?UUUU?")
+    #expect(alone.confidence[3] == 0 && alone.centreLab == palette["U"]!)
+    // With R and L captured both read.
+    let known = try RubikCore.previewFace([analysis], face: 0, anchors: [1: palette["R"]!, 4: palette["L"]!])
+    #expect(String(known.letters) == "UUURUUUUL")
+    #expect(throws: RubikCoreError.invalidArgument) { try RubikCore.previewFace([analysis], face: 6) }
+    #expect(throws: RubikCoreError.invalidArgument) { try RubikCore.previewFace([], face: 0) }
+}

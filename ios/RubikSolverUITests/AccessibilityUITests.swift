@@ -94,6 +94,8 @@ final class AccessibilityUITests: XCTestCase {
     private func tap(_ element: XCUIElement, until expected: XCUIElement,
                      file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: 30), "\(element)", file: file, line: line)
+        // At the largest text size an entry action can sit below the fold.
+        for _ in 0..<6 where element.exists && !element.isHittable { app(of: element).swipeUp() }
         for _ in 0..<3 where !expected.waitForExistence(timeout: 1) {
             if element.exists && element.isHittable { element.tap() }
             _ = expected.waitForExistence(timeout: 10)
@@ -104,8 +106,12 @@ final class AccessibilityUITests: XCTestCase {
     /// Waits for the element (slow CI simulators settle late), then taps it.
     private func tapWhenReady(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: 30), "\(element)", file: file, line: line)
+        for _ in 0..<6 where element.exists && !element.isHittable { app(of: element).swipeUp() }
         element.tap()
     }
+
+    /// The running app, to scroll it (every test here drives the one app).
+    private func app(of element: XCUIElement) -> XCUIApplication { XCUIApplication() }
 
     private func walk(largestText: Bool) {
         var app = launch([], largestText: largestText)
@@ -163,6 +169,15 @@ final class AccessibilityUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Open-source licences"].waitForExistence(timeout: 5),
                       "the licences screen did not open")
         audit(app, "licences")
+        app.terminate()
+
+        // Scan (S3-07) on simulated frames, after one face is captured.
+        app = launch(["-scan-simulate", "ok"], largestText: largestText)
+        tap(app.buttons["solve.entry.scan"], until: app.buttons["scan.capture"])
+        XCTAssertTrue(app.descendants(matching: .any)["scan.prompt.ready"].firstMatch.waitForExistence(timeout: 10))
+        tapWhenReady(app.buttons["scan.capture"])
+        XCTAssertTrue(app.descendants(matching: .any)["scan.coach.R"].firstMatch.waitForExistence(timeout: 10))
+        audit(app, "scan")
         app.terminate()
 
         app = launch(["-ui-test-draft", "RUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"], largestText: largestText)

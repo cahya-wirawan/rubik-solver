@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import RubikCore
 import RubikPersistence
 import RubikSession
 
@@ -100,4 +101,28 @@ final class AppModel {
 
     /// Back to Solve home from an entry screen; the draft stays and can be resumed.
     func leaveEntry() { session.send(.leave) }
+
+    /// The scan in progress (TDD §7.1). Kept here so leaving the scan screen and resuming
+    /// the draft keeps the captured faces; a new scan starts empty.
+    let scan = ScanModel()
+
+    /// Solve home › Scan: a new draft whose faces come from the camera.
+    func startScan() {
+        scan.reset()
+        session.send(.start(source: "scan", facelets: FaceEditing.blank))
+    }
+
+    /// All six faces are captured: the scanned colours become the draft, then review (TDD
+    /// §7.1 step 5: the user confirms before solving).
+    func finishScan(_ state: ScanState) {
+        session.send(.edit(facelets: state.facelets))
+        session.send(.assembled)
+    }
+
+    /// The camera is off or unavailable: enter the colours by hand instead (TDD §2.4).
+    func switchScanToEditor() {
+        scan.reset()
+        session.send(.leave)
+        session.send(.start(source: "editor", facelets: FaceEditing.blank))
+    }
 }

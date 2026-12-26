@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Solve home (TDD §2.2, §2.3): an orbiting cube, the demo action, a resume card for an
 /// unfinished draft, and the last three solves. Entry actions are added with their screens
-/// (S1-13 face editor, S1-14 notation; scanning in release 2).
+/// (S1-13 face editor, S1-14 notation, S3-07 scan).
 struct SolveHomeView: View {
     @Environment(AppModel.self) private var model
     @State private var recent: [SolveRecord] = []
@@ -45,6 +45,7 @@ struct SolveHomeView: View {
                 }
 
                 EntryActions(recentIsEmpty: recent.isEmpty, hasDraft: session.state.draft != nil,
+                             scan: { model.startScan() },
                              enterColours: { session.send(.start(source: "editor", facelets: FaceEditing.blank)) },
                              typeScramble: {
                                  UserDefaults.standard.removeObject(forKey: NotationEntryView.textKey)
@@ -73,6 +74,7 @@ private struct EntryActions: View {
     let recentIsEmpty: Bool
     /// A start replaces the unfinished draft, so it is offered only when there is none.
     let hasDraft: Bool
+    let scan: () -> Void
     let enterColours: () -> Void
     let typeScramble: () -> Void
     let demo: () -> Void
@@ -80,11 +82,17 @@ private struct EntryActions: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.unit * 2) {
             if !hasDraft {
+                Button(action: scan) {
+                    Label { Text(Strings.solveEntryScan) } icon: { Image(systemName: "camera.viewfinder") }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .prominentButton()
+                .accessibilityIdentifier("solve.entry.scan")
                 Button(action: enterColours) {
                     Label { Text(Strings.solveEntryEditor) } icon: { Image(systemName: "square.grid.3x3.fill") }
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .prominentButton()
+                .buttonStyle(.bordered)
                 .accessibilityIdentifier("solve.entry.editor")
                 Button(action: typeScramble) {
                     Label { Text(Strings.solveEntryNotation) } icon: { Image(systemName: "keyboard") }

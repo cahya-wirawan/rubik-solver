@@ -7,6 +7,7 @@ import Testing
     #expect(Feedback.plan(.turn, haptics: true, sound: true) == (.light, "turn"))
     #expect(Feedback.plan(.failure, haptics: true, sound: true) == (.warning, nil))
     #expect(Feedback.plan(.solved, haptics: true, sound: true) == (.success, "solved"))
+    #expect(Feedback.plan(.captured, haptics: true, sound: true) == (.medium, "shutter"))
 }
 
 @Test func inAppSwitchesTurnEachChannelOff() {

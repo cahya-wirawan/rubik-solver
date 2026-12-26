@@ -253,3 +253,91 @@ TEST_CASE("api scan: a seeded misread is the top guided fix in at least 80% of c
     CHECK(top * 100 >= cases * 80);
     CHECK(deep_top * 100 >= deep_cases * 80);
 }
+
+namespace {
+
+rubik_status preview(const std::array<std::array<float, 3>, 9> &cells, int32_t face, const float anchors[6][3],
+                     uint32_t known, rubik_face_preview &out) {
+    const rubik_frame_analysis frame = frame_of(cells);
+    const rubik_face_capture capture{&frame, 1, 0};
+    return rubik_preview_face(&capture, face, anchors, known, &out);
+}
+
+}  // namespace
+
+TEST_CASE("api scan: the preview with every centre known reads the ground truth") {
+    for (const auto &s : sessions()) {
+        float anchors[6][3];
+        for (size_t f = 0; f < 6; ++f)
+            for (size_t ch = 0; ch < 3; ++ch) anchors[f][ch] = s.lab[f][4][ch];
+        for (int32_t f = 0; f < 6; ++f) {
+            rubik_face_preview out;
+            CHECK_EQ(preview(s.lab[static_cast<size_t>(f)], f, anchors, 0x3f, out), RUBIK_STATUS_OK);
+            CHECK_EQ(std::string(out.letters, 9), s.truth.substr(static_cast<size_t>(f) * 9, 9));
+            CHECK(out.confidence[4] == 1.0f);
+            for (size_t ch = 0; ch < 3; ++ch) CHECK(out.centre_lab[ch] == anchors[f][ch]);
+        }
+    }
+}
+
+// Faces in capture order F R B L U D, each read against the centres captured before it: a
+// tentative letter may be wrong only while the right centre is still unknown.
+TEST_CASE("api scan: the preview in capture order is wrong only before the right centre is known") {
+    const int32_t order[] = {2, 1, 5, 4, 0, 3};
+    int letters = 0, unknown = 0, wrong = 0;
+    for (const auto &s : sessions()) {
+        float anchors[6][3] = {};
+        uint32_t known = 0;
+        for (const int32_t f : order) {
+            const auto face = static_cast<size_t>(f);
+            rubik_face_preview out;
+            CHECK_EQ(preview(s.lab[face], f, anchors, known, out), RUBIK_STATUS_OK);
+            for (size_t c = 0; c < 9; ++c) {
+                const char truth = s.truth[face * 9 + c];
+                const auto truth_face = static_cast<uint32_t>(kOrder.find(truth));
+                const bool truth_known = (known | (1u << f)) & (1u << truth_face);
+                if (out.letters[c] == '?') {
+                    ++unknown;
+                    CHECK(out.confidence[c] == 0.0f);
+                } else if (out.letters[c] == truth) {
+                    ++letters;
+                } else {
+                    ++wrong;
+                    CHECK(!truth_known);
+                }
+            }
+            for (size_t ch = 0; ch < 3; ++ch) anchors[face][ch] = out.centre_lab[ch];
+            known |= 1u << f;
+        }
+    }
+    std::fprintf(stderr, "  capture-order preview: %d right, %d unknown, %d wrong (right centre not yet known)\n",
+                 letters, unknown, wrong);
+}
+
+TEST_CASE("api scan: with only its own centre a face shows its own stickers and leaves others unknown") {
+    rubik_face_preview out;
+    std::array<std::array<float, 3>, 9> cells;
+    for (auto &c : cells) c = {92, 0, 2};      // white
+    cells[0] = {38, 12, -55};                  // blue
+    CHECK_EQ(preview(cells, 0, nullptr, 0, out), RUBIK_STATUS_OK);
+    CHECK_EQ(std::string(out.letters, 9), std::string("?UUUUUUUU"));
+}
+
+TEST_CASE("api scan: preview argument checks") {
+    const auto cells = sessions().front().lab[0];
+    const rubik_frame_analysis frame = frame_of(cells);
+    const rubik_face_capture capture{&frame, 1, 0};
+    const float anchors[6][3] = {};
+    rubik_face_preview out;
+    CHECK_EQ(rubik_preview_face(nullptr, 0, anchors, 0, &out), RUBIK_STATUS_INVALID_ARGUMENT);
+    CHECK_EQ(rubik_preview_face(&capture, 0, anchors, 0, nullptr), RUBIK_STATUS_INVALID_ARGUMENT);
+    CHECK_EQ(rubik_preview_face(&capture, 6, anchors, 0, &out), RUBIK_STATUS_INVALID_ARGUMENT);
+    CHECK_EQ(rubik_preview_face(&capture, -1, anchors, 0, &out), RUBIK_STATUS_INVALID_ARGUMENT);
+    CHECK_EQ(rubik_preview_face(&capture, 0, anchors, 0x40, &out), RUBIK_STATUS_INVALID_ARGUMENT);
+    CHECK_EQ(rubik_preview_face(&capture, 0, nullptr, 1, &out), RUBIK_STATUS_INVALID_ARGUMENT);
+    const rubik_frame_analysis empty{};
+    const rubik_face_capture no_grid{&empty, 1, 0};
+    CHECK_EQ(rubik_preview_face(&no_grid, 0, anchors, 0, &out), RUBIK_STATUS_INVALID_ARGUMENT);
+    const rubik_face_capture none{&frame, 0, 0};
+    CHECK_EQ(rubik_preview_face(&none, 0, anchors, 0, &out), RUBIK_STATUS_INVALID_ARGUMENT);
+}

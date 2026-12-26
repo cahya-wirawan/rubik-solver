@@ -3133,6 +3133,456 @@
         }
       }
     },
+    "scan.camera.off.body": {
+      "comment": "Scan screen: camera permission denied, explanation (TDD §2.4).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst die Farben weiterhin von Hand eingeben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can still enter colours by hand."
+          }
+        }
+      }
+    },
+    "scan.camera.off.title": {
+      "comment": "Scan screen: camera permission denied (TDD §2.4).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Kamera ist für diese App aus"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera is off for this app"
+          }
+        }
+      }
+    },
+    "scan.camera.unavailable": {
+      "comment": "Scan screen: the camera cannot be used right now (in use, interrupted or missing).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Kamera kann gerade nicht verwendet werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The camera can't be used right now."
+          }
+        }
+      }
+    },
+    "scan.capture": {
+      "comment": "Scan screen: shutter button that captures the current face.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seite aufnehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture face"
+          }
+        }
+      }
+    },
+    "scan.coach.down": {
+      "comment": "Scan coach, bottom face.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dreh zurück, bis Grün vorn ist, und kippe dann die Unterseite zu dir."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn back to green in front, then tip the bottom towards you."
+          }
+        }
+      }
+    },
+    "scan.coach.front": {
+      "comment": "Scan coach, first face: the grip (same as the entry coach).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte den Würfel mit Weiß oben und Grün zu dir."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold the cube with white on top and green towards you."
+          }
+        }
+      }
+    },
+    "scan.coach.layers": {
+      "comment": "Scan coach: reminder under every step.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drehe zwischen den Seiten keine Schicht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't turn any layer between faces."
+          }
+        }
+      }
+    },
+    "scan.coach.side": {
+      "comment": "Scan coach, second to fourth face: turn the whole cube.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drehe den ganzen Würfel eine Vierteldrehung nach links. Weiß bleibt oben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn the whole cube a quarter to the left. White stays on top."
+          }
+        }
+      }
+    },
+    "scan.coach.up": {
+      "comment": "Scan coach, top face.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dreh zurück, bis Grün vorn ist, und kippe dann die Oberseite zu dir."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn back to green in front, then tip the top towards you."
+          }
+        }
+      }
+    },
+    "scan.duplicate": {
+      "comment": "Scan screen: two captured faces have the same centre colour.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei Seiten haben dieselbe Mittelfarbe, also wurde eine Seite doppelt aufgenommen. Starte den Scan neu."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two faces have the same centre colour, so one face was captured twice. Start the scan again."
+          }
+        }
+      }
+    },
+    "scan.preview.a11y": {
+      "comment": "Scan screen, VoiceOver: the live camera view. Argument: the current prompt.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamerabild. %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera view. %@"
+          }
+        }
+      }
+    },
+    "scan.prompt.blur": {
+      "comment": "Scan prompt: the picture is blurred or moving.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte still."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold still."
+          }
+        }
+      }
+    },
+    "scan.prompt.clipped": {
+      "comment": "Scan prompt: the face runs past the guide square.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geh etwas zurück. Die Seite passt nicht ins Quadrat."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move back a little. The face doesn't fit in the square."
+          }
+        }
+      }
+    },
+    "scan.prompt.glare": {
+      "comment": "Scan prompt: reflections wash out a sticker.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Spiegelung verdeckt einen Aufkleber. Kippe den Würfel etwas."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A reflection hides a sticker. Tilt the cube a little."
+          }
+        }
+      }
+    },
+    "scan.prompt.lowlight": {
+      "comment": "Scan prompt: the frame is too dark.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu dunkel. Schalte das Licht ein oder such einen helleren Platz."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too dark. Turn on the light or find a brighter spot."
+          }
+        }
+      }
+    },
+    "scan.prompt.nogrid": {
+      "comment": "Scan prompt: no cube face found in the guide square.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring eine Seite des Würfels ins Quadrat."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fit one face of the cube in the square."
+          }
+        }
+      }
+    },
+    "scan.prompt.ready": {
+      "comment": "Scan prompt: the frame is good to capture.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sieht gut aus. Nimm diese Seite auf."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looks good. Capture this face."
+          }
+        }
+      }
+    },
+    "scan.prompt.skewed": {
+      "comment": "Scan prompt: the face is seen at too steep an angle.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte die Seite gerade zur Kamera."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold the face straight towards the camera."
+          }
+        }
+      }
+    },
+    "scan.prompt.toosmall": {
+      "comment": "Scan prompt: the face is too small in the guide square.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geh näher heran. Die Seite sollte das Quadrat füllen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move closer. The face should fill the square."
+          }
+        }
+      }
+    },
+    "scan.recapture": {
+      "comment": "Scan screen: button that discards the last captured face to capture it again.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Seite wiederholen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redo last face"
+          }
+        }
+      }
+    },
+    "scan.restart": {
+      "comment": "Scan screen: button that discards every captured face.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu beginnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start over"
+          }
+        }
+      }
+    },
+    "scan.step": {
+      "comment": "Scan screen: progress. Argument: number of the face being captured (1-6).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seite %lld von 6"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face %lld of 6"
+          }
+        }
+      }
+    },
+    "scan.title": {
+      "comment": "Scan screen: navigation title.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Würfel scannen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan the cube"
+          }
+        }
+      }
+    },
+    "scan.torch.off": {
+      "comment": "Scan screen: button that turns the torch off.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licht ausschalten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn light off"
+          }
+        }
+      }
+    },
+    "scan.torch.on": {
+      "comment": "Scan screen: button that turns the torch on.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licht einschalten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn light on"
+          }
+        }
+      }
+    },
     "settings.coach": {
       "comment": "Settings: button that shows the entry tips again next time.",
       "extractionState": "manual",
@@ -3741,6 +4191,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Type a scramble"
+          }
+        }
+      }
+    },
+    "solve.entry.scan": {
+      "comment": "Solve home: entry action that opens the camera scan.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scannen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan"
           }
         }
       }

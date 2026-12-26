@@ -136,6 +136,19 @@ final class ScreenStatesUITests: XCTestCase {
         for _ in 0..<3 { app.buttons["player.next"].tap() }
         capture("23-solved-not-saved", waitingFor: app.buttons["solved.new"])
         XCTAssertTrue(any("solved.saved").label.contains("Not saved"), any("solved.saved").label)
+
+        // Scan (S3-07) on simulated frames: a prompt, a face captured into the net, camera off.
+        launch(["-scan-simulate", "glare"])
+        app.buttons["solve.entry.scan"].tap()
+        capture("27-scan-prompt", waitingFor: any("scan.prompt.glare"))
+        launch(["-scan-simulate", "ok"])
+        app.buttons["solve.entry.scan"].tap()
+        XCTAssertTrue(any("scan.prompt.ready").waitForExistence(timeout: 10))
+        app.buttons["scan.capture"].tap()
+        capture("28-scan-second-face", waitingFor: any("scan.coach.R"))
+        launch(["-scan-simulate", "denied"])
+        app.buttons["solve.entry.scan"].tap()
+        capture("29-scan-camera-off", waitingFor: app.buttons["scan.enterColours"])
     }
 
     func testScreenStatesLight() {

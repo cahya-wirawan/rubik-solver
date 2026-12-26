@@ -11,6 +11,7 @@
 #include "rubik/rubik.h"
 
 #include <array>
+#include <optional>
 #include <cstddef>
 #include <vector>
 
@@ -58,6 +59,15 @@ struct CubeReading {
     int unresolved = 0;
     std::array<bool, 6> similar_centre{};  // this face's centre is within similar_centres of another's
 };
+
+// Tentative reading of one face while the palette is incomplete (TDD §7.1 step 4: preview
+// tentative colours while scanning). `anchors[k]` is face k's centre sample if known. The
+// face itself is `face`, its anchor its own centre cell. Each cell takes the nearest known
+// anchor; the runner-up distance is capped at max_distance, so with one anchor a cell
+// within it reads as that colour, and nothing farther does. Unresolved as in classify.
+std::array<StickerReading, RUBIK_GRID_CELLS> classify_tentative(const FaceSamples &samples, size_t face,
+                                                                 const std::array<std::optional<Lab>, 6> &anchors,
+                                                                 const ClassifierLimits &limits = {});
 
 // Turns a face's grid `quarter_turns` clockwise (as seen from outside the face).
 FaceSamples rotate_clockwise(const FaceSamples &face, int quarter_turns);
