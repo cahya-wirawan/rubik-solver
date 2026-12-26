@@ -113,18 +113,6 @@ struct ScanView: View {
             ScanOverlay(guide: guide, imageAspect: landscape ? 16.0 / 9 : 9.0 / 16,
                         corners: scan.latest?.corners ?? [], letters: scan.livePreview?.letters,
                         usable: scan.latest?.isUsable == true)
-            if let prompt = scan.prompt, !scan.isComplete {
-                Text(prompt.text)
-                    .font(.callout.weight(.semibold))
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Tokens.Colors.textPrimary)
-                    .padding(.horizontal, Tokens.Spacing.unit * 2)
-                    .padding(.vertical, Tokens.Spacing.unit)
-                    .background(Tokens.Colors.surface.opacity(0.9), in: Capsule())
-                    .padding(Tokens.Spacing.unit * 2)
-                    .accessibilityIdentifier("scan.prompt.\(prompt.id)")
-                    .accessibilityAddTraits(.updatesFrequently)
-            }
         }
         .clipped()
     }
@@ -133,6 +121,20 @@ struct ScanView: View {
 
     private var controls: some View {
         VStack(spacing: Tokens.Spacing.unit * 2) {
+            // Under the camera rather than over it, so it can grow with Dynamic Type.
+            if let prompt = scan.prompt, !scan.isComplete {
+                Text(prompt.text)
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(Tokens.Colors.textPrimary)
+                    .padding(.horizontal, Tokens.Spacing.unit * 2)
+                    .padding(.vertical, Tokens.Spacing.unit)
+                    .frame(maxWidth: .infinity)
+                    .background(Tokens.Colors.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: Tokens.Radius.medium))
+                    .accessibilityIdentifier("scan.prompt.\(prompt.id)")
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
             if duplicate {
                 Text(Strings.scanDuplicate)
                     .foregroundStyle(Tokens.Colors.error)
