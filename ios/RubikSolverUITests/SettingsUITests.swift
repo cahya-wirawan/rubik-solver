@@ -25,10 +25,15 @@ final class SettingsUITests: XCTestCase {
         let toggle = app.switches["settings.glyphs"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         let wanted = on ? "1" : "0"
-        // A tap can be lost on a slow CI simulator: tap the switch itself and wait for the
-        // value, a few times.
-        for _ in 0..<3 where toggle.value as? String != wanted {
-            toggle.switches.firstMatch.tap()
+        // A tap can be lost on a slow CI simulator (all three in a row once, right after the
+        // sheet opened): tap the switch and wait for the value, a
+        // few times, alternating between the inner switch and a tap at the switch's right end.
+        for attempt in 0..<4 where toggle.value as? String != wanted {
+            if attempt % 2 == 0 {
+                toggle.switches.firstMatch.tap()
+            } else {
+                toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+            }
             let changed = expectation(for: NSPredicate(format: "value == %@", wanted), evaluatedWith: toggle)
             _ = XCTWaiter.wait(for: [changed], timeout: 3)
         }
