@@ -84,6 +84,32 @@ bool combine_frames(const std::vector<rubik_frame_analysis> &frames, FaceSamples
     return true;
 }
 
+std::optional<FrameChange> frame_change(const rubik_frame_analysis &previous, const rubik_frame_analysis &current) {
+    if (!previous.grid_found || !current.grid_found) return std::nullopt;
+    const double side = std::hypot(previous.corners[1][0] - previous.corners[0][0],
+                                   previous.corners[1][1] - previous.corners[0][1]);
+    if (!(side > 0)) return std::nullopt;
+    FrameChange change;
+    for (size_t k = 0; k < 4; ++k) {
+        const double moved = std::hypot(current.corners[k][0] - previous.corners[k][0],
+                                        current.corners[k][1] - previous.corners[k][1]);
+        change.corner_shift = std::max(change.corner_shift, moved / side);
+    }
+    for (size_t c = 0; c < RUBIK_GRID_CELLS; ++c) {
+        const Lab a{previous.cells[c].lab[0], previous.cells[c].lab[1], previous.cells[c].lab[2]};
+        const Lab b{current.cells[c].lab[0], current.cells[c].lab[1], current.cells[c].lab[2]};
+        change.colour_change = std::max(change.colour_change, ciede2000(a, b));
+    }
+    return change;
+}
+
+bool frames_stable(const rubik_frame_analysis &previous, const rubik_frame_analysis &current,
+                   const StabilityLimits &limits) {
+    const auto change = frame_change(previous, current);
+    return change && change->corner_shift <= limits.max_corner_shift &&
+           change->colour_change <= limits.max_colour_change;
+}
+
 FaceSamples rotate_clockwise(const FaceSamples &face, int quarter_turns) {
     FaceSamples out = face;
     for (int turn = 0; turn < ((quarter_turns % 4) + 4) % 4; ++turn) {

@@ -460,6 +460,8 @@ enum Strings {
     static let scanCameraOffBody = LocalizedStringResource("scan.camera.off.body", defaultValue: "You can still enter colours by hand.")
     /// Scan screen: camera permission denied (TDD §2.4).
     static let scanCameraOffTitle = LocalizedStringResource("scan.camera.off.title", defaultValue: "Camera is off for this app")
+    /// Scan, camera permission denied: opens the app's page in system Settings (TDD §2.4).
+    static let scanCameraSettings = LocalizedStringResource("scan.camera.settings", defaultValue: "Open settings")
     /// Scan screen: the camera cannot be used right now (in use, interrupted or missing).
     static let scanCameraUnavailable = LocalizedStringResource("scan.camera.unavailable", defaultValue: "The camera can't be used right now.")
     /// Scan screen: shutter button that captures the current face.
@@ -480,6 +482,14 @@ enum Strings {
     static func scanPreviewA11y(_ a1: String) -> LocalizedStringResource {
         LocalizedStringResource("scan.preview.a11y", defaultValue: "Camera view. \(a1)")
     }
+    /// Scan: the one sentence before the camera permission prompt (TDD §2.2).
+    static let scanPrimingBody = LocalizedStringResource("scan.priming.body", defaultValue: "The camera pictures are analysed on this device and are never stored or sent.")
+    /// Scan: button that goes on to the system camera permission prompt.
+    static let scanPrimingContinue = LocalizedStringResource("scan.priming.continue", defaultValue: "Continue")
+    /// Scan: shown before the system camera permission prompt (TDD §2.2).
+    static let scanPrimingTitle = LocalizedStringResource("scan.priming.title", defaultValue: "Scan with the camera")
+    /// Scan prompt with auto-capture on: the frame is good and steady; it is captured in a moment.
+    static let scanPromptAuto = LocalizedStringResource("scan.prompt.auto", defaultValue: "Hold it there.")
     /// Scan prompt: the picture is blurred or moving.
     static let scanPromptBlur = LocalizedStringResource("scan.prompt.blur", defaultValue: "Hold still.")
     /// Scan prompt: the face runs past the guide square.
@@ -492,10 +502,14 @@ enum Strings {
     static let scanPromptNogrid = LocalizedStringResource("scan.prompt.nogrid", defaultValue: "Fit one face of the cube in the square.")
     /// Scan prompt: the frame is good to capture.
     static let scanPromptReady = LocalizedStringResource("scan.prompt.ready", defaultValue: "Looks good. Capture this face.")
+    /// Scan prompt: the camera shows a face that is already captured.
+    static let scanPromptSameface = LocalizedStringResource("scan.prompt.sameface", defaultValue: "This face is already captured. Turn to the next face.")
     /// Scan prompt: the face is seen at too steep an angle.
     static let scanPromptSkewed = LocalizedStringResource("scan.prompt.skewed", defaultValue: "Hold the face straight towards the camera.")
     /// Scan prompt: the face is too small in the guide square.
     static let scanPromptToosmall = LocalizedStringResource("scan.prompt.toosmall", defaultValue: "Move closer. The face should fill the square.")
+    /// Scan prompt: a usable frame, but the cube or phone is still moving.
+    static let scanPromptUnsteady = LocalizedStringResource("scan.prompt.unsteady", defaultValue: "Hold the cube steady.")
     /// Scan screen: button that discards the last captured face to capture it again.
     static let scanRecapture = LocalizedStringResource("scan.recapture", defaultValue: "Redo last face")
     /// Scan screen: button that discards every captured face.
@@ -510,6 +524,10 @@ enum Strings {
     static let scanTorchOff = LocalizedStringResource("scan.torch.off", defaultValue: "Turn light off")
     /// Scan screen: button that turns the torch on.
     static let scanTorchOn = LocalizedStringResource("scan.torch.on", defaultValue: "Turn light on")
+    /// Settings: switch that captures scan faces automatically once the picture is steady.
+    static let settingsAutocapture = LocalizedStringResource("settings.autocapture", defaultValue: "Capture faces automatically")
+    /// Settings: explanation under the auto-capture switch.
+    static let settingsAutocaptureFooter = LocalizedStringResource("settings.autocapture.footer", defaultValue: "When it's off, tap Capture face for each face.")
     /// Settings: button that shows the entry tips again next time.
     static let settingsCoach = LocalizedStringResource("settings.coach", defaultValue: "Show entry tips again")
     /// Settings: section about how the cube and moves are shown.

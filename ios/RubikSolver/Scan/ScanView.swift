@@ -1,5 +1,6 @@
 import RubikCore
 import SwiftUI
+import UIKit
 
 /// The Scan screen (TDD §2.3, §7.1, S3-07): live preview with the guide square, the live
 /// tentative colours with glyphs, a one-line prompt for the frame's problem, the coach for
@@ -9,6 +10,9 @@ struct ScanView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openURL) private var openURL
+    @AppStorage(ScanModel.autoCaptureKey) private var autoCapture = true
+    @State private var primed = false
 
     @State private var camera: ScanCamera = ScanView.makeCamera()
     @State private var cameraState: CameraPipeline.State = .idle
@@ -29,8 +33,10 @@ struct ScanView: View {
         GeometryReader { geometry in
             let landscape = geometry.size.width > geometry.size.height
             Group {
-                if case .unauthorized = cameraState {
-                    cameraOff(title: Strings.scanCameraOffTitle, body: Strings.scanCameraOffBody)
+                if camera.needsPermission && !primed {
+                    priming(landscape: landscape)
+                } else if case .unauthorized = cameraState {
+                    cameraOff(title: Strings.scanCameraOffTitle, body: Strings.scanCameraOffBody, settings: true)
                 } else if case .unavailable = cameraState {
                     cameraOff(title: nil, body: Strings.scanCameraUnavailable)
                 } else if landscape {
@@ -45,7 +51,7 @@ struct ScanView: View {
                     }
                 }
             }
-            .onAppear { start(landscape: landscape) }
+            .onAppear { if !camera.needsPermission { start(landscape: landscape) } }
             .onChange(of: landscape) { _, now in
                 camera.stop()
                 start(landscape: now)
@@ -61,8 +67,11 @@ struct ScanView: View {
         }
         .onDisappear { stopCamera() }
         .onChange(of: scenePhase) { _, phase in
+            guard !camera.needsPermission || primed else { return }
             if phase == .active { camera.start(guide: guide) } else { stopCamera() }
         }
+        .onAppear { scan.autoCapture = autoCapture }
+        .onChange(of: autoCapture) { _, on in scan.autoCapture = on }
     }
 
     // MARK: Camera
@@ -73,7 +82,10 @@ struct ScanView: View {
         let short: CGFloat = 0.8, long = 0.8 * 9 / 16
         guide = landscape ? CGRect(x: 0.5 - long / 2, y: 0.1, width: long, height: short)
             : CGRect(x: 0.1, y: 0.5 - long / 2, width: short, height: long)
-        camera.onFrame = { scan.receive($0) }
+        camera.onFrame = { analysis in
+            scan.receive(analysis)
+            if scan.shouldAutoCapture { capture() }
+        }
         camera.onState = { cameraState = $0 }
         #if DEBUG
         (camera as? SimulatedScanCamera)?.face = { [scan] in scan.currentFace }
@@ -82,6 +94,7 @@ struct ScanView: View {
     }
 
     private func stopCamera() {
+        camera.lock(false)
         camera.stop()
         torch = false
     }
@@ -128,6 +141,7 @@ struct ScanView: View {
                 Button {
                     duplicate = false
                     scan.reset()
+                    camera.lock(false)
                 } label: { Text(Strings.scanRestart).frame(minHeight: 44) }
                     .prominentButton()
                     .accessibilityIdentifier("scan.restart")
@@ -201,6 +215,9 @@ struct ScanView: View {
     private func capture() {
         guard scan.capture() else { return }
         Feedback.play(.captured)
+        // The first face fixes exposure, white balance and focus for the rest, so the faces
+        // are read under the same camera settings (TDD §7.1 step 3).
+        if scan.step == 1 { camera.lock(true) }
         guard scan.isComplete else { return }
         do {
             let state = try scan.buildState()
@@ -217,7 +234,8 @@ struct ScanView: View {
 
     // MARK: Camera off
 
-    private func cameraOff(title: LocalizedStringResource?, body: LocalizedStringResource) -> some View {
+    private func cameraOff(title: LocalizedStringResource?, body: LocalizedStringResource,
+                           settings: Bool = false) -> some View {
         VStack(spacing: Tokens.Spacing.unit * 2) {
             Image(systemName: "video.slash").font(.largeTitle).foregroundStyle(Tokens.Colors.textSecondary)
                 .accessibilityHidden(true)
@@ -226,6 +244,36 @@ struct ScanView: View {
             Button { model.switchScanToEditor() } label: { Text(Strings.solveEntryEditor).frame(minHeight: 44) }
                 .prominentButton()
                 .accessibilityIdentifier("scan.enterColours")
+            if settings, let url = URL(string: UIApplication.openSettingsURLString) {
+                Button { openURL(url) } label: { Text(Strings.scanCameraSettings).frame(minHeight: 44) }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("scan.openSettings")
+            }
+        }
+        .padding(Tokens.Spacing.unit * 3)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+extension ScanView {
+    /// Before the system camera prompt: one sentence on what happens to the pictures (TDD
+    /// §2.2), then the prompt. Entering colours by hand stays one tap away.
+    fileprivate func priming(landscape: Bool) -> some View {
+        VStack(spacing: Tokens.Spacing.unit * 2) {
+            Image(systemName: "camera.viewfinder").font(.largeTitle).foregroundStyle(Tokens.Colors.accent)
+                .accessibilityHidden(true)
+            Text(Strings.scanPrimingTitle).font(.title3.weight(.semibold)).multilineTextAlignment(.center)
+            Text(Strings.scanPrimingBody).multilineTextAlignment(.center).foregroundStyle(Tokens.Colors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                primed = true
+                start(landscape: landscape)
+            } label: { Text(Strings.scanPrimingContinue).frame(minHeight: 44) }
+                .prominentButton()
+                .accessibilityIdentifier("scan.priming.continue")
+            Button { model.switchScanToEditor() } label: { Text(Strings.solveEntryEditor).frame(minHeight: 44) }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("scan.priming.enterColours")
         }
         .padding(Tokens.Spacing.unit * 3)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

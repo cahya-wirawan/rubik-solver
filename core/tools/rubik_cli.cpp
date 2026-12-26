@@ -36,6 +36,8 @@ static int usage() {
                  "  classify [--json]    stdin: lines FACE L a b ... (27 numbers, one cell sample per grid cell)\n"
                  "                       for faces URFDLB, one line per frame; combine each face's frames and\n"
                  "                       classify every sticker against the six centres (TDD §7.1 step 4)\n"
+                 "  stability            stdin: corners + Lab per frame; frame-to-frame change and\n"
+                 "                       whether auto-capture counts it as steady (D-019)\n"
                  "  build-state          stdin as classify: the scanned cube (TDD §5.1 buildState), its\n"
                  "                       unresolved stickers, validation, and confidence-ranked fixes\n"
                  "  validate FACELETS    check 54 facelets in URFDLB order (TDD §6); exit 0 if valid\n"
@@ -585,6 +587,47 @@ static int classify_cmd(bool json) {
     return 0;
 }
 
+// Frame-to-frame stability for auto-capture (D-019): stdin lines "x0 y0 x1 y1 x2 y2 x3 y3"
+// (grid corners, top-left clockwise, fractions) then 27 Lab numbers, one frame per line, or
+// "-" for a frame without a grid; a blank line starts a new burst. Prints one line per
+// consecutive pair: corner shift, colour change, stable (1/0); "-" when either has no grid.
+static int stability_cmd() {
+    std::string line;
+    std::optional<rubik_frame_analysis> previous;
+    int line_number = 0;
+    while (std::getline(std::cin, line)) {
+        ++line_number;
+        if (line.find_first_not_of(" \t\r") == std::string::npos) {
+            previous.reset();
+            continue;
+        }
+        rubik_frame_analysis f{};
+        if (line.find_first_not_of(" \t\r-") != std::string::npos) {
+            std::istringstream in(line);
+            bool ok = true;
+            for (auto &corner : f.corners) ok = ok && static_cast<bool>(in >> corner[0] >> corner[1]);
+            for (auto &cell : f.cells) ok = ok && static_cast<bool>(in >> cell.lab[0] >> cell.lab[1] >> cell.lab[2]);
+            std::string extra;
+            if (!ok || (in >> extra)) {
+                std::fprintf(stderr, "line %d: expected 8 corner and 27 Lab numbers, or -\n", line_number);
+                return 2;
+            }
+            f.grid_found = 1;
+        }
+        if (previous) {
+            const auto change = rubik::vision::frame_change(*previous, f);
+            if (change) {
+                std::printf("%.4f %.3f %d\n", change->corner_shift, change->colour_change,
+                            rubik::vision::frames_stable(*previous, f) ? 1 : 0);
+            } else {
+                std::printf("-\n");
+            }
+        }
+        previous = f;
+    }
+    return 0;
+}
+
 // rubik_build_state on the same input as classify, then validation and, if the state is not
 // legal, the guided fixes ranked by the scan's confidence (TDD §7.1 steps 4-5, §7.2).
 static int build_state_cmd() {
@@ -638,6 +681,7 @@ int main(int argc, char **argv) {
         return classify_cmd(argc == 3);
     }
     if (std::strcmp(argv[1], "build-state") == 0 && argc == 2) return build_state_cmd();
+    if (std::strcmp(argv[1], "stability") == 0 && argc == 2) return stability_cmd();
     if (std::strcmp(argv[1], "validate") == 0 && argc == 3) return validate(argv[2]);
     if (std::strcmp(argv[1], "cubies") == 0 && argc == 3) return cubies(argv[2]);
     if (std::strcmp(argv[1], "apply") == 0 && (argc == 3 || argc == 4)) {

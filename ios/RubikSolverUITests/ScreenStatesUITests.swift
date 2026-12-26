@@ -141,7 +141,7 @@ final class ScreenStatesUITests: XCTestCase {
         launch(["-scan-simulate", "glare"])
         app.buttons["solve.entry.scan"].tap()
         capture("27-scan-prompt", waitingFor: any("scan.prompt.glare"))
-        launch(["-scan-simulate", "ok"])
+        launch(["-scan-simulate", "ok", "-scan.autoCapture", "NO"])
         app.buttons["solve.entry.scan"].tap()
         XCTAssertTrue(any("scan.prompt.ready").waitForExistence(timeout: 10))
         app.buttons["scan.capture"].tap()
@@ -149,6 +149,9 @@ final class ScreenStatesUITests: XCTestCase {
         launch(["-scan-simulate", "denied"])
         app.buttons["solve.entry.scan"].tap()
         capture("29-scan-camera-off", waitingFor: app.buttons["scan.enterColours"])
+        launch(["-scan-simulate", "ask"])
+        app.buttons["solve.entry.scan"].tap()
+        capture("30-scan-permission", waitingFor: app.buttons["scan.priming.continue"])
     }
 
     func testScreenStatesLight() {

@@ -69,6 +69,26 @@ std::array<StickerReading, RUBIK_GRID_CELLS> classify_tentative(const FaceSample
                                                                  const std::array<std::optional<Lab>, 6> &anchors,
                                                                  const ClassifierLimits &limits = {});
 
+// Auto-capture stability (D-019): the largest corner movement between consecutive frames as a
+// fraction of the grid's side, and the largest cell colour change in CIEDE2000.
+struct StabilityLimits {
+    double max_corner_shift = 0.05;  // steady holds: 97% of frame pairs within it, p95 0.039
+    double max_colour_change = 2.0;  // steady holds: at most 0.61
+};
+
+// How much a frame changed since the previous one: the largest corner movement as a fraction
+// of the previous grid's top side, and the largest cell colour change in CIEDE2000. Empty
+// unless both frames found a grid.
+struct FrameChange {
+    double corner_shift = 0;
+    double colour_change = 0;
+};
+std::optional<FrameChange> frame_change(const rubik_frame_analysis &previous, const rubik_frame_analysis &current);
+
+// True if both frames found a grid and they agree within `limits`.
+bool frames_stable(const rubik_frame_analysis &previous, const rubik_frame_analysis &current,
+                   const StabilityLimits &limits = {});
+
 // Turns a face's grid `quarter_turns` clockwise (as seen from outside the face).
 FaceSamples rotate_clockwise(const FaceSamples &face, int quarter_turns);
 

@@ -91,3 +91,39 @@ class Reporting(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Stability(unittest.TestCase):
+    @staticmethod
+    def rec(face, condition, index, grid=True, quality=0):
+        result = {"grid_found": grid, "quality": quality,
+                  "corners": [[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]] if grid else [],
+                  "cells": [{"lab": [50.0, 0.0, 0.0]} for _ in range(9)] if grid else []}
+        return {"session": "s", "face": face, "condition": condition,
+                "file": "{}-{}-{}.nv12.deflate".format(face, condition, index), "result": result}
+
+    def test_bursts_are_ordered_and_separated(self):
+        records = [self.rec("F", "normal", 1), self.rec("F", "normal", 0, grid=False), self.rec("R", "normal", 0)]
+        bursts, stdin = ev.burst_lines(records)
+        self.assertEqual(list(bursts), [("s", "F", "normal"), ("s", "R", "normal")])
+        lines = stdin.split("\n")
+        self.assertEqual(lines[0], "-")
+        self.assertEqual(len(lines[1].split()), 8 + 27)
+        self.assertEqual(lines[2], "")
+
+    def test_runs_count_steady_usable_frames(self):
+        frames = [self.rec("F", "normal", i, quality=1 if i == 2 else 0) for i in range(8)]
+        bursts, _ = ev.burst_lines(frames)
+        # Seven pairs, all steady; frame 2 is flagged, so the longest run is frames 3-7.
+        pairs, runs = ev.stability(bursts, "\n".join(["0.0100 0.100 1"] * 7))
+        self.assertEqual(len(pairs["normal"]), 7)
+        self.assertEqual(runs, [1, 1])
+        pairs, runs = ev.stability(bursts, "\n".join(["0.0100 0.100 1"] * 4 + ["0.0900 0.100 0"] + ["0.0100 0.100 1"] * 2))
+        self.assertEqual(runs, [0, 1])
+
+    def test_pairs_without_a_grid_are_skipped(self):
+        frames = [self.rec("F", "motion", 0), self.rec("F", "motion", 1, grid=False)]
+        bursts, _ = ev.burst_lines(frames)
+        pairs, runs = ev.stability(bursts, "-")
+        self.assertEqual(pairs, {})
+        self.assertEqual(runs, [0, 0])

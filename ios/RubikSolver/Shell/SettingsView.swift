@@ -15,6 +15,7 @@ struct SettingsView: View {
     @AppStorage(HandsFree.tapAnywhereKey) private var tapAnywhere = false
     @AppStorage(Feedback.hapticsKey) private var haptics = true
     @AppStorage(Feedback.soundKey) private var sound = false
+    @AppStorage(ScanModel.autoCaptureKey) private var autoCapture = true
     @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var model
     @State private var confirmingDeleteAll = false
@@ -49,6 +50,12 @@ struct SettingsView: View {
                         Text(Strings.playerStyle)
                     }
                     .accessibilityIdentifier("settings.style")
+                    Toggle(isOn: $autoCapture) { Text(Strings.settingsAutocapture) }
+                        .accessibilityIdentifier("settings.autocapture")
+                    Text(Strings.settingsAutocaptureFooter)
+                        .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(Tokens.Colors.textSecondary)
                 } header: {
                     Text(Strings.settingsCube)
                 }

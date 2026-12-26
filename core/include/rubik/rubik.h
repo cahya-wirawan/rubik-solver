@@ -24,7 +24,7 @@ extern "C" {
 #endif
 
 #define RUBIK_API_VERSION_MAJOR 0
-#define RUBIK_API_VERSION_MINOR 10
+#define RUBIK_API_VERSION_MINOR 11
 #define RUBIK_API_VERSION_PATCH 0
 
 /* API version of the linked library as MAJOR * 10000 + MINOR * 100 + PATCH. */
@@ -519,6 +519,9 @@ typedef struct {
     float confidence[RUBIK_GRID_CELLS]; /* 0-1 as in rubik_scan_state; 0 for '?' */
     float centre_lab[3];                /* The face's combined centre sample: pass it back as
                                            this face's anchor once the face is captured. */
+    /* Bit k is set when this face's centre matches known anchor k (the same face again):
+       auto-capture waits until the user turns to a new face (added in 0.11.0). */
+    uint32_t same_centre_as;
 } rubik_face_preview;
 
 /*
@@ -535,6 +538,16 @@ typedef struct {
  */
 rubik_status rubik_preview_face(const rubik_face_capture *face, int32_t face_index, const float anchors[6][3],
                                 uint32_t known, rubik_face_preview *out);
+
+/*
+ * Whether `current` shows the same face as `previous`, held steady (TDD §7.1 step 3:
+ * auto-capture when geometry and samples are stable): both found a grid, no corner moved by
+ * more than 0.05 of the grid's side, and no cell's colour changed by more than 2 CIEDE2000.
+ * Calibrated on the development recordings (D-019). Sets *stable to 1 or 0.
+ * RUBIK_STATUS_INVALID_ARGUMENT if any pointer is NULL. Thread-safe. Added in 0.11.0.
+ */
+rubik_status rubik_frames_stable(const rubik_frame_analysis *previous, const rubik_frame_analysis *current,
+                                 int32_t *stable);
 
 #ifdef __cplusplus
 } /* extern "C" */

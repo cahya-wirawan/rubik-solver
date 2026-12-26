@@ -10,6 +10,18 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Auto-capture and camera permission (S3-08, #53, D-019):
+  - **Auto-capture:** a face is captured once five usable frames in a row are each steady
+    with the one before (`rubik_frames_stable`, C API 0.11.0, calibrated on the development
+    recordings). It only captures a face whose centre isn't already captured.
+  - **Locking:** the first capture locks exposure, white balance and focus for the scan.
+  - **Prompts:** new "Hold the cube steady" and "already captured" prompts.
+  - **Settings:** a switch turns auto-capture off; the shutter stays.
+  - **Permission:** before the camera permission prompt, one sentence says the pictures are
+    analysed on the device and never stored or sent. A denied camera offers the face editor
+    and Open settings.
+  - **Measuring:** `rubik stability` and `scripts/evaluate_scan.py --stability` measure it.
+
 - Scan screen (S3-07, #52): Solve home's new **Scan** action opens the back camera with a
   guide square. The screen shows:
   - live tentative colours with glyphs on the detected grid, from `rubik_preview_face` (C

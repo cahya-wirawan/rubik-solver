@@ -172,7 +172,7 @@ final class AccessibilityUITests: XCTestCase {
         app.terminate()
 
         // Scan (S3-07) on simulated frames, after one face is captured.
-        app = launch(["-scan-simulate", "ok"], largestText: largestText)
+        app = launch(["-scan-simulate", "ok", "-scan.autoCapture", "NO"], largestText: largestText)
         tap(app.buttons["solve.entry.scan"], until: app.buttons["scan.capture"])
         XCTAssertTrue(app.descendants(matching: .any)["scan.prompt.ready"].firstMatch.waitForExistence(timeout: 10))
         tapWhenReady(app.buttons["scan.capture"])

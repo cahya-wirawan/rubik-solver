@@ -1,5 +1,5 @@
-// C interface of the scan state: rubik_build_state (S3-04) and rubik_preview_face (S3-07).
-// Project code.
+// C interface of the scan state: rubik_build_state (S3-04), rubik_preview_face (S3-07) and
+// rubik_frames_stable (S3-08). Project code.
 #include <array>
 #include <optional>
 #include <vector>
@@ -71,10 +71,28 @@ extern "C" rubik_status rubik_preview_face(const rubik_face_capture *face, int32
             result.confidence[c] = reading[c].resolved ? static_cast<float>(reading[c].confidence) : 0.0f;
         }
         const auto &centre = samples[RUBIK_GRID_CELLS / 2];
+        const rubik::vision::ClassifierLimits limits;
+        for (size_t k = 0; k < 6; ++k) {
+            if (known_anchors[k] && static_cast<int32_t>(k) != face_index &&
+                rubik::vision::ciede2000(centre, *known_anchors[k]) < limits.similar_centres) {
+                result.same_centre_as |= 1u << k;
+            }
+        }
         result.centre_lab[0] = static_cast<float>(centre.l);
         result.centre_lab[1] = static_cast<float>(centre.a);
         result.centre_lab[2] = static_cast<float>(centre.b);
         *out = result;
+        return RUBIK_STATUS_OK;
+    } catch (...) {
+        return RUBIK_STATUS_INTERNAL_ERROR;
+    }
+}
+
+extern "C" rubik_status rubik_frames_stable(const rubik_frame_analysis *previous, const rubik_frame_analysis *current,
+                                            int32_t *stable) {
+    try {
+        if (previous == nullptr || current == nullptr || stable == nullptr) return RUBIK_STATUS_INVALID_ARGUMENT;
+        *stable = rubik::vision::frames_stable(*previous, *current) ? 1 : 0;
         return RUBIK_STATUS_OK;
     } catch (...) {
         return RUBIK_STATUS_INTERNAL_ERROR;
