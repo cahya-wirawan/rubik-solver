@@ -74,8 +74,6 @@ enum Strings {
     static let cubeOrbitingA11y = LocalizedStringResource("cube.orbiting.a11y", defaultValue: "A Rubik's cube")
     /// VoiceOver label of the 3D cube in the player; the move list has the detail.
     static let cube3dA11y = LocalizedStringResource("cube3d.a11y", defaultValue: "Your cube in 3D")
-    /// Player: shown once when the app switched from the 3D cube to the flat net because playback was not smooth.
-    static let cube3dFallback = LocalizedStringResource("cube3d.fallback", defaultValue: "The 3D cube wasn't smooth on this device, so the player shows the flat view. You can turn 3D back on in Settings.")
     /// Player: button that turns the 3D view back to the top, front and right faces.
     static let cube3dFront = LocalizedStringResource("cube3d.front", defaultValue: "Show front faces")
     /// Player: button that turns the 3D view to show the bottom, left and back faces (TDD §3.3).
