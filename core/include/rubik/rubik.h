@@ -24,7 +24,7 @@ extern "C" {
 #endif
 
 #define RUBIK_API_VERSION_MAJOR 0
-#define RUBIK_API_VERSION_MINOR 9
+#define RUBIK_API_VERSION_MINOR 10
 #define RUBIK_API_VERSION_PATCH 0
 
 /* API version of the linked library as MAJOR * 10000 + MINOR * 100 + PATCH. */
@@ -509,6 +509,32 @@ typedef struct {
  * quarter_turns is outside 0-3; `out` is untouched then. Thread-safe; retains nothing.
  */
 rubik_status rubik_build_state(const rubik_face_capture faces[6], rubik_scan_state *out);
+
+/* ---- Scan preview (TDD §7.1 step 4: tentative colours while scanning; added in 0.10.0) -- */
+
+typedef struct {
+    /* Per cell, row-major as captured (before quarter_turns): the nearest known centre's face
+       letter (URFDLB), or '?' when no known centre is near enough or two are too close. */
+    char letters[RUBIK_GRID_CELLS];
+    float confidence[RUBIK_GRID_CELLS]; /* 0-1 as in rubik_scan_state; 0 for '?' */
+    float centre_lab[3];                /* The face's combined centre sample: pass it back as
+                                           this face's anchor once the face is captured. */
+} rubik_face_preview;
+
+/*
+ * Read one face tentatively while the palette is incomplete: the live overlay and the net of
+ * faces captured so far. `face` is its frames (combined per cell by the median, as in
+ * rubik_build_state; quarter_turns is ignored), `face_index` which face it is (0-5, URFDLB),
+ * `anchors` the centre samples of faces captured so far (CIELAB, URFDLB) with bit k of
+ * `known` set for each known one. The face's own centre is always an anchor. A cell farther
+ * than the classifier's distance limit from every known centre reads '?'.
+ *
+ * RUBIK_STATUS_INVALID_ARGUMENT if `face`, its frames or `out` is NULL, the frame count is
+ * outside 1 to RUBIK_MAX_FACE_FRAMES or no frame has a grid, `face_index` is above 5,
+ * `known` has bits above bit 5, or `anchors` is NULL while `known` is not 0. Thread-safe.
+ */
+rubik_status rubik_preview_face(const rubik_face_capture *face, int32_t face_index, const float anchors[6][3],
+                                uint32_t known, rubik_face_preview *out);
 
 #ifdef __cplusplus
 } /* extern "C" */

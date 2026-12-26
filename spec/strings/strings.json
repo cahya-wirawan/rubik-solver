@@ -1171,6 +1171,136 @@
       "comment": "Recovery: close the sheet because the cube matches.",
       "en": "It matches",
       "de": "Er passt"
+    },
+    "solve.entry.scan": {
+      "comment": "Solve home: entry action that opens the camera scan.",
+      "en": "Scan",
+      "de": "Scannen"
+    },
+    "scan.title": {
+      "comment": "Scan screen: navigation title.",
+      "en": "Scan the cube",
+      "de": "Würfel scannen"
+    },
+    "scan.step": {
+      "comment": "Scan screen: progress. Argument: number of the face being captured (1-6).",
+      "en": "Face %lld of 6",
+      "de": "Seite %lld von 6"
+    },
+    "scan.coach.front": {
+      "comment": "Scan coach, first face: the grip (same as the entry coach).",
+      "en": "Hold the cube with white on top and green towards you.",
+      "de": "Halte den Würfel mit Weiß oben und Grün zu dir."
+    },
+    "scan.coach.side": {
+      "comment": "Scan coach, second to fourth face: turn the whole cube.",
+      "en": "Turn the whole cube a quarter to the left. White stays on top.",
+      "de": "Drehe den ganzen Würfel eine Vierteldrehung nach links. Weiß bleibt oben."
+    },
+    "scan.coach.up": {
+      "comment": "Scan coach, top face.",
+      "en": "Turn back to green in front, then tip the top towards you.",
+      "de": "Dreh zurück, bis Grün vorn ist, und kippe dann die Oberseite zu dir."
+    },
+    "scan.coach.down": {
+      "comment": "Scan coach, bottom face.",
+      "en": "Turn back to green in front, then tip the bottom towards you.",
+      "de": "Dreh zurück, bis Grün vorn ist, und kippe dann die Unterseite zu dir."
+    },
+    "scan.coach.layers": {
+      "comment": "Scan coach: reminder under every step.",
+      "en": "Don't turn any layer between faces.",
+      "de": "Drehe zwischen den Seiten keine Schicht."
+    },
+    "scan.prompt.lowlight": {
+      "comment": "Scan prompt: the frame is too dark.",
+      "en": "Too dark. Turn on the light or find a brighter spot.",
+      "de": "Zu dunkel. Schalte das Licht ein oder such einen helleren Platz."
+    },
+    "scan.prompt.glare": {
+      "comment": "Scan prompt: reflections wash out a sticker.",
+      "en": "A reflection hides a sticker. Tilt the cube a little.",
+      "de": "Eine Spiegelung verdeckt einen Aufkleber. Kippe den Würfel etwas."
+    },
+    "scan.prompt.blur": {
+      "comment": "Scan prompt: the picture is blurred or moving.",
+      "en": "Hold still.",
+      "de": "Halte still."
+    },
+    "scan.prompt.nogrid": {
+      "comment": "Scan prompt: no cube face found in the guide square.",
+      "en": "Fit one face of the cube in the square.",
+      "de": "Bring eine Seite des Würfels ins Quadrat."
+    },
+    "scan.prompt.clipped": {
+      "comment": "Scan prompt: the face runs past the guide square.",
+      "en": "Move back a little. The face doesn't fit in the square.",
+      "de": "Geh etwas zurück. Die Seite passt nicht ins Quadrat."
+    },
+    "scan.prompt.toosmall": {
+      "comment": "Scan prompt: the face is too small in the guide square.",
+      "en": "Move closer. The face should fill the square.",
+      "de": "Geh näher heran. Die Seite sollte das Quadrat füllen."
+    },
+    "scan.prompt.skewed": {
+      "comment": "Scan prompt: the face is seen at too steep an angle.",
+      "en": "Hold the face straight towards the camera.",
+      "de": "Halte die Seite gerade zur Kamera."
+    },
+    "scan.prompt.ready": {
+      "comment": "Scan prompt: the frame is good to capture.",
+      "en": "Looks good. Capture this face.",
+      "de": "Sieht gut aus. Nimm diese Seite auf."
+    },
+    "scan.capture": {
+      "comment": "Scan screen: shutter button that captures the current face.",
+      "en": "Capture face",
+      "de": "Seite aufnehmen"
+    },
+    "scan.recapture": {
+      "comment": "Scan screen: button that discards the last captured face to capture it again.",
+      "en": "Redo last face",
+      "de": "Letzte Seite wiederholen"
+    },
+    "scan.torch.on": {
+      "comment": "Scan screen: button that turns the torch on.",
+      "en": "Turn light on",
+      "de": "Licht einschalten"
+    },
+    "scan.torch.off": {
+      "comment": "Scan screen: button that turns the torch off.",
+      "en": "Turn light off",
+      "de": "Licht ausschalten"
+    },
+    "scan.camera.off.title": {
+      "comment": "Scan screen: camera permission denied (TDD §2.4).",
+      "en": "Camera is off for this app",
+      "de": "Die Kamera ist für diese App aus"
+    },
+    "scan.camera.off.body": {
+      "comment": "Scan screen: camera permission denied, explanation (TDD §2.4).",
+      "en": "You can still enter colours by hand.",
+      "de": "Du kannst die Farben weiterhin von Hand eingeben."
+    },
+    "scan.camera.unavailable": {
+      "comment": "Scan screen: the camera cannot be used right now (in use, interrupted or missing).",
+      "en": "The camera can't be used right now.",
+      "de": "Die Kamera kann gerade nicht verwendet werden."
+    },
+    "scan.duplicate": {
+      "comment": "Scan screen: two captured faces have the same centre colour.",
+      "en": "Two faces have the same centre colour, so one face was captured twice. Start the scan again.",
+      "de": "Zwei Seiten haben dieselbe Mittelfarbe, also wurde eine Seite doppelt aufgenommen. Starte den Scan neu."
+    },
+    "scan.restart": {
+      "comment": "Scan screen: button that discards every captured face.",
+      "en": "Start over",
+      "de": "Neu beginnen"
+    },
+    "scan.preview.a11y": {
+      "comment": "Scan screen, VoiceOver: the live camera view. Argument: the current prompt.",
+      "en": "Camera view. %@",
+      "de": "Kamerabild. %@"
     }
   }
 }

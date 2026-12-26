@@ -2,6 +2,7 @@
 #include "color_classification.h"
 
 #include <algorithm>
+#include <vector>
 #include <cmath>
 
 namespace rubik::vision {
@@ -124,6 +125,35 @@ CubeReading classify(const std::array<FaceSamples, 6> &faces, const ClassifierLi
         }
     }
     return reading;
+}
+
+std::array<StickerReading, RUBIK_GRID_CELLS> classify_tentative(const FaceSamples &samples, size_t face,
+                                                                 const std::array<std::optional<Lab>, 6> &anchors,
+                                                                 const ClassifierLimits &limits) {
+    constexpr size_t kCentre = RUBIK_GRID_CELLS / 2;
+    std::array<StickerReading, RUBIK_GRID_CELLS> out;
+    for (size_t cell = 0; cell < RUBIK_GRID_CELLS; ++cell) {
+        StickerReading &s = out[cell];
+        if (cell == kCentre) {
+            s.colour = static_cast<int>(face);
+            s.confidence = 1;
+            s.resolved = true;
+            continue;
+        }
+        std::vector<std::pair<double, int>> d;
+        for (size_t c = 0; c < 6; ++c) {
+            const std::optional<Lab> anchor = c == face ? std::optional<Lab>(samples[kCentre]) : anchors[c];
+            if (anchor) d.emplace_back(ciede2000(samples[cell], *anchor), static_cast<int>(c));
+        }
+        std::sort(d.begin(), d.end());
+        s.colour = d[0].second;
+        s.distance = d[0].first;
+        s.runner_up = d.size() > 1 ? d[1].second : -1;
+        s.runner_up_distance = std::min(d.size() > 1 ? d[1].first : limits.max_distance, limits.max_distance);
+        s.confidence = s.runner_up_distance > 0 ? std::max(0.0, 1 - s.distance / s.runner_up_distance) : 0;
+        s.resolved = s.confidence >= limits.min_confidence && s.distance <= limits.max_distance;
+    }
+    return out;
 }
 
 }  // namespace rubik::vision

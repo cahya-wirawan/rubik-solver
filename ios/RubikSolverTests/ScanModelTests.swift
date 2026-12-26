@@ -1,0 +1,101 @@
+import RubikCore
+import Testing
+
+@testable import RubikSolver
+
+// S3-07: the scan screen's model. Prompts for every quality flag, the capture order, the net
+// filling with tentative letters, and the state built from six faces.
+
+private let palette: [Character: SIMD3<Float>] = [
+    "U": [92, 0, 2], "R": [45, 62, 40], "F": [58, -52, 30],
+    "D": [86, -6, 78], "L": [64, 42, 66], "B": [38, 12, -55],
+]
+private let solved = "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"
+
+@MainActor private func frame(_ face: FaceLetter, in facelets: String = solved, quality: FrameQuality = []) -> FrameAnalysis {
+    let letters = Array(facelets)
+    return FrameAnalysis(quality: quality, corners: [.zero, .zero, .zero, .zero],
+                         cells: (0..<9).map { CellSample(lab: palette[letters[face.index * 9 + $0]]!) })
+}
+
+@MainActor private func feed(_ scan: ScanModel, _ analysis: FrameAnalysis, times: Int = 3) {
+    for _ in 0..<times { scan.receive(analysis) }
+}
+
+@Test func everyQualityFlagHasItsOwnPrompt() {
+    let flags: [FrameQuality] = [.lowLight, .glare, .blur, .noGrid, .clipped, .tooSmall, .skewed]
+    let prompts = flags.map { ScanPrompt($0) }
+    #expect(Set(prompts.map(\.id)).count == flags.count)
+    #expect(!prompts.contains(.ready))
+    #expect(ScanPrompt([]) == .ready)
+    #expect(Set(ScanPrompt.allCases.map { String(localized: $0.text) }).count == ScanPrompt.allCases.count)
+    #expect(ScanPrompt.priority.count == flags.count)
+}
+
+@Test func theMostUrgentFlagWins() {
+    #expect(ScanPrompt([.noGrid, .lowLight]) == .lowLight)
+    #expect(ScanPrompt([.noGrid, .blur]) == .blur)
+    #expect(ScanPrompt([.skewed, .glare]) == .glare)
+    #expect(ScanPrompt([.skewed, .tooSmall]) == .tooSmall)
+}
+
+@MainActor @Test func aPromptChangesOnlyAfterItPersists() {
+    let scan = ScanModel()
+    scan.receive(frame(.f))
+    #expect(scan.prompt == .ready)
+    scan.receive(frame(.f, quality: .glare))
+    scan.receive(frame(.f, quality: .glare))
+    #expect(scan.prompt == .ready)
+    scan.receive(frame(.f, quality: .glare))
+    #expect(scan.prompt == .glare)
+}
+
+@MainActor @Test func facesAreCapturedInScanOrderAndFillTheNet() throws {
+    let scan = ScanModel()
+    #expect(scan.currentFace == .f && !scan.canCapture)
+    #expect(!scan.capture())
+    for (step, face) in ScanModel.order.enumerated() {
+        #expect(scan.currentFace == face && scan.step == step)
+        feed(scan, frame(face, quality: .blur))
+        #expect(!scan.canCapture)
+        feed(scan, frame(face))
+        #expect(scan.livePreview?.letters[4] == face.rawValue)
+        #expect(scan.capture())
+        #expect(scan.netFacelets.stickers(of: face) == Array(repeating: face.rawValue, count: 9))
+    }
+    #expect(scan.isComplete && scan.netFacelets == solved)
+    let state = try scan.buildState()
+    #expect(state.facelets == solved && state.unresolved.isEmpty)
+}
+
+@MainActor @Test func aScrambledScanBuildsTheScrambledCube() throws {
+    let cube = "UUUUUULLDFBBFRRFRRFFRFFRDDRRRUDDBDDBFFDLLDLLBLLLUBBUBB"
+    let scan = ScanModel()
+    for face in ScanModel.order {
+        feed(scan, frame(face, in: cube))
+        scan.capture()
+    }
+    #expect(try scan.buildState().facelets == cube)
+}
+
+@MainActor @Test func redoingTheLastFaceAndStartingOver() {
+    let scan = ScanModel()
+    feed(scan, frame(.f))
+    scan.capture()
+    feed(scan, frame(.r))
+    scan.capture()
+    scan.undoLast()
+    #expect(scan.currentFace == .r && scan.netFacelets.stickers(of: .r).allSatisfy { $0 == "?" })
+    #expect(!scan.canCapture, "the frames before the redo are not reused")
+    scan.reset()
+    #expect(scan.step == 0 && scan.prompt == nil && scan.netFacelets.allSatisfy { $0 == "?" })
+}
+
+@MainActor @Test func theSameFaceTwiceIsCaught() throws {
+    let scan = ScanModel()
+    for face in ScanModel.order {
+        feed(scan, frame(face == .b ? .f : face))
+        scan.capture()
+    }
+    #expect(try scan.buildState().duplicateCentreFaces == [2, 5])
+}

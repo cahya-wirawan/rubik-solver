@@ -35,6 +35,14 @@ public struct CellSample: Equatable, Sendable {
     public let coverage: Float
     /// Fraction of the sampled pixels left out as glare.
     public let glare: Float
+
+    public init(lab: SIMD3<Float>, rgb: SIMD3<Float> = .zero, spread: Float = 0, coverage: Float = 1, glare: Float = 0) {
+        self.lab = lab
+        self.rgb = rgb
+        self.spread = spread
+        self.coverage = coverage
+        self.glare = glare
+    }
 }
 
 /// The result of `RubikCore.analyzeFrame`: one face's grid, samples and quality.
@@ -54,6 +62,17 @@ public struct FrameAnalysis: Equatable, Sendable {
     public let glare: Float
 
     public var isUsable: Bool { quality.isEmpty }
+
+    /// An analysis made up by the caller: simulated camera frames in tests and previews.
+    public init(quality: FrameQuality, corners: [CGPoint] = [], cells: [CellSample] = [], brightness: Float = 0.5,
+                sharpness: Float = 1, glare: Float = 0) {
+        self.quality = quality
+        self.corners = corners
+        self.cells = cells
+        self.brightness = brightness
+        self.sharpness = sharpness
+        self.glare = glare
+    }
 
     init(_ raw: rubik_frame_analysis) {
         var raw = raw

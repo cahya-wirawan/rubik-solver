@@ -10,6 +10,19 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Scan screen (S3-07, #52): Solve home's new **Scan** action opens the back camera with a
+  guide square. The screen shows:
+  - live tentative colours with glyphs on the detected grid, from `rubik_preview_face` (C
+    API 0.10.0) against the centres captured so far;
+  - a one-line prompt for each frame quality flag;
+  - coaching for each face in the order F R B L U D;
+  - a net that fills as faces are captured;
+  - a torch, a shutter and redo-last-face.
+  
+  After six faces, `rubik_build_state` makes the draft and review opens. A capture plays a
+  medium haptic and an optional shutter sound. Debug builds simulate the camera with
+  `-scan-simulate MODE` for the simulator and UI tests.
+
 - Scan state (S3-04, #49): `rubik_build_state` (C API 0.9.0) turns six captured faces into
   facelets with per-sticker confidence, runner-up colour, unresolved stickers and a warning
   when the same face was captured twice; `RubikCore.buildState` in Swift and

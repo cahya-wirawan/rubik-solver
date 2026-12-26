@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Generate the app's two sounds (TDD §3.4) as small 16-bit mono WAV files.
+"""Generate the app's sounds (TDD §3.4) as small 16-bit mono WAV files.
 
     python3 scripts/make_sounds.py        (or: make sounds)
 
 The sounds are synthesized, so no third-party audio is shipped: a soft click for a committed
-turn and a short two-note chime for a solved cube. Output is deterministic, and
+turn, a shutter-like tick for a captured scan face and a short two-note chime for a solved cube. Output is deterministic, and
 scripts/test_make_sounds.py checks that the committed files are current.
 """
 import math
@@ -38,7 +38,21 @@ def chime():
     return out
 
 
-SOUNDS = {"turn.wav": click, "solved.wav": chime}
+def shutter():
+    """About 60 ms: two short noise ticks 30 ms apart, like a camera shutter, from a fixed seed."""
+    n = int(RATE * 0.06)
+    state = 12345
+    out = []
+    for i in range(n):
+        state = (1103515245 * state + 12345) % 2 ** 31
+        noise = state / 2 ** 30 - 1
+        t = i / RATE
+        envelope = math.exp(-t / 0.003) + 0.7 * (math.exp(-(t - 0.03) / 0.004) if t >= 0.03 else 0)
+        out.append(0.3 * noise * envelope * min(1, i / 20))
+    return out
+
+
+SOUNDS = {"turn.wav": click, "solved.wav": chime, "shutter.wav": shutter}
 
 
 def wav_bytes(samples):

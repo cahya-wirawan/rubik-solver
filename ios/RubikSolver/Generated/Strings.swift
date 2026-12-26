@@ -456,6 +456,60 @@ enum Strings {
     static let reviewTitle = LocalizedStringResource("review.title", defaultValue: "Check your cube")
     /// Review: the cube is valid and can be solved.
     static let reviewValid = LocalizedStringResource("review.valid", defaultValue: "This cube can be solved.")
+    /// Scan screen: camera permission denied, explanation (TDD §2.4).
+    static let scanCameraOffBody = LocalizedStringResource("scan.camera.off.body", defaultValue: "You can still enter colours by hand.")
+    /// Scan screen: camera permission denied (TDD §2.4).
+    static let scanCameraOffTitle = LocalizedStringResource("scan.camera.off.title", defaultValue: "Camera is off for this app")
+    /// Scan screen: the camera cannot be used right now (in use, interrupted or missing).
+    static let scanCameraUnavailable = LocalizedStringResource("scan.camera.unavailable", defaultValue: "The camera can't be used right now.")
+    /// Scan screen: shutter button that captures the current face.
+    static let scanCapture = LocalizedStringResource("scan.capture", defaultValue: "Capture face")
+    /// Scan coach, bottom face.
+    static let scanCoachDown = LocalizedStringResource("scan.coach.down", defaultValue: "Turn back to green in front, then tip the bottom towards you.")
+    /// Scan coach, first face: the grip (same as the entry coach).
+    static let scanCoachFront = LocalizedStringResource("scan.coach.front", defaultValue: "Hold the cube with white on top and green towards you.")
+    /// Scan coach: reminder under every step.
+    static let scanCoachLayers = LocalizedStringResource("scan.coach.layers", defaultValue: "Don't turn any layer between faces.")
+    /// Scan coach, second to fourth face: turn the whole cube.
+    static let scanCoachSide = LocalizedStringResource("scan.coach.side", defaultValue: "Turn the whole cube a quarter to the left. White stays on top.")
+    /// Scan coach, top face.
+    static let scanCoachUp = LocalizedStringResource("scan.coach.up", defaultValue: "Turn back to green in front, then tip the top towards you.")
+    /// Scan screen: two captured faces have the same centre colour.
+    static let scanDuplicate = LocalizedStringResource("scan.duplicate", defaultValue: "Two faces have the same centre colour, so one face was captured twice. Start the scan again.")
+    /// Scan screen, VoiceOver: the live camera view. Argument: the current prompt.
+    static func scanPreviewA11y(_ a1: String) -> LocalizedStringResource {
+        LocalizedStringResource("scan.preview.a11y", defaultValue: "Camera view. \(a1)")
+    }
+    /// Scan prompt: the picture is blurred or moving.
+    static let scanPromptBlur = LocalizedStringResource("scan.prompt.blur", defaultValue: "Hold still.")
+    /// Scan prompt: the face runs past the guide square.
+    static let scanPromptClipped = LocalizedStringResource("scan.prompt.clipped", defaultValue: "Move back a little. The face doesn't fit in the square.")
+    /// Scan prompt: reflections wash out a sticker.
+    static let scanPromptGlare = LocalizedStringResource("scan.prompt.glare", defaultValue: "A reflection hides a sticker. Tilt the cube a little.")
+    /// Scan prompt: the frame is too dark.
+    static let scanPromptLowlight = LocalizedStringResource("scan.prompt.lowlight", defaultValue: "Too dark. Turn on the light or find a brighter spot.")
+    /// Scan prompt: no cube face found in the guide square.
+    static let scanPromptNogrid = LocalizedStringResource("scan.prompt.nogrid", defaultValue: "Fit one face of the cube in the square.")
+    /// Scan prompt: the frame is good to capture.
+    static let scanPromptReady = LocalizedStringResource("scan.prompt.ready", defaultValue: "Looks good. Capture this face.")
+    /// Scan prompt: the face is seen at too steep an angle.
+    static let scanPromptSkewed = LocalizedStringResource("scan.prompt.skewed", defaultValue: "Hold the face straight towards the camera.")
+    /// Scan prompt: the face is too small in the guide square.
+    static let scanPromptToosmall = LocalizedStringResource("scan.prompt.toosmall", defaultValue: "Move closer. The face should fill the square.")
+    /// Scan screen: button that discards the last captured face to capture it again.
+    static let scanRecapture = LocalizedStringResource("scan.recapture", defaultValue: "Redo last face")
+    /// Scan screen: button that discards every captured face.
+    static let scanRestart = LocalizedStringResource("scan.restart", defaultValue: "Start over")
+    /// Scan screen: progress. Argument: number of the face being captured (1-6).
+    static func scanStep(_ a1: Int) -> LocalizedStringResource {
+        LocalizedStringResource("scan.step", defaultValue: "Face \(a1) of 6")
+    }
+    /// Scan screen: navigation title.
+    static let scanTitle = LocalizedStringResource("scan.title", defaultValue: "Scan the cube")
+    /// Scan screen: button that turns the torch off.
+    static let scanTorchOff = LocalizedStringResource("scan.torch.off", defaultValue: "Turn light off")
+    /// Scan screen: button that turns the torch on.
+    static let scanTorchOn = LocalizedStringResource("scan.torch.on", defaultValue: "Turn light on")
     /// Settings: button that shows the entry tips again next time.
     static let settingsCoach = LocalizedStringResource("settings.coach", defaultValue: "Show entry tips again")
     /// Settings: section about how the cube and moves are shown.
@@ -526,6 +580,8 @@ enum Strings {
     static let solveEntryEditor = LocalizedStringResource("solve.entry.editor", defaultValue: "Enter colours")
     /// Solve home: entry action that opens notation entry.
     static let solveEntryNotation = LocalizedStringResource("solve.entry.notation", defaultValue: "Type a scramble")
+    /// Solve home: entry action that opens the camera scan.
+    static let solveEntryScan = LocalizedStringResource("solve.entry.scan", defaultValue: "Scan")
     /// Solve home: one sentence describing what the app does.
     static let solveIntro = LocalizedStringResource("solve.intro", defaultValue: "Enter your cube and get a solution you can follow move by move.")
     /// A solve's length, e.g. in lists. Argument: number of moves.

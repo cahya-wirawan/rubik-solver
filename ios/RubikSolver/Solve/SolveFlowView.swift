@@ -42,6 +42,8 @@ private struct EntryView: View {
         Group {
             if model.session.state.draft?.source == "notation" {
                 NotationEntryView()
+            } else if model.session.state.draft?.source == "scan" {
+                ScanView()
             } else {
                 FaceEditorView()
             }
