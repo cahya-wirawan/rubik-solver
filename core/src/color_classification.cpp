@@ -157,6 +157,8 @@ std::array<StickerReading, RUBIK_GRID_CELLS> classify_tentative(const FaceSample
                                                                  const std::array<std::optional<Lab>, 6> &anchors,
                                                                  const ClassifierLimits &limits) {
     constexpr size_t kCentre = RUBIK_GRID_CELLS / 2;
+    size_t known = 0;
+    for (size_t c = 0; c < 6; ++c) known += c == face || anchors[c] ? 1 : 0;
     std::array<StickerReading, RUBIK_GRID_CELLS> out;
     for (size_t cell = 0; cell < RUBIK_GRID_CELLS; ++cell) {
         StickerReading &s = out[cell];
@@ -176,6 +178,9 @@ std::array<StickerReading, RUBIK_GRID_CELLS> classify_tentative(const FaceSample
         s.distance = d[0].first;
         s.runner_up = d.size() > 1 ? d[1].second : -1;
         s.runner_up_distance = std::min(d.size() > 1 ? d[1].first : limits.max_distance, limits.max_distance);
+        // A centre not captured yet may be the right one: an orange sticker on B, with red
+        // known and orange not, must not show as red.
+        if (known < 6) s.runner_up_distance = std::min(s.runner_up_distance, std::max(0.0, limits.centre_gap - s.distance));
         s.confidence = s.runner_up_distance > 0 ? std::max(0.0, 1 - s.distance / s.runner_up_distance) : 0;
         s.resolved = s.confidence >= limits.min_confidence && s.distance <= limits.max_distance;
     }

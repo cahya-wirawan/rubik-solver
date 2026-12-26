@@ -40,6 +40,10 @@ struct ClassifierLimits {
     // Two centres closer than this are probably the same face captured twice. Different
     // centres on the development recordings are at least 10.7 apart (red and orange).
     double similar_centres = 5.0;
+    // The closest two different centres can be (the 10.7 above). While a centre is not
+    // captured yet, a sticker at distance d from the nearest known centre could be as close as
+    // centre_gap - d to the unseen one, so classify_tentative counts that as a runner-up.
+    double centre_gap = 10.7;
 };
 
 struct StickerReading {
@@ -64,7 +68,10 @@ struct CubeReading {
 // tentative colours while scanning). `anchors[k]` is face k's centre sample if known. The
 // face itself is `face`, its anchor its own centre cell. Each cell takes the nearest known
 // anchor; the runner-up distance is capped at max_distance, so with one anchor a cell
-// within it reads as that colour, and nothing farther does. Unresolved as in classify.
+// within it reads as that colour, and nothing farther does. While a centre is unknown, the
+// runner-up is also capped at centre_gap minus the distance (an unseen centre could be that
+// close), so a colour is shown only when no unseen centre could be nearer. Unresolved as in
+// classify.
 std::array<StickerReading, RUBIK_GRID_CELLS> classify_tentative(const FaceSamples &samples, size_t face,
                                                                  const std::array<std::optional<Lab>, 6> &anchors,
                                                                  const ClassifierLimits &limits = {});
