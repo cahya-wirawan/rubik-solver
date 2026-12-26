@@ -32,6 +32,13 @@ struct FramePacingReport: Equatable {
         droppedFrames = late.reduce(0) { $0 + max(1, Int(($1 / budget).rounded()) - 1) }
     }
 
+    /// The frame budget for a screen. The target is 60 Hz (TDD §10.1); a faster screen
+    /// (ProMotion, 120 Hz) still gets the 60 Hz budget, since the app doesn't ask for more and
+    /// iOS caps it at 60 frames a second, so every frame would count as late against 1/120 s.
+    static func budget(maximumFramesPerSecond: Int?) -> TimeInterval {
+        1.0 / Double(min(maximumFramesPerSecond ?? 60, 60))
+    }
+
     var summary: String {
         String(format: "%d frames, %.1f%% within %.1f ms, p50 %.1f ms, p95 %.1f ms, max %.1f ms, %d dropped",
                frames, withinBudgetFraction * 100, budgetMilliseconds, p50Milliseconds,

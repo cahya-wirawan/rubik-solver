@@ -180,7 +180,7 @@ final class CubeScene: NSObject {
     private func checkPacing(_ intervals: [TimeInterval]) {
         turnSamples += intervals.dropFirst()
         guard !reportedSlow, turnSamples.count >= Self.pacingSampleFrames else { return }
-        let budget = 1.0 / Double(view?.window?.screen.maximumFramesPerSecond ?? 60)
+        let budget = FramePacingReport.budget(maximumFramesPerSecond: view?.window?.screen.maximumFramesPerSecond)
         if let report = FramePacingReport(intervals: [0] + turnSamples.suffix(Self.pacingSampleFrames * 2), budget: budget),
            !report.meetsTarget {
             reportedSlow = true

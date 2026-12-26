@@ -69,6 +69,19 @@ private func fixtures() throws -> [(moves: String, facelets: String)] {
     #expect(report.meetsTarget)
 }
 
+/// A 120 Hz screen with the app capped at 60 frames a second (every frame 1/60 s) meets the
+/// target: the budget is 60 Hz, not the screen's maximum.
+@Test func steadySixtyFramesASecondMeetTheTargetOnAProMotionScreen() throws {
+    let budget = FramePacingReport.budget(maximumFramesPerSecond: 120)
+    #expect(abs(budget - 1.0 / 60) < 1e-12)
+    let report = try #require(FramePacingReport(intervals: [0] + Array(repeating: 1.0 / 60, count: 180), budget: budget))
+    #expect(report.meetsTarget)
+    #expect(FramePacingReport.budget(maximumFramesPerSecond: 60) == 1.0 / 60)
+    #expect(FramePacingReport.budget(maximumFramesPerSecond: nil) == 1.0 / 60)
+    // A slower screen keeps its own budget.
+    #expect(FramePacingReport.budget(maximumFramesPerSecond: 30) == 1.0 / 30)
+}
+
 @MainActor
 @Test func paintedStatesReadBackExactly() throws {
     let model = CubeModel()
