@@ -393,7 +393,8 @@ struct MoveList: View {
 }
 
 /// The player's cube: 3D with orbit buttons and "Show hidden faces" (S2-01), or the net when
-/// 3D is off, unsupported, or fell back because turns were not smooth (TDD §3.3).
+/// 3D is off in Settings or the device can't run the renderer. It never switches by itself
+/// during a solve (D-020).
 struct PlayerCube: View {
     static let key = "player.cube3d"
     static let defaultValue = true
@@ -408,21 +409,17 @@ struct PlayerCube: View {
     @AppStorage(PlayerCube.key) private var use3D = PlayerCube.defaultValue
     @State private var showHidden = false
     @State private var yawSteps = 0
-    @State private var fellBack = false
 
     var body: some View {
         VStack(spacing: Tokens.Spacing.unit * 2) {
             if use3D && Cube3DView.isSupported {
-                Cube3DView(facelets: facelets, turn: turn, arrow: arrow, showHidden: $showHidden, yawSteps: yawSteps) {
-                    use3D = false
-                    fellBack = true
-                }
-                .frame(height: compact ? 200 : 260)
-                .frame(maxWidth: .infinity)
-                .accessibilityElement()
-                .accessibilityLabel(Text(Strings.cube3dA11y))
-                .accessibilityValue(Text(progress))
-                .accessibilityIdentifier("player.cube3d")
+                Cube3DView(facelets: facelets, turn: turn, arrow: arrow, showHidden: $showHidden, yawSteps: yawSteps)
+                    .frame(height: compact ? 200 : 260)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement()
+                    .accessibilityLabel(Text(Strings.cube3dA11y))
+                    .accessibilityValue(Text(progress))
+                    .accessibilityIdentifier("player.cube3d")
                 HStack(spacing: Tokens.Spacing.unit * 2) {
                     Button { yawSteps -= 1 } label: {
                         Label { Text(Strings.cube3dLeft) } icon: { Image(systemName: "rotate.left") }
@@ -448,13 +445,6 @@ struct PlayerCube: View {
                     .accessibilityLabel(Text(Strings.playerTitle))
                     .accessibilityValue(Text(progress))
                     .accessibilityIdentifier("player.net")
-                if fellBack {
-                    Text(Strings.cube3dFallback)
-                        .font(.footnote)
-                        .foregroundStyle(Tokens.Colors.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("cube3d.fallback")
-                }
             }
         }
     }

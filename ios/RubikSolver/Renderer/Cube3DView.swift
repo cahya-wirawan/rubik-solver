@@ -25,8 +25,6 @@ struct Cube3DView: UIViewRepresentable {
     @Binding var showHidden: Bool
     /// Yaw steps requested by the orbit buttons; each change turns the view by 45 degrees.
     var yawSteps: Int = 0
-    /// Called once if turns keep missing the frame budget (TDD §3.3 fallback to the net).
-    var onSlowFrames: () -> Void = {}
 
     func makeCoordinator() -> CubeScene { CubeScene() }
 
@@ -38,7 +36,6 @@ struct Cube3DView: UIViewRepresentable {
 
     func updateUIView(_ view: ARView, context: Context) {
         let scene = context.coordinator
-        scene.onSlowFrames = onSlowFrames
         scene.setHidden(showHidden)
         scene.setYawSteps(yawSteps)
         scene.show(facelets, turn: turn)
@@ -53,11 +50,8 @@ struct Cube3DView: UIViewRepresentable {
 @MainActor
 final class CubeScene: NSObject {
     let model = CubeModel()
-    var onSlowFrames: () -> Void = {}
-
     private let orbit = Entity()
     private weak var view: ARView?
-    private var updates: Cancellable?
     private var completion: Cancellable?
     /// The state painted or being animated towards.
     private var shown: String?
@@ -67,15 +61,10 @@ final class CubeScene: NSObject {
     /// Drag offsets on top of the preset view.
     private var dragYaw: Float = 0
     private var dragPitch: Float = 0
-    private var recording: [TimeInterval]?
-    private var turnSamples: [TimeInterval] = []
-    private var reportedSlow = false
     private var arrowMove: CubeModel.Move?
     private var arrowEntity: Entity?
 
     static let cameraPosition: SIMD3<Float> = [0.75, 0.68, 1.0]
-    /// At least this many frames over several turns before judging frame pacing.
-    static let pacingSampleFrames = 90
 
     func makeView() -> ARView {
         let view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
@@ -100,9 +89,6 @@ final class CubeScene: NSObject {
         anchor.addChild(fill)
         view.scene.addAnchor(anchor)
 
-        updates = view.scene.subscribe(to: SceneEvents.Update.self) { [weak self] event in
-            MainActor.assumeIsolated { self?.recording?.append(event.deltaTime) }
-        }
         let pan = UIPanGestureRecognizer(target: self, action: #selector(dragged(_:)))
         view.addGestureRecognizer(pan)
         self.view = view
@@ -133,7 +119,6 @@ final class CubeScene: NSObject {
         animating = turn
         drawArrow()
         shown = turn.target
-        recording = []
         let (pivot, target) = model.beginTurn(turn.move)
         completion = view.scene.subscribe(to: AnimationEvents.PlaybackCompleted.self, on: pivot) { [weak self] _ in
             MainActor.assumeIsolated { self?.finishTurn() }
@@ -148,8 +133,6 @@ final class CubeScene: NSObject {
         model.endTurn()
         model.paint(turn.target)
         shown = turn.target
-        if let recording { checkPacing(recording) }
-        recording = nil
         drawArrow()
     }
 
@@ -173,19 +156,6 @@ final class CubeScene: NSObject {
         let entity = MoveArrow.entity(for: MoveArrow.path(for: move, camera: cameraInCube))
         model.root.addChild(entity)
         arrowEntity = entity
-    }
-
-    /// TDD §10.1: at least 95% of frames within budget during turns. Judged over the turns so
-    /// far once there are enough frames; a miss is reported once.
-    private func checkPacing(_ intervals: [TimeInterval]) {
-        turnSamples += intervals.dropFirst()
-        guard !reportedSlow, turnSamples.count >= Self.pacingSampleFrames else { return }
-        let budget = FramePacingReport.budget(maximumFramesPerSecond: view?.window?.screen.maximumFramesPerSecond)
-        if let report = FramePacingReport(intervals: [0] + turnSamples.suffix(Self.pacingSampleFrames * 2), budget: budget),
-           !report.meetsTarget {
-            reportedSlow = true
-            onSlowFrames()
-        }
     }
 
     // MARK: Viewpoint

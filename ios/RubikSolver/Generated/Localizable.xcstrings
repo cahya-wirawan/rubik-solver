@@ -523,24 +523,6 @@
         }
       }
     },
-    "cube3d.fallback": {
-      "comment": "Player: shown once when the app switched from the 3D cube to the flat net because playback was not smooth.",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der 3D-Würfel lief auf diesem Gerät nicht flüssig, deshalb zeigt der Player die flache Ansicht. Du kannst 3D in den Einstellungen wieder einschalten."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The 3D cube wasn't smooth on this device, so the player shows the flat view. You can turn 3D back on in Settings."
-          }
-        }
-      }
-    },
     "cube3d.front": {
       "comment": "Player: button that turns the 3D view back to the top, front and right faces.",
       "extractionState": "manual",

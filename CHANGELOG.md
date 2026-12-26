@@ -73,6 +73,8 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Changed
 
+- The player never switches from the 3D cube to the flat net by itself during a solve (D-020).
+  The 3D setting and the device decide the view before the player opens.
 - Solved screen: shows the finished cube under the move count, as the player showed it (3D,
   which can be turned or show its hidden faces, or the net when 3D is off).
 - Frame quality thresholds calibrated on 22 development recordings of four cubes in three

@@ -30,6 +30,7 @@ you (or a later port) can tell whether the reasons still hold.
 | [D-017](#d-017-opencv-version-modules-and-build) | OpenCV version, modules, and build | Decided | – | S3-01 |
 | [D-018](#d-018-colour-classification-method-and-limits) | Colour classification method and limits | Decided | – | S3-03 |
 | [D-019](#d-019-auto-capture-stability) | Auto-capture stability | Decided | – | S3-08 |
+| [D-020](#d-020-the-player-never-switches-from-3d-to-the-net-by-itself) | The player never switches from 3D to the net by itself | Decided | – | – |
 
 ## Entry template
 
@@ -718,3 +719,28 @@ auto-capture thresholds to be calibrated on development fixtures.
   wrong captures on real use; change the limits here and in `StabilityLimits` together.
 - A face captured from a moving phone is still possible with the manual shutter. Its frames
   are the steady run at that moment, at least one frame.
+
+## D-020 The player never switches from 3D to the net by itself
+
+- **Status:** Decided
+- **Decided on:** 2026-12-26
+
+**Context.** TDD §3.3 says to fall back to the 2D net player "if the 3D renderer fails to
+initialize or frame pacing stays below target on a device". The player measured frame pacing
+during turns and, if it missed the TDD §10.1 target, switched to the net in the middle of a
+solve and turned the 3D setting off. On an iPhone 14 Pro the switch happened while the cube
+looked smooth: first because of a wrong budget on 120 Hz screens (#155), then once more after
+that fix. Owner feedback: the switch is confusing and must never happen.
+
+**Decision.**
+- The player stays in the view the user chose. No switch during a solve on frame pacing, and
+  the 3D setting is only changed by the user.
+- The net is still used when 3D is off in Settings, and when the device can't run the
+  renderer at all (`Cube3DView.isSupported`), decided before the player opens.
+- Frame pacing is still measured in the renderer spike (Settings › Developer) and by
+  `FramePacingReport`, as a check for TDD §10.1, not as a switch.
+
+**Consequences.**
+- Supersedes the frame-pacing part of TDD §3.3's fallback; the initialization part stays.
+- A device that is really too slow shows a slow 3D cube; the user can turn 3D off in
+  Settings.
