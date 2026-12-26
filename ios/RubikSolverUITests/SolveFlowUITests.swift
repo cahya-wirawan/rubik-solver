@@ -29,6 +29,9 @@ final class SolveFlowUITests: XCTestCase {
         }
         XCTAssertTrue(app.staticTexts["Solved!"].waitForExistence(timeout: 10))
         XCTAssertGreaterThan(taps, 5)
+        // The finished cube is shown too, in 3D or as the net.
+        let cube = app.descendants(matching: .any)
+        XCTAssertTrue(cube["player.cube3d"].exists || cube["player.net"].exists, "the solved cube is shown")
         app.buttons["solved.new"].tap()
         XCTAssertTrue(app.buttons["solve.demo"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Recent solves"].waitForExistence(timeout: 5), "the solve was saved")
