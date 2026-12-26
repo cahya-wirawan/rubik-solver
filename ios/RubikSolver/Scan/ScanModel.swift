@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Observation
 import RubikCore
@@ -85,10 +86,30 @@ final class ScanModel {
     private var recent: [FrameAnalysis] = []
     private var anchors: [Int: SIMD3<Float>] = [:]
 
+    /// What the scan read, for review: the facelets as scanned, the confidence per sticker
+    /// (guided-fix ranking) and the unresolved stickers (uncertain markers).
+    struct Result: Equatable {
+        var facelets: String
+        var confidence: [Float]
+        var unresolved: [Int]
+    }
+
+    /// The state built when the last face was captured; what review marks and ranks by.
+    private(set) var result: Result?
+    /// A single face being captured again from review (S3-09); nil during a full scan.
+    private(set) var retaking: FaceLetter?
+    /// Review › Edit: the scanned draft is edited in the face editor instead of rescanned.
+    var editingByHand = false
+
     var step: Int { captured.count }
-    var currentFace: FaceLetter? { step < Self.order.count ? Self.order[step] : nil }
+    var currentFace: FaceLetter? {
+        if let retaking { return captured[retaking] == nil ? retaking : nil }
+        return Self.order.first { captured[$0] == nil }
+    }
     var isComplete: Bool { currentFace == nil }
-    var lastCaptured: FaceLetter? { step > 0 ? Self.order[step - 1] : nil }
+    var lastCaptured: FaceLetter? {
+        retaking == nil ? Self.order.last { captured[$0] != nil } : nil
+    }
 
     /// Frames a new prompt must persist before it replaces the shown one, so a flag that
     /// flickers for a frame does not make the line jump.
@@ -173,7 +194,40 @@ final class ScanModel {
         reread()
     }
 
+    /// Captures `face` again; every other face stays as captured (S3-09).
+    func retake(_ face: FaceLetter) {
+        guard captured.count == Self.order.count else { return }
+        retaking = face
+        editingByHand = false
+        captured[face] = nil
+        recent.removeAll()
+        latest = nil
+        livePreview = nil
+        prompt = nil
+        pendingPrompt = nil
+        reread()
+    }
+
+    /// Records what review shows and ends a retake. `facelets` is the draft made from the
+    /// scan: after a retake only the retaken face comes from `state`.
+    func finish(_ state: ScanState, facelets: String) {
+        var confidence = state.confidence
+        var unresolved = Set(state.unresolved)
+        if let retaking, let old = result {
+            let range = retaking.index * 9..<retaking.index * 9 + 9
+            for k in 0..<54 where !range.contains(k) {
+                confidence[k] = old.confidence[k]
+                if old.unresolved.contains(k) { unresolved.insert(k) } else { unresolved.remove(k) }
+            }
+        }
+        result = Result(facelets: facelets, confidence: confidence, unresolved: unresolved.sorted())
+        retaking = nil
+    }
+
     func reset() {
+        result = nil
+        retaking = nil
+        editingByHand = false
         captured.removeAll()
         recent.removeAll()
         latest = nil
@@ -204,5 +258,55 @@ final class ScanModel {
             letters[face] = (try? RubikCore.previewFace(frames, face: face.index, anchors: centres))?.letters
         }
         capturedLetters = letters
+    }
+}
+
+// MARK: - Saved with the draft (TDD §7.1 step 6: captured grids survive backgrounding)
+
+extension ScanModel {
+    /// What is kept on disk: each captured face's frames (corners and cell colours only, no
+    /// pictures) and the built state.
+    struct Snapshot: Codable, Equatable {
+        struct Frame: Codable, Equatable {
+            var corners: [[Double]]
+            var lab: [[Float]]
+        }
+        struct Result: Codable, Equatable {
+            var facelets: String
+            var confidence: [Float]
+            var unresolved: [Int]
+        }
+        var faces: [String: [Frame]]
+        var result: Result?
+        var retaking: String?
+        var editingByHand: Bool
+    }
+
+    var snapshot: Snapshot {
+        Snapshot(
+            faces: Dictionary(uniqueKeysWithValues: captured.map { face, frames in
+                (String(face.rawValue), frames.map { f in
+                    Snapshot.Frame(corners: f.corners.map { [Double($0.x), Double($0.y)] },
+                                   lab: f.cells.map { [$0.lab.x, $0.lab.y, $0.lab.z] })
+                })
+            }),
+            result: result.map { Snapshot.Result(facelets: $0.facelets, confidence: $0.confidence, unresolved: $0.unresolved) },
+            retaking: retaking.map { String($0.rawValue) },
+            editingByHand: editingByHand)
+    }
+
+    func restore(_ snapshot: Snapshot) {
+        reset()
+        for (key, frames) in snapshot.faces {
+            guard let letter = key.first, let face = FaceLetter(rawValue: letter) else { continue }
+            captured[face] = frames.map { f in
+                FrameAnalysis(quality: [], corners: f.corners.map { CGPoint(x: $0[0], y: $0[1]) },
+                              cells: f.lab.map { CellSample(lab: SIMD3($0[0], $0[1], $0[2])) })
+            }
+        }
+        result = snapshot.result.map { Result(facelets: $0.facelets, confidence: $0.confidence, unresolved: $0.unresolved) }
+        retaking = snapshot.retaking?.first.flatMap(FaceLetter.init(rawValue:))
+        editingByHand = snapshot.editingByHand
+        reread()
     }
 }

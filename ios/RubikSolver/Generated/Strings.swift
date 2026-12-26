@@ -348,6 +348,10 @@ enum Strings {
     static func moveTopTwice(_ a1: String) -> LocalizedStringResource {
         LocalizedStringResource("move.top.twice", defaultValue: "Turn the top face (\(a1)) twice (a half turn)")
     }
+    /// VoiceOver, appended to a face's colours: how many of its stickers the scan is unsure of. Argument: count.
+    static func netUncertainA11y(_ a1: Int) -> LocalizedStringResource {
+        LocalizedStringResource("net.uncertain.a11y", defaultValue: "\(a1) uncertain")
+    }
     /// Notation entry: clears the text.
     static let notationClear = LocalizedStringResource("notation.clear", defaultValue: "Clear")
     /// Notation entry: number of moves read so far. Argument: count.
@@ -450,10 +454,18 @@ enum Strings {
     static let reviewChecking = LocalizedStringResource("review.checking", defaultValue: "Checking…")
     /// Review: secondary button back to entering colours or moves.
     static let reviewEdit = LocalizedStringResource("review.edit", defaultValue: "Edit")
+    /// Review, after tapping a face of a scanned cube: open the face editor.
+    static let reviewFaceEdit = LocalizedStringResource("review.face.edit", defaultValue: "Edit colours by hand")
+    /// Review, VoiceOver hint on a face of a scanned cube.
+    static let reviewFaceHint = LocalizedStringResource("review.face.hint", defaultValue: "Rescan or edit this face")
+    /// Review, after tapping a face of a scanned cube: capture that face again.
+    static let reviewFaceRescan = LocalizedStringResource("review.face.rescan", defaultValue: "Rescan this face")
     /// Review: primary button that starts the solver.
     static let reviewSolve = LocalizedStringResource("review.solve", defaultValue: "Solve")
     /// Review screen: navigation title.
     static let reviewTitle = LocalizedStringResource("review.title", defaultValue: "Check your cube")
+    /// Review: note under the cube when the scan left stickers uncertain.
+    static let reviewUncertain = LocalizedStringResource("review.uncertain", defaultValue: "Stickers marked with a question mark may be read wrongly. Check them on your cube.")
     /// Review: the cube is valid and can be solved.
     static let reviewValid = LocalizedStringResource("review.valid", defaultValue: "This cube can be solved.")
     /// Scan screen: camera permission denied, explanation (TDD §2.4).
@@ -472,6 +484,10 @@ enum Strings {
     static let scanCoachFront = LocalizedStringResource("scan.coach.front", defaultValue: "Hold the cube with white on top and green towards you.")
     /// Scan coach: reminder under every step.
     static let scanCoachLayers = LocalizedStringResource("scan.coach.layers", defaultValue: "Don't turn any layer between faces.")
+    /// Scan coach when one face is rescanned. Arguments: the colour of the face's centre, the colour of the centre that goes on top.
+    static func scanCoachRetake(_ a1: String, _ a2: String) -> LocalizedStringResource {
+        LocalizedStringResource("scan.coach.retake", defaultValue: "Show the face with the \(a1) centre, with \(a2) on top.")
+    }
     /// Scan coach, second to fourth face: turn the whole cube.
     static let scanCoachSide = LocalizedStringResource("scan.coach.side", defaultValue: "Turn the whole cube a quarter to the left. White stays on top.")
     /// Scan coach, top face.
@@ -514,6 +530,8 @@ enum Strings {
     static let scanRecapture = LocalizedStringResource("scan.recapture", defaultValue: "Redo last face")
     /// Scan screen: button that discards every captured face.
     static let scanRestart = LocalizedStringResource("scan.restart", defaultValue: "Start over")
+    /// Scan screen: heading while one face is captured again from review.
+    static let scanRetakeStep = LocalizedStringResource("scan.retake.step", defaultValue: "Rescan one face")
     /// Scan screen: progress. Argument: number of the face being captured (1-6).
     static func scanStep(_ a1: Int) -> LocalizedStringResource {
         LocalizedStringResource("scan.step", defaultValue: "Face \(a1) of 6")

@@ -13,7 +13,7 @@ for App Store Connect.
 | Scan (S3-07, S3-08, simulated frames) | live overlay with glyphs, coach, net filling | first face; permission explanation before the system prompt | a quality prompt (one per flag in `ScanUITests`); camera off with the face editor and Open settings | 27, 28, 29, 30 |
 | Face editor | palette counts, mini net | blank cube (48 unset stickers) | "Too many" on a palette chip (`FaceEditorUITests`) | 04 |
 | Notation entry | live preview, keypad | empty text | rejected token underlined with its reason | 06, 07 |
-| Review | valid: Solve | — | count, piece, unsolvable, solver timeout, tables, internal (TDD §2.4); guided-fix suggestions (TDD §7.2) | 08–14, 24 |
+| Review | valid: Solve | — | count, piece, unsolvable, solver timeout, tables, internal (TDD §2.4); guided-fix suggestions (TDD §7.2); a scanned cube with uncertain stickers marked (S3-09) | 08–14, 24, 31 |
 | Unsolvable-cube assistant | physical corrections, highlighted pieces | — | — | 25 |
 | Solving | progress on the cube | — | "Still working" after 1 s | 15 |
 | Player | 3D cube (S2-01), move as arrow, sentence, notation | — | hidden faces shown; flat net when 3D is off or not smooth | 16, 17 (glossary), 26 |

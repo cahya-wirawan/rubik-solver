@@ -2359,6 +2359,24 @@
         }
       }
     },
+    "net.uncertain.a11y": {
+      "comment": "VoiceOver, appended to a face's colours: how many of its stickers the scan is unsure of. Argument: count.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld unsicher"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld uncertain"
+          }
+        }
+      }
+    },
     "notation.clear": {
       "comment": "Notation entry: clears the text.",
       "extractionState": "manual",
@@ -3079,6 +3097,60 @@
         }
       }
     },
+    "review.face.edit": {
+      "comment": "Review, after tapping a face of a scanned cube: open the face editor.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farben von Hand bearbeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit colours by hand"
+          }
+        }
+      }
+    },
+    "review.face.hint": {
+      "comment": "Review, VoiceOver hint on a face of a scanned cube.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Seite neu scannen oder bearbeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rescan or edit this face"
+          }
+        }
+      }
+    },
+    "review.face.rescan": {
+      "comment": "Review, after tapping a face of a scanned cube: capture that face again.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Seite neu scannen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rescan this face"
+          }
+        }
+      }
+    },
     "review.solve": {
       "comment": "Review: primary button that starts the solver.",
       "extractionState": "manual",
@@ -3111,6 +3183,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Check your cube"
+          }
+        }
+      }
+    },
+    "review.uncertain": {
+      "comment": "Review: note under the cube when the scan left stickers uncertain.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufkleber mit einem Fragezeichen wurden vielleicht falsch erkannt. Prüfe sie an deinem Würfel."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stickers marked with a question mark may be read wrongly. Check them on your cube."
           }
         }
       }
@@ -3273,6 +3363,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Don't turn any layer between faces."
+          }
+        }
+      }
+    },
+    "scan.coach.retake": {
+      "comment": "Scan coach when one face is rescanned. Arguments: the colour of the face's centre, the colour of the centre that goes on top.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeig die Seite mit der Mitte in %1$@, mit %2$@ oben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the face with the %@ centre, with %@ on top."
           }
         }
       }
@@ -3633,6 +3741,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Start over"
+          }
+        }
+      }
+    },
+    "scan.retake.step": {
+      "comment": "Scan screen: heading while one face is captured again from review.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Seite neu scannen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rescan one face"
           }
         }
       }
