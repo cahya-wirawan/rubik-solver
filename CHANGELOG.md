@@ -73,6 +73,8 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Changed
 
+- Solved screen: shows the finished cube under the move count, as the player showed it (3D,
+  which can be turned or show its hidden faces, or the net when 3D is off).
 - Frame quality thresholds calibrated on 22 development recordings of four cubes in three
   lights (S3-05, #50): low_light 0.25, blur 0.02007, glare 0.14, clipped -0.041. too_small
   and skew keep their synthetic values because the grid is not found on far or angled faces.
