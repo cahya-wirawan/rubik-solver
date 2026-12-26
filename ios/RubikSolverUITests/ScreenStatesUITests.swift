@@ -152,6 +152,10 @@ final class ScreenStatesUITests: XCTestCase {
         launch(["-scan-simulate", "ask"])
         app.buttons["solve.entry.scan"].tap()
         capture("30-scan-permission", waitingFor: app.buttons["scan.priming.continue"])
+        // Review of a scanned cube with one sticker the scan could not decide (S3-09).
+        launch(["-scan-simulate", "ok", "-scan-simulate-facelets", "UUUUUUUUURRRRRRRRR?FFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"])
+        app.buttons["solve.entry.scan"].tap()
+        capture("31-review-scan-uncertain", waitingFor: any("review.uncertain"))
     }
 
     func testScreenStatesLight() {

@@ -9,6 +9,10 @@ struct CubeNetView: View {
     var showGlyphs: Bool?
     /// Facelet indices to mark, e.g. stickers named by a validation failure.
     var highlighted: Set<Int> = []
+    /// Stickers the scan is unsure of (S3-09): a dashed ring and a question mark.
+    var uncertain: Set<Int> = []
+    /// VoiceOver hint when faces are buttons; nil uses the face editor's.
+    var faceHint: LocalizedStringResource?
     /// Face drawn with a selection ring (face editor navigator).
     var selectedFace: FaceLetter?
     /// Makes each face a button (face editor navigator).
@@ -52,6 +56,21 @@ struct CubeNetView: View {
                                         .strokeBorder(Tokens.Colors.error, lineWidth: max(2, stickerSize * 0.12))
                                 }
                             }
+                            .overlay(alignment: .topTrailing) {
+                                if uncertain.contains(face.index * 9 + i) {
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: stickerSize * Tokens.stickerCornerRatio)
+                                            .strokeBorder(Tokens.Colors.accent,
+                                                          style: StrokeStyle(lineWidth: max(2, stickerSize * 0.1), dash: [3, 2]))
+                                        Image(systemName: "questionmark.circle.fill")
+                                            .resizable()
+                                            .frame(width: stickerSize * 0.45, height: stickerSize * 0.45)
+                                            .foregroundStyle(Tokens.Colors.onAccent, Tokens.Colors.accent)
+                                            .offset(x: stickerSize * 0.15, y: -stickerSize * 0.15)
+                                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                                    }
+                                }
+                            }
                     }
                 }
             }
@@ -69,11 +88,16 @@ struct CubeNetView: View {
         .onTapGesture { onSelectFace?(face) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(Strings.cubeFaceA11y(String(localized: face.faceName),
-                                                     Self.colourList(letters))))
+                                                     Self.colourList(letters) + uncertainNote(face))))
         .accessibilityAddTraits(onSelectFace == nil ? [] : (selectedFace == face ? [.isButton, .isSelected] : .isButton))
-        .accessibilityHint(onSelectFace == nil ? Text(verbatim: "") : Text(Strings.editorFaceSelect))
+        .accessibilityHint(onSelectFace == nil ? Text(verbatim: "") : Text(faceHint ?? Strings.editorFaceSelect))
         .accessibilityAction { onSelectFace?(face) }
         .accessibilityIdentifier("net.face.\(face.rawValue)")
+    }
+
+    private func uncertainNote(_ face: FaceLetter) -> String {
+        let count = (face.index * 9..<face.index * 9 + 9).filter(uncertain.contains).count
+        return count == 0 ? "" : ", " + String(localized: Strings.netUncertainA11y(count))
     }
 
     static func colourList(_ letters: [Character]) -> String {

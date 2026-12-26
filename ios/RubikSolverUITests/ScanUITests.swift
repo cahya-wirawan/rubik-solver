@@ -97,6 +97,75 @@ final class ScanUITests: XCTestCase {
     }
 }
 
+/// S3-09: review of a scanned cube. A rescan replaces one face and keeps the rest; stickers
+/// the scan could not decide are marked; captured faces survive the app being closed.
+@MainActor
+final class ScanReviewUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() async throws { continueAfterFailure = false }
+
+    private func launch(_ extra: [String]) {
+        app?.terminate()
+        app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-coach.entry.seen", "YES"] + extra
+        app.launch()
+    }
+
+    private func any(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    /// The "done when" of S3-09.
+    func testARescanReplacesOneFaceAndKeepsTheRest() {
+        // The retake shows R with its top row green; everything else as scanned.
+        let retake = "UUUUUUUUUFFFRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"
+        launch(["-in-memory-store", "-scan-simulate", "ok", "-scan-simulate-retake", retake])
+        app.buttons["solve.entry.scan"].tap()
+        XCTAssertTrue(app.buttons["review.solve"].waitForExistence(timeout: 30))
+        let before = (0..<6).map { app.buttons["net.face." + String(Array("URFDLB")[$0])].label }
+        XCTAssertTrue(before[1].contains("Red, Red, Red"), before[1])
+
+        app.buttons["net.face.R"].tap()
+        app.buttons["Rescan this face"].firstMatch.tap()
+        // Auto-capture takes the new R at once; review opens again with only R changed.
+        let changed = NSPredicate(format: "label CONTAINS %@", "Green, Green, Green, Red")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: changed, object: app.buttons["net.face.R"])],
+                                        timeout: 30), .completed, app.buttons["net.face.R"].label)
+        let after = (0..<6).map { app.buttons["net.face." + String(Array("URFDLB")[$0])].label }
+        XCTAssertTrue(after[1].hasPrefix(before[1].components(separatedBy: ":")[0]), after[1])
+        XCTAssertTrue(after[1].contains("Green, Green, Green, Red"), after[1])
+        for k in [0, 2, 3, 4, 5] { XCTAssertEqual(after[k], before[k], "face \(k) kept") }
+    }
+
+    func testUncertainStickersAreMarkedInReview() {
+        // F's top-left sticker is grey: no cube colour, so the scan leaves it unresolved.
+        let cube = "UUUUUUUUURRRRRRRRR?FFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"
+        launch(["-in-memory-store", "-scan-simulate", "ok", "-scan-simulate-facelets", cube])
+        app.buttons["solve.entry.scan"].tap()
+        XCTAssertTrue(any("review.uncertain").waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["net.face.F"].label.contains("1 uncertain"), app.buttons["net.face.F"].label)
+    }
+
+    func testCapturedFacesSurviveTheAppBeingClosed() {
+        let store = ["-ui-test-store", "ScanReviewUITests", "-scan-simulate", "ok", "-scan.autoCapture", "NO"]
+        launch(store + ["-ui-test-reset-store"])
+        app.buttons["solve.entry.scan"].tap()
+        for face in ["F", "R", "B"] {
+            XCTAssertTrue(any("scan.coach.\(face)").waitForExistence(timeout: 10), face)
+            let capture = app.buttons["scan.capture"]
+            XCTAssertTrue(capture.waitForEnabled(timeout: 5))
+            capture.tap()
+        }
+        XCTAssertTrue(any("scan.coach.L").waitForExistence(timeout: 10))
+        XCUIDevice.shared.press(.home)
+        sleep(1)
+        app.terminate()
+
+        launch(store)
+        XCTAssertTrue(any("scan.coach.L").waitForExistence(timeout: 10), "back at the fourth face")
+        XCTAssertEqual(app.staticTexts["scan.step"].label, "Face 4 of 6")
+    }
+}
+
 private extension XCUIElement {
     func waitForEnabled(timeout: TimeInterval) -> Bool {
         let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: self)

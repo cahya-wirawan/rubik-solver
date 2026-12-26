@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import RubikCore
 import Testing
 
@@ -18,7 +19,7 @@ private let square = [CGPoint(x: 0.2, y: 0.2), CGPoint(x: 0.8, y: 0.2), CGPoint(
 @MainActor private func frame(_ face: FaceLetter, in facelets: String = solved, quality: FrameQuality = []) -> FrameAnalysis {
     let letters = Array(facelets)
     return FrameAnalysis(quality: quality, corners: square,
-                         cells: (0..<9).map { CellSample(lab: palette[letters[face.index * 9 + $0]]!) })
+                         cells: (0..<9).map { CellSample(lab: palette[letters[face.index * 9 + $0]] ?? [50, 0, 0]) })
 }
 
 @MainActor private func feed(_ scan: ScanModel, _ analysis: FrameAnalysis, times: Int = 3) {
@@ -127,4 +128,67 @@ private let square = [CGPoint(x: 0.2, y: 0.2), CGPoint(x: 0.8, y: 0.2), CGPoint(
         scan.capture()
     }
     #expect(try scan.buildState().duplicateCentreFaces == [2, 5])
+}
+
+// S3-09: one face captured again from review, the scan's markers, and the saved snapshot.
+
+@MainActor private func scanned(_ facelets: String = solved) -> ScanModel {
+    let scan = ScanModel()
+    scan.autoCapture = false
+    for face in ScanModel.order {
+        feed(scan, frame(face, in: facelets))
+        scan.capture()
+    }
+    return scan
+}
+
+@MainActor @Test func aRetakeCapturesOnlyThatFace() throws {
+    let scan = scanned()
+    scan.finish(try scan.buildState(), facelets: solved)
+    scan.retake(.b)
+    #expect(scan.currentFace == .b && scan.retaking == .b && scan.lastCaptured == nil)
+    #expect(scan.netFacelets.stickers(of: .b).allSatisfy { $0 == "?" })
+    #expect(scan.netFacelets.stickers(of: .u).allSatisfy { $0 == "U" })
+    // The other faces' centres are known, so B's own centre is new: no "same face" block.
+    feed(scan, frame(.b))
+    #expect(!scan.showsCapturedFace && scan.capture())
+    #expect(scan.isComplete)
+    #expect(try scan.buildState().facelets == solved)
+}
+
+@MainActor @Test func finishingARetakeKeepsTheOtherFacesMarkers() throws {
+    let cube = "?" + solved.dropFirst()  // U1 grey: unresolved
+    let scan = scanned(cube)
+    let first = try scan.buildState()
+    #expect(first.unresolved == [0])
+    scan.finish(first, facelets: first.facelets)
+    scan.retake(.r)
+    feed(scan, frame(.r))
+    scan.capture()
+    scan.finish(try scan.buildState(), facelets: first.facelets)
+    #expect(scan.result?.unresolved == [0], "U's marker survives a retake of R")
+    #expect(scan.retaking == nil)
+}
+
+@MainActor @Test func onlyStickersStillAsScannedAreMarked() {
+    let result = ScanModel.Result(facelets: solved, confidence: Array(repeating: 1, count: 54), unresolved: [0, 9])
+    #expect(ReviewView.uncertain(result, facelets: solved) == [0, 9])
+    let edited = "R" + solved.dropFirst()
+    #expect(ReviewView.uncertain(result, facelets: edited) == [9])
+    #expect(ReviewView.uncertain(nil, facelets: solved).isEmpty)
+}
+
+@MainActor @Test func theSnapshotRestoresTheScan() throws {
+    let scan = ScanModel()
+    scan.autoCapture = false
+    for face in ScanModel.order.prefix(3) {
+        feed(scan, frame(face))
+        scan.capture()
+    }
+    let data = try JSONEncoder().encode(scan.snapshot)
+    let restored = ScanModel()
+    restored.restore(try JSONDecoder().decode(ScanModel.Snapshot.self, from: data))
+    #expect(restored.step == 3 && restored.currentFace == .l)
+    #expect(restored.netFacelets == scan.netFacelets)
+    #expect(restored.snapshot == scan.snapshot)
 }

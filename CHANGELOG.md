@@ -10,6 +10,18 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Review of a scanned cube (S3-09, #54):
+  - **Uncertain stickers:** stickers the scan left unresolved get a dashed ring and a
+    question mark, with a note and a VoiceOver count per face. A marker goes away once the
+    sticker is changed.
+  - **Tapping a face** offers *Rescan this face* or *Edit colours by hand*. A rescan captures
+    only that face and replaces its nine stickers; the other faces keep exactly what the
+    draft has, including fixes applied.
+  - **Guided fixes** rank by the scan's confidence.
+  - **Saved with the draft:** the captured faces (cell colours and grid corners, no
+    pictures) are saved next to the store, so a scan survives the app being closed. *Delete
+    all data* removes them.
+
 - Auto-capture and camera permission (S3-08, #53, D-019):
   - **Auto-capture:** a face is captured once five usable frames in a row are each steady
     with the one before (`rubik_frames_stable`, C API 0.11.0, calibrated on the development

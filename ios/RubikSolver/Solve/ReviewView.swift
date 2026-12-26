@@ -11,19 +11,39 @@ struct ReviewView: View {
     @State private var copiedID: String?
     @State private var repairing = false
     @State private var assistant: UnsolvableHelp?
+    @State private var chosenFace: FaceLetter?
 
     var body: some View {
         let session = model.session
         let state = session.state
         let facelets = state.draft?.facelets ?? ""
         let message = Self.message(for: state, facelets: facelets)
+        let scanned = state.draft?.source == "scan" ? model.scan.result : nil
+        let uncertain = Self.uncertain(scanned, facelets: facelets)
         ScrollView {
             VStack(spacing: Tokens.Spacing.unit * 5) {
-                CubeNetView(facelets: facelets, stickerSize: 22, highlighted: message?.highlighted ?? [])
+                CubeNetView(facelets: facelets, stickerSize: 22, highlighted: message?.highlighted ?? [],
+                            uncertain: uncertain, faceHint: Strings.reviewFaceHint,
+                            onSelectFace: scanned == nil ? nil : { chosenFace = $0 })
                     .accessibilityIdentifier("review.net")
+                    .confirmationDialog(Text(chosenFace?.faceName ?? Strings.faceF), isPresented: Binding(
+                        get: { chosenFace != nil }, set: { if !$0 { chosenFace = nil } }), titleVisibility: .visible) {
+                        if let face = chosenFace {
+                            Button(Strings.reviewFaceRescan) { model.rescanFace(face) }
+                                .accessibilityIdentifier("review.face.rescan")
+                            Button(Strings.reviewFaceEdit) { model.editScanByHand() }
+                                .accessibilityIdentifier("review.face.edit")
+                        }
+                    }
+                if !uncertain.isEmpty {
+                    Label { Text(Strings.reviewUncertain) } icon: { Image(systemName: "questionmark.circle.fill") }
+                        .foregroundStyle(Tokens.Colors.textPrimary)
+                        .accessibilityIdentifier("review.uncertain")
+                }
                 if let message {
                     FailureCard(message: message, copiedID: copiedID, busy: repairing) { perform($0, message: message) }
-                    if let suggestions = Self.suggestions(for: state, facelets: facelets) {
+                    if let suggestions = Self.suggestions(for: state, facelets: facelets,
+                                                          confidence: scanned?.confidence) {
                         GuidedFixList(facelets: facelets, suggestions: suggestions) { apply($0) }
                     }
                 } else if state.validation == nil {
@@ -57,7 +77,9 @@ struct ReviewView: View {
                 Button(Strings.editorBack) { session.send(.leave) }.accessibilityIdentifier("review.close")
             }
             ToolbarItem(placement: .topBarTrailing) {
-                if state.draft?.source != "demo" {
+                if state.draft?.source == "scan" {
+                    Button(Strings.reviewEdit) { model.editScanByHand() }.accessibilityIdentifier("review.edit")
+                } else if state.draft?.source != "demo" {
                     Button(Strings.reviewEdit) { session.send(.backToEntry) }.accessibilityIdentifier("review.edit")
                 }
             }
@@ -85,11 +107,20 @@ struct ReviewView: View {
 
     /// Guided fixes for an invalid entry (TDD §7.2); nil when there is nothing to show, e.g.
     /// after a solve failure or when no small edit makes the cube legal.
-    static func suggestions(for state: SessionState, facelets: String) -> FixSuggestions? {
+    static func suggestions(for state: SessionState, facelets: String, confidence: [Float]? = nil) -> FixSuggestions? {
         guard state.failure == nil, state.validation?.valid == false,
-              let suggestions = try? RubikCore.suggestFixes(facelets), suggestions.candidateCount > 0
+              let suggestions = try? RubikCore.suggestFixes(facelets, confidence: confidence),
+              suggestions.candidateCount > 0
         else { return nil }
         return suggestions
+    }
+
+    /// Stickers the scan left unresolved that still have the scanned colour; an edited sticker
+    /// is the user's choice and no longer marked (TDD §7.1 step 4).
+    static func uncertain(_ scan: ScanModel.Result?, facelets: String) -> Set<Int> {
+        guard let scan, scan.facelets.count == 54, facelets.count == 54 else { return [] }
+        let now = Array(facelets), scanned = Array(scan.facelets)
+        return Set(scan.unresolved.filter { now[$0] == scanned[$0] })
     }
 
     private func apply(_ fix: GuidedFix) {

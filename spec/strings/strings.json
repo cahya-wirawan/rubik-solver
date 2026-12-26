@@ -1346,6 +1346,41 @@
       "comment": "Settings: explanation under the auto-capture switch.",
       "en": "When it's off, tap Capture face for each face.",
       "de": "Wenn es aus ist, tippe für jede Seite auf Seite aufnehmen."
+    },
+    "scan.retake.step": {
+      "comment": "Scan screen: heading while one face is captured again from review.",
+      "en": "Rescan one face",
+      "de": "Eine Seite neu scannen"
+    },
+    "scan.coach.retake": {
+      "comment": "Scan coach when one face is rescanned. Arguments: the colour of the face's centre, the colour of the centre that goes on top.",
+      "en": "Show the face with the %@ centre, with %@ on top.",
+      "de": "Zeig die Seite mit der Mitte in %1$@, mit %2$@ oben."
+    },
+    "review.uncertain": {
+      "comment": "Review: note under the cube when the scan left stickers uncertain.",
+      "en": "Stickers marked with a question mark may be read wrongly. Check them on your cube.",
+      "de": "Aufkleber mit einem Fragezeichen wurden vielleicht falsch erkannt. Prüfe sie an deinem Würfel."
+    },
+    "review.face.rescan": {
+      "comment": "Review, after tapping a face of a scanned cube: capture that face again.",
+      "en": "Rescan this face",
+      "de": "Diese Seite neu scannen"
+    },
+    "review.face.edit": {
+      "comment": "Review, after tapping a face of a scanned cube: open the face editor.",
+      "en": "Edit colours by hand",
+      "de": "Farben von Hand bearbeiten"
+    },
+    "review.face.hint": {
+      "comment": "Review, VoiceOver hint on a face of a scanned cube.",
+      "en": "Rescan or edit this face",
+      "de": "Diese Seite neu scannen oder bearbeiten"
+    },
+    "net.uncertain.a11y": {
+      "comment": "VoiceOver, appended to a face's colours: how many of its stickers the scan is unsure of. Argument: count.",
+      "en": "%lld uncertain",
+      "de": "%lld unsicher"
     }
   }
 }

@@ -89,6 +89,7 @@ struct ScanView: View {
         camera.onState = { cameraState = $0 }
         #if DEBUG
         (camera as? SimulatedScanCamera)?.face = { [scan] in scan.currentFace }
+        (camera as? SimulatedScanCamera)?.retaking = { [scan] in scan.retaking != nil }
         #endif
         camera.start(guide: guide)
     }
@@ -143,10 +144,16 @@ struct ScanView: View {
                 Button {
                     duplicate = false
                     scan.reset()
+                    model.saveScan()
                     camera.lock(false)
                 } label: { Text(Strings.scanRestart).frame(minHeight: 44) }
                     .prominentButton()
                     .accessibilityIdentifier("scan.restart")
+            } else if let face = scan.currentFace, scan.retaking != nil {
+                Text(Strings.scanRetakeStep)
+                    .font(.headline)
+                    .accessibilityIdentifier("scan.step")
+                retakeCoach(for: face)
             } else if let face = scan.currentFace {
                 Text(Strings.scanStep(scan.step + 1))
                     .font(.headline)
@@ -214,9 +221,30 @@ struct ScanView: View {
         .accessibilityIdentifier("scan.coach.\(face.rawValue)")
     }
 
+    /// Rescanning one face from review: which centre to show and which one goes on top, as
+    /// in TDD §6's image orientation (U with B on top, D with F on top, the sides with U).
+    private func retakeCoach(for face: FaceLetter) -> some View {
+        let top: FaceLetter = switch face {
+        case .u: .b
+        case .d: .f
+        default: .u
+        }
+        return VStack(spacing: Tokens.Spacing.unit) {
+            Text(Strings.scanCoachRetake(String(localized: face.colorName), String(localized: top.colorName)))
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.center)
+            Text(Strings.scanCoachLayers)
+                .font(.footnote)
+                .foregroundStyle(Tokens.Colors.textSecondary)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("scan.coach.\(face.rawValue)")
+    }
+
     private func capture() {
         guard scan.capture() else { return }
         Feedback.play(.captured)
+        model.saveScan()
         // The first face fixes exposure, white balance and focus for the rest, so the faces
         // are read under the same camera settings (TDD §7.1 step 3).
         if scan.step == 1 { camera.lock(true) }

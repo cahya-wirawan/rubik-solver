@@ -50,7 +50,8 @@ final class LiveScanCamera: ScanCamera {
 /// Simulated frames ten times a second (launch argument `-scan-simulate MODE`): a quality
 /// flag name (`lowLight`, `glare`, `blur`, `noGrid`, `clipped`, `tooSmall`, `skewed`) gives
 /// frames with that flag; `ok` gives clean frames of the face the scan asks for, read from
-/// `-scan-simulate-facelets FACELETS` (default solved) in the default colours; `denied` and
+/// `-scan-simulate-facelets FACELETS` (default solved) in the default colours, and
+/// `-scan-simulate-retake FACELETS` while one face is rescanned; `denied` and
 /// `unavailable` report that camera state; `ask` and `ask-deny` first need permission, then
 /// are granted (as `ok`) or denied. Debug builds only.
 @MainActor
@@ -61,9 +62,12 @@ final class SimulatedScanCamera: ScanCamera {
     var hasTorch: Bool { true }
     /// The face the scan wants next; the simulation shows it.
     var face: () -> FaceLetter? = { nil }
+    /// Whether one face is being rescanned; then `-scan-simulate-retake FACELETS` is shown.
+    var retaking: () -> Bool = { false }
 
     private var mode: String
     private let facelets: [Character]
+    private let retakeFacelets: [Character]?
     private var timer: Timer?
     private(set) var locked = false
     var needsPermission: Bool { mode.hasPrefix("ask") }
@@ -74,15 +78,18 @@ final class SimulatedScanCamera: ScanCamera {
         "D": [86, -6, 78], "L": [64, 42, 66], "B": [38, 12, -55],
     ]
 
-    init(mode: String, facelets: String?) {
+    /// A letter outside URFDLB (e.g. "?") simulates a sticker of no cube colour: grey.
+    init(mode: String, facelets: String?, retake: String? = nil) {
         self.mode = mode
         self.facelets = Array(facelets ?? FaceLetter.solvedFacelets)
+        self.retakeFacelets = retake.map(Array.init)
     }
 
     static func fromLaunchArguments() -> SimulatedScanCamera? {
         let defaults = UserDefaults.standard
         guard let mode = defaults.string(forKey: "scan-simulate") else { return nil }
-        return SimulatedScanCamera(mode: mode, facelets: defaults.string(forKey: "scan-simulate-facelets"))
+        return SimulatedScanCamera(mode: mode, facelets: defaults.string(forKey: "scan-simulate-facelets"),
+                                   retake: defaults.string(forKey: "scan-simulate-retake"))
     }
 
     func start(guide: CGRect) {
@@ -121,8 +128,9 @@ final class SimulatedScanCamera: ScanCamera {
         let inset = guide.insetBy(dx: guide.width * 0.08, dy: guide.height * 0.08)
         let corners = [CGPoint(x: inset.minX, y: inset.minY), CGPoint(x: inset.maxX, y: inset.minY),
                        CGPoint(x: inset.maxX, y: inset.maxY), CGPoint(x: inset.minX, y: inset.maxY)]
+        let shown = retaking() ? retakeFacelets ?? facelets : facelets
         let cells = (0..<9).map { k in
-            CellSample(lab: Self.palette[facelets[face.index * 9 + k]] ?? [50, 0, 0])
+            CellSample(lab: Self.palette[shown[face.index * 9 + k]] ?? [50, 0, 0])
         }
         onFrame?(FrameAnalysis(quality: quality, corners: corners, cells: cells))
     }
