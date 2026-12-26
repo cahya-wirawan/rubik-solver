@@ -1,8 +1,8 @@
 import XCTest
 
-/// S3-07: the scan screen on simulated camera frames (`-scan-simulate`, Debug builds). Each
-/// quality flag shows its prompt; clean frames capture six faces into review; a denied camera
-/// offers the face editor.
+/// S3-07 and S3-08: the scan screen on simulated camera frames (`-scan-simulate`, Debug
+/// builds). Each quality flag shows its prompt; clean frames go into review by auto-capture or
+/// the shutter; the permission explanation comes first, and denial leads to the face editor.
 @MainActor
 final class ScanUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -39,8 +39,13 @@ final class ScanUITests: XCTestCase {
         }
     }
 
-    func testSixCleanFacesGoToReview() {
+    func testAutoCaptureTakesSixFacesIntoReview() {
         openScan("ok")
+        XCTAssertTrue(app.buttons["review.solve"].waitForExistence(timeout: 30))
+    }
+
+    func testManualShutterTakesSixFacesIntoReview() {
+        openScan("ok", ["-scan.autoCapture", "NO"])
         XCTAssertTrue(any("scan.prompt.ready").waitForExistence(timeout: 10))
         for (step, face) in ["F", "R", "B", "L", "U", "D"].enumerated() {
             XCTAssertTrue(any("scan.coach.\(face)").waitForExistence(timeout: 5), face)
@@ -62,7 +67,32 @@ final class ScanUITests: XCTestCase {
     func testDeniedCameraOffersTheFaceEditor() {
         openScan("denied")
         XCTAssertTrue(app.staticTexts["Camera is off for this app"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["scan.openSettings"].exists)
         app.buttons["scan.enterColours"].tap()
+        XCTAssertTrue(app.buttons["editor.done"].waitForExistence(timeout: 10))
+    }
+
+    /// S3-08 "done when": the explanation comes before the system prompt, and denying there
+    /// leads to the face editor.
+    func testDenialAfterThePrimingLeadsToTheFaceEditor() {
+        openScan("ask-deny")
+        let body = "The camera pictures are analysed on this device and are never stored or sent."
+        XCTAssertTrue(app.staticTexts[body].waitForExistence(timeout: 10))
+        app.buttons["scan.priming.continue"].tap()
+        XCTAssertTrue(app.staticTexts["Camera is off for this app"].waitForExistence(timeout: 10))
+        app.buttons["scan.enterColours"].tap()
+        XCTAssertTrue(app.buttons["editor.done"].waitForExistence(timeout: 10))
+    }
+
+    func testGrantingAfterThePrimingStartsTheScan() {
+        openScan("ask", ["-scan.autoCapture", "NO"])
+        app.buttons["scan.priming.continue"].tap()
+        XCTAssertTrue(any("scan.prompt.ready").waitForExistence(timeout: 10))
+    }
+
+    func testThePrimingOffersTheFaceEditorToo() {
+        openScan("ask")
+        app.buttons["scan.priming.enterColours"].tap()
         XCTAssertTrue(app.buttons["editor.done"].waitForExistence(timeout: 10))
     }
 }

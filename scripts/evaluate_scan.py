@@ -161,6 +161,89 @@ def write_fixture(results, path):
     return len(rows)
 
 
+# ---------------------------------------------------------------------------------------------
+# Auto-capture stability (S3-08, D-019)
+
+RUN = 5  # steady usable frames auto-capture waits for (ScanModel.framesPerCapture)
+
+
+def burst_lines(records):
+    """Records -> (keys, stdin for `rubik stability`): bursts in frame order, a blank line
+    between bursts, '-' for a frame without a grid."""
+    bursts = OrderedDict()
+    for r in sorted(records, key=lambda r: (r["session"], r["face"], r["condition"], frame_index(r["file"]))):
+        bursts.setdefault((r["session"], r["face"], r["condition"]), []).append(r)
+    lines = []
+    for frames in bursts.values():
+        for r in frames:
+            res = r["result"]
+            if not res.get("grid_found"):
+                lines.append("-")
+                continue
+            numbers = [v for corner in res["corners"] for v in corner] + [v for c in res["cells"] for v in c["lab"]]
+            lines.append(" ".join("{:.5f}".format(v) for v in numbers))
+        lines.append("")
+    return bursts, "\n".join(lines) + "\n"
+
+
+def frame_index(name):
+    return int(name.split("-")[-1].split(".")[0])
+
+
+def stability(bursts, output):
+    """Pairs per condition and, for normal bursts, whether a run of RUN steady usable frames
+    occurs. `output` is the CLI's lines, one per consecutive pair in `bursts` order."""
+    lines = iter(output.splitlines())
+    pairs, runs = {}, [0, 0]
+    for (_, _, condition), frames in bursts.items():
+        run = best = 0
+        for i, r in enumerate(frames):
+            usable = r["result"].get("grid_found") and r["result"].get("quality", 1) == 0
+            steady = False
+            if i > 0:
+                fields = next(lines).split()
+                if fields != ["-"]:
+                    shift, colour, stable = float(fields[0]), float(fields[1]), fields[2] == "1"
+                    pairs.setdefault(condition, []).append((shift, colour, stable))
+                    steady = stable
+            run = run + 1 if usable and steady and run else (1 if usable else 0)
+            best = max(best, run)
+        if condition == "normal":
+            runs[0] += best >= RUN
+            runs[1] += 1
+    return pairs, runs
+
+
+def quantile(values, q):
+    values = sorted(values)
+    return values[min(len(values) - 1, int(q * len(values)))]
+
+
+def stability_report(pairs, runs, out=sys.stdout):
+    print("Frame-to-frame change, development recordings (corner shift: fraction of the grid's side;"
+          " colour: CIEDE2000)", file=out)
+    print("{:<9} {:>5} {:>16} {:>16} {:>12} {:>8}".format(
+        "condition", "pairs", "shift p50/p95", "colour p95/max", "shift max", "steady"), file=out)
+    for condition in sorted(pairs):
+        v = pairs[condition]
+        shifts, colours = [x[0] for x in v], [x[1] for x in v]
+        print("{:<9} {:>5} {:>16} {:>16} {:>12.3f} {:>7.1%}".format(
+            condition, len(v), "{:.3f}/{:.3f}".format(quantile(shifts, 0.5), quantile(shifts, 0.95)),
+            "{:.2f}/{:.2f}".format(quantile(colours, 0.95), max(colours)), max(shifts),
+            sum(x[2] for x in v) / len(v)), file=out)
+    print("normal bursts with {} steady usable frames in a row: {}/{}".format(RUN, runs[0], runs[1]), file=out)
+
+
+def evaluate_stability(root, spec, cli, jobs_count):
+    jobs, _ = cs.development_frames(root, spec)
+    records = cs.analyse(jobs, cli, Path(root) / ".cache" / "analyze", jobs_count)
+    bursts, stdin = burst_lines(records)
+    proc = subprocess.run([str(cli), "stability"], input=stdin, capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise Failure("rubik stability failed: " + proc.stderr.strip())
+    return stability(bursts, proc.stdout)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--root", type=Path, default=sr.default_root(),
@@ -169,10 +252,15 @@ def main(argv=None):
     parser.add_argument("--cli", type=Path, default=sr.DEFAULT_CLI, help="the rubik CLI (default build/core/rubik)")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
     parser.add_argument("--write-fixture", action="store_true", help="write " + str(FIXTURE.relative_to(sr.ROOT)))
+    parser.add_argument("--stability", action="store_true",
+                        help="report frame-to-frame stability for auto-capture (D-019) instead")
     args = parser.parse_args(argv)
     try:
         if not Path(args.cli).is_file():
             raise Failure("{} not found: build it with make core".format(args.cli))
+        if args.stability:
+            stability_report(*evaluate_stability(args.root, args.spec, args.cli, max(1, args.jobs)))
+            return 0
         results = evaluate(args.root, args.spec, args.cli, max(1, args.jobs))
         if not results:
             raise Failure("development.json lists no sessions")

@@ -341,3 +341,60 @@ TEST_CASE("api scan: preview argument checks") {
     const rubik_face_capture none{&frame, 0, 0};
     CHECK_EQ(rubik_preview_face(&none, 0, anchors, 0, &out), RUBIK_STATUS_INVALID_ARGUMENT);
 }
+
+namespace {
+
+rubik_frame_analysis framed(const std::array<std::array<float, 3>, 9> &cells, float dx = 0, float scale = 1) {
+    rubik_frame_analysis f = frame_of(cells);
+    const float square[4][2] = {{0.2f, 0.2f}, {0.8f, 0.2f}, {0.8f, 0.8f}, {0.2f, 0.8f}};
+    for (size_t k = 0; k < 4; ++k) {
+        f.corners[k][0] = 0.5f + (square[k][0] - 0.5f) * scale + dx;
+        f.corners[k][1] = 0.5f + (square[k][1] - 0.5f) * scale;
+    }
+    return f;
+}
+
+int32_t stable(const rubik_frame_analysis &a, const rubik_frame_analysis &b) {
+    int32_t out = -1;
+    CHECK_EQ(rubik_frames_stable(&a, &b, &out), RUBIK_STATUS_OK);
+    return out;
+}
+
+}  // namespace
+
+// D-019: a steady hold moves the corners by at most 0.05 of the grid's side (here 0.6).
+TEST_CASE("api scan: frames are stable within the calibrated corner shift and colour change") {
+    const auto cells = sessions().front().lab[0];
+    const auto base = framed(cells);
+    CHECK_EQ(stable(base, base), 1);
+    CHECK_EQ(stable(base, framed(cells, 0.6f * 0.04f)), 1);
+    CHECK_EQ(stable(base, framed(cells, 0.6f * 0.06f)), 0);
+    CHECK_EQ(stable(base, framed(cells, 0, 1.06f)), 1);  // corners move 0.3 * sqrt 2 * 0.06 = 0.042 of the side
+    CHECK_EQ(stable(base, framed(cells, 0, 1.1f)), 0);   // 0.071 of the side
+    auto shifted = cells;
+    shifted[7][0] += 1.0f;  // L +1: about 1 CIEDE2000
+    CHECK_EQ(stable(base, framed(shifted)), 1);
+    shifted[7][0] += 4.0f;
+    CHECK_EQ(stable(base, framed(shifted)), 0);
+    rubik_frame_analysis none{};
+    CHECK_EQ(stable(base, none), 0);
+    CHECK_EQ(stable(none, base), 0);
+    int32_t out;
+    CHECK_EQ(rubik_frames_stable(nullptr, &base, &out), RUBIK_STATUS_INVALID_ARGUMENT);
+    CHECK_EQ(rubik_frames_stable(&base, nullptr, &out), RUBIK_STATUS_INVALID_ARGUMENT);
+    CHECK_EQ(rubik_frames_stable(&base, &base, nullptr), RUBIK_STATUS_INVALID_ARGUMENT);
+}
+
+TEST_CASE("api scan: the preview says when a face's centre is one already captured") {
+    const Session s = sessions().front();
+    float anchors[6][3] = {};
+    for (size_t ch = 0; ch < 3; ++ch) {
+        anchors[2][ch] = s.lab[2][4][ch];  // F captured
+        anchors[1][ch] = s.lab[1][4][ch];  // R captured
+    }
+    rubik_face_preview out;
+    CHECK_EQ(preview(s.lab[2], 5, anchors, 0x06, out), RUBIK_STATUS_OK);  // F shown again for B
+    CHECK_EQ(out.same_centre_as, 1u << 2);
+    CHECK_EQ(preview(s.lab[5], 5, anchors, 0x06, out), RUBIK_STATUS_OK);  // the real B
+    CHECK_EQ(out.same_centre_as, 0u);
+}

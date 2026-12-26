@@ -32,11 +32,21 @@ public struct ScanState: Equatable, Sendable {
 }
 
 extension FrameAnalysis {
-    /// What `rubik_build_state` reads of an analysis: the grid and its cell colours.
+    /// What the scan calls read of an analysis: the grid, its corners and cell colours.
     var raw: rubik_frame_analysis {
         var raw = rubik_frame_analysis()
         guard cells.count == Int(RUBIK_GRID_CELLS) else { return raw }
         raw.grid_found = 1
+        raw.quality = quality.rawValue
+        if corners.count == 4 {
+            withUnsafeMutableBytes(of: &raw.corners) { bytes in
+                let out = bytes.bindMemory(to: Float.self)
+                for (k, point) in corners.enumerated() {
+                    out[k * 2] = Float(point.x)
+                    out[k * 2 + 1] = Float(point.y)
+                }
+            }
+        }
         withUnsafeMutableBytes(of: &raw.cells) { bytes in
             let out = bytes.bindMemory(to: rubik_cell_sample.self)
             for (k, cell) in cells.enumerated() {
@@ -90,6 +100,9 @@ public struct FacePreview: Equatable, Sendable {
     public let confidence: [Float]
     /// The face's combined centre sample (CIELAB): its anchor once it is captured.
     public let centreLab: SIMD3<Float>
+    /// Captured faces (0–5, URFDLB) whose centre this face's centre matches: the same face
+    /// shown again.
+    public let sameCentreAs: [Int]
 }
 
 extension RubikCore {
@@ -128,6 +141,16 @@ extension RubikCore {
         let letters = withUnsafeBytes(of: &out.letters) { $0.map { Character(UnicodeScalar($0)) } }
         let confidence = withUnsafeBytes(of: &out.confidence) { Array($0.bindMemory(to: Float.self)) }
         return FacePreview(letters: letters, confidence: confidence,
-                           centreLab: SIMD3(out.centre_lab.0, out.centre_lab.1, out.centre_lab.2))
+                           centreLab: SIMD3(out.centre_lab.0, out.centre_lab.1, out.centre_lab.2),
+                           sameCentreAs: (0..<6).filter { out.same_centre_as & (1 << UInt32($0)) != 0 })
+    }
+
+    /// Whether `current` shows the same face as `previous`, held steady (TDD §7.1 step 3,
+    /// D-019): both found a grid, and corners and cell colours moved less than the limits.
+    public static func framesStable(_ previous: FrameAnalysis, _ current: FrameAnalysis) throws -> Bool {
+        var a = previous.raw, b = current.raw
+        var stable: Int32 = 0
+        try RubikCoreError.check(rubik_frames_stable(&a, &b, &stable))
+        return stable != 0
     }
 }

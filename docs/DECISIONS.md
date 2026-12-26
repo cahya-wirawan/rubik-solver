@@ -29,6 +29,7 @@ you (or a later port) can tell whether the reasons still hold.
 | [D-016](#d-016-solver-falls-back-to-22-moves) | Solver falls back to 22 moves | Decided | – | S1-07 follow-up |
 | [D-017](#d-017-opencv-version-modules-and-build) | OpenCV version, modules, and build | Decided | – | S3-01 |
 | [D-018](#d-018-colour-classification-method-and-limits) | Colour classification method and limits | Decided | – | S3-03 |
+| [D-019](#d-019-auto-capture-stability) | Auto-capture stability | Decided | – | S3-08 |
 
 ## Entry template
 
@@ -664,3 +665,56 @@ checked against the 34 published pairs of Sharma, Wu and Dalal (2005) in
   same session and by CIEDE2000's weighting. Dim frames read against normal-light anchors do
   fail (the dim and clipped condition bursts). The scan prompts for light (`low_light`)
   before capture, so such frames are not captured.
+
+## D-019 Auto-capture stability
+
+- **Status:** Decided
+- **Decide by:** S3-08 (#53)
+- **Decided on:** 2026-12-26
+
+**Context.** TDD §7.1 step 3: when geometry and samples are stable for a calibrated number of
+frames, lock exposure, white balance and focus and capture automatically; offer a manual
+shutter and a setting to turn auto-capture off. TDD §11 asks for the stability and
+auto-capture thresholds to be calibrated on development fixtures.
+
+**Options.**
+- What counts as steady: corner movement between consecutive analysed frames, cell colour
+  change, or both.
+- How long: a number of steady frames, or a time.
+
+**Decision.**
+- **Steady pair:** two consecutive frames are steady when both found a grid, no corner moved
+  by more than 0.05 of the grid's side, and no cell's colour changed by more than 2
+  (CIEDE2000). This is `frames_stable` / `rubik_frames_stable`, with limits in
+  `StabilityLimits`.
+- **Capture:** auto-capture takes a face after 5 usable frames in a row, each steady with the
+  one before: about a third of a second at 15 analysed frames per second. Those five frames
+  are what the capture keeps (`ScanModel.framesPerCapture`).
+- **New face only:** it captures only when the live centre matches no captured face
+  (`rubik_face_preview.same_centre_as`), so after a capture it waits for the user to turn
+  the cube.
+- **Locking:** the first capture locks exposure, white balance and focus for the rest of the
+  scan, so all six faces are read under the same camera settings.
+- **Settings:** auto-capture is on by default, with a switch in Settings; the shutter works
+  either way.
+
+**Evidence.** `python3 scripts/evaluate_scan.py --stability` on the 22 development sessions
+(consecutive frames of each burst, about 15 per second):
+
+| Condition | Pairs | Corner shift p50 / p95 / max | Colour change p95 / max | Steady |
+|---|---|---|---|---|
+| normal (held still) | 643 | 0.015 / 0.039 / 0.149 | 0.28 / 0.61 | 97.2% |
+| motion (phone moving) | 4 | 0.105 / 0.246 / 0.246 | 1.05 / 1.05 | 25.0% |
+| far | 5 | 0.067 / 0.200 / 0.200 | 5.00 / 5.00 | 20.0% |
+
+- 112 of 132 normal bursts reach 5 steady usable frames in a row within their 6 frames. A
+  live hold lasts longer than a recording burst.
+- Most motion frames have no grid at all (blur), so only 4 pairs have one to compare.
+- Colour change hardly separates the conditions. Its limit is loose; it is there to notice a
+  different face, or a change in light, at the same place.
+
+**Consequences.**
+- The held-out set has not been used. The scan study (S3-10) measures time to capture and
+  wrong captures on real use; change the limits here and in `StabilityLimits` together.
+- A face captured from a moving phone is still possible with the manual shutter. Its frames
+  are the steady run at that moment, at least one frame.

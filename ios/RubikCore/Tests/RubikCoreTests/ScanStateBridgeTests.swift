@@ -1,4 +1,5 @@
 import CRubikCore
+import CoreGraphics
 import Testing
 
 @testable import RubikCore
@@ -102,4 +103,21 @@ private func faces(_ facelets: String, override: [Int: SIMD3<Float>] = [:]) -> [
     #expect(String(known.letters) == "UUURUUUUL")
     #expect(throws: RubikCoreError.invalidArgument) { try RubikCore.previewFace([analysis], face: 6) }
     #expect(throws: RubikCoreError.invalidArgument) { try RubikCore.previewFace([], face: 0) }
+}
+
+@Test func steadyFramesAreStableAndAMovedOneIsNot() throws {
+    let cells = Array("UUUUUUUUU").map { CellSample(lab: palette[$0]!) }
+    let square = [CGPoint(x: 0.2, y: 0.2), CGPoint(x: 0.8, y: 0.2), CGPoint(x: 0.8, y: 0.8), CGPoint(x: 0.2, y: 0.8)]
+    let a = FrameAnalysis(quality: [], corners: square, cells: cells)
+    let nudged = FrameAnalysis(quality: [], corners: square.map { CGPoint(x: $0.x + 0.02, y: $0.y) }, cells: cells)
+    let moved = FrameAnalysis(quality: [], corners: square.map { CGPoint(x: $0.x + 0.06, y: $0.y) }, cells: cells)
+    #expect(try RubikCore.framesStable(a, nudged))
+    #expect(try !RubikCore.framesStable(a, moved))
+    #expect(try !RubikCore.framesStable(a, FrameAnalysis(quality: .noGrid)))
+}
+
+@Test func thePreviewNamesACapturedFaceShownAgain() throws {
+    let white = FrameAnalysis(quality: [], cells: Array("UUUUUUUUU").map { CellSample(lab: palette[$0]!) })
+    #expect(try RubikCore.previewFace([white], face: 2, anchors: [0: palette["U"]!]).sameCentreAs == [0])
+    #expect(try RubikCore.previewFace([white], face: 2, anchors: [1: palette["R"]!]).sameCentreAs.isEmpty)
 }

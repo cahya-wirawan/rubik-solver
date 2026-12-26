@@ -10,7 +10,7 @@ for App Store Connect.
 |---|---|---|---|---|
 | Solve home | entry actions, demo | first run: no draft, no history | storage unavailable banner; resume card for a draft | 01, 02, 05 |
 | Entry coach | three steps, glyph switch | — | — | 03 |
-| Scan (S3-07, simulated frames) | live overlay with glyphs, coach, net filling | first face | a quality prompt (one per flag in `ScanUITests`); camera off with the face editor offered | 27, 28, 29 |
+| Scan (S3-07, S3-08, simulated frames) | live overlay with glyphs, coach, net filling | first face; permission explanation before the system prompt | a quality prompt (one per flag in `ScanUITests`); camera off with the face editor and Open settings | 27, 28, 29, 30 |
 | Face editor | palette counts, mini net | blank cube (48 unset stickers) | "Too many" on a palette chip (`FaceEditorUITests`) | 04 |
 | Notation entry | live preview, keypad | empty text | rejected token underlined with its reason | 06, 07 |
 | Review | valid: Solve | — | count, piece, unsolvable, solver timeout, tables, internal (TDD §2.4); guided-fix suggestions (TDD §7.2) | 08–14, 24 |

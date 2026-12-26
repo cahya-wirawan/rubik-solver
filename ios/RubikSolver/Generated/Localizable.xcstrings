@@ -3169,6 +3169,24 @@
         }
       }
     },
+    "scan.camera.settings": {
+      "comment": "Scan, camera permission denied: opens the app's page in system Settings (TDD §2.4).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open settings"
+          }
+        }
+      }
+    },
     "scan.camera.unavailable": {
       "comment": "Scan screen: the camera cannot be used right now (in use, interrupted or missing).",
       "extractionState": "manual",
@@ -3331,6 +3349,78 @@
         }
       }
     },
+    "scan.priming.body": {
+      "comment": "Scan: the one sentence before the camera permission prompt (TDD §2.2).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Kamerabilder werden auf diesem Gerät ausgewertet und nie gespeichert oder gesendet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The camera pictures are analysed on this device and are never stored or sent."
+          }
+        }
+      }
+    },
+    "scan.priming.continue": {
+      "comment": "Scan: button that goes on to the system camera permission prompt.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
+    "scan.priming.title": {
+      "comment": "Scan: shown before the system camera permission prompt (TDD §2.2).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit der Kamera scannen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan with the camera"
+          }
+        }
+      }
+    },
+    "scan.prompt.auto": {
+      "comment": "Scan prompt with auto-capture on: the frame is good and steady; it is captured in a moment.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte ihn so."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold it there."
+          }
+        }
+      }
+    },
     "scan.prompt.blur": {
       "comment": "Scan prompt: the picture is blurred or moving.",
       "extractionState": "manual",
@@ -3439,6 +3529,24 @@
         }
       }
     },
+    "scan.prompt.sameface": {
+      "comment": "Scan prompt: the camera shows a face that is already captured.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Seite ist schon aufgenommen. Dreh zur nächsten Seite."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This face is already captured. Turn to the next face."
+          }
+        }
+      }
+    },
     "scan.prompt.skewed": {
       "comment": "Scan prompt: the face is seen at too steep an angle.",
       "extractionState": "manual",
@@ -3471,6 +3579,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Move closer. The face should fill the square."
+          }
+        }
+      }
+    },
+    "scan.prompt.unsteady": {
+      "comment": "Scan prompt: a usable frame, but the cube or phone is still moving.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte den Würfel ruhig."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold the cube steady."
           }
         }
       }
@@ -3579,6 +3705,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn light on"
+          }
+        }
+      }
+    },
+    "settings.autocapture": {
+      "comment": "Settings: switch that captures scan faces automatically once the picture is steady.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seiten automatisch aufnehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture faces automatically"
+          }
+        }
+      }
+    },
+    "settings.autocapture.footer": {
+      "comment": "Settings: explanation under the auto-capture switch.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn es aus ist, tippe für jede Seite auf Seite aufnehmen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When it's off, tap Capture face for each face."
           }
         }
       }

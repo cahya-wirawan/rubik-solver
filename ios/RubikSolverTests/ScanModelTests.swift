@@ -1,3 +1,4 @@
+import CoreGraphics
 import RubikCore
 import Testing
 
@@ -12,9 +13,11 @@ private let palette: [Character: SIMD3<Float>] = [
 ]
 private let solved = "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"
 
+private let square = [CGPoint(x: 0.2, y: 0.2), CGPoint(x: 0.8, y: 0.2), CGPoint(x: 0.8, y: 0.8), CGPoint(x: 0.2, y: 0.8)]
+
 @MainActor private func frame(_ face: FaceLetter, in facelets: String = solved, quality: FrameQuality = []) -> FrameAnalysis {
     let letters = Array(facelets)
-    return FrameAnalysis(quality: quality, corners: [.zero, .zero, .zero, .zero],
+    return FrameAnalysis(quality: quality, corners: square,
                          cells: (0..<9).map { CellSample(lab: palette[letters[face.index * 9 + $0]]!) })
 }
 
@@ -26,7 +29,7 @@ private let solved = "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"
     let flags: [FrameQuality] = [.lowLight, .glare, .blur, .noGrid, .clipped, .tooSmall, .skewed]
     let prompts = flags.map { ScanPrompt($0) }
     #expect(Set(prompts.map(\.id)).count == flags.count)
-    #expect(!prompts.contains(.ready))
+    #expect(!prompts.contains(.ready) && !prompts.contains(.hold) && !prompts.contains(.unsteady))
     #expect(ScanPrompt([]) == .ready)
     #expect(Set(ScanPrompt.allCases.map { String(localized: $0.text) }).count == ScanPrompt.allCases.count)
     #expect(ScanPrompt.priority.count == flags.count)
@@ -41,13 +44,39 @@ private let solved = "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"
 
 @MainActor @Test func aPromptChangesOnlyAfterItPersists() {
     let scan = ScanModel()
+    scan.autoCapture = false
     scan.receive(frame(.f))
+    #expect(scan.prompt == .unsteady, "one frame is not yet steady")
+    feed(scan, frame(.f))
     #expect(scan.prompt == .ready)
     scan.receive(frame(.f, quality: .glare))
     scan.receive(frame(.f, quality: .glare))
     #expect(scan.prompt == .ready)
     scan.receive(frame(.f, quality: .glare))
     #expect(scan.prompt == .glare)
+}
+
+@MainActor @Test func autoCaptureWaitsForFiveSteadyFramesOfANewFace() {
+    let scan = ScanModel()
+    for _ in 0..<4 { scan.receive(frame(.f)) }
+    #expect(!scan.shouldAutoCapture && scan.canCapture)
+    scan.receive(frame(.f))
+    #expect(scan.shouldAutoCapture && scan.prompt == .hold)
+    scan.capture()
+    // Still looking at F: never captured again as R.
+    feed(scan, frame(.f), times: 8)
+    #expect(scan.showsCapturedFace && !scan.shouldAutoCapture)
+    #expect(scan.prompt == .sameFace)
+    // A frame that jumped restarts the count.
+    for _ in 0..<4 { scan.receive(frame(.r)) }
+    let moved = FrameAnalysis(quality: [], corners: square.map { CGPoint(x: $0.x + 0.1, y: $0.y) },
+                              cells: frame(.r).cells)
+    scan.receive(moved)
+    #expect(!scan.shouldAutoCapture)
+    for _ in 0..<4 { scan.receive(moved) }
+    #expect(scan.shouldAutoCapture)
+    scan.autoCapture = false
+    #expect(!scan.shouldAutoCapture && scan.canCapture)
 }
 
 @MainActor @Test func facesAreCapturedInScanOrderAndFillTheNet() throws {

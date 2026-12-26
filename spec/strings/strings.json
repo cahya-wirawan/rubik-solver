@@ -1301,6 +1301,51 @@
       "comment": "Scan screen, VoiceOver: the live camera view. Argument: the current prompt.",
       "en": "Camera view. %@",
       "de": "Kamerabild. %@"
+    },
+    "scan.prompt.unsteady": {
+      "comment": "Scan prompt: a usable frame, but the cube or phone is still moving.",
+      "en": "Hold the cube steady.",
+      "de": "Halte den Würfel ruhig."
+    },
+    "scan.prompt.sameface": {
+      "comment": "Scan prompt: the camera shows a face that is already captured.",
+      "en": "This face is already captured. Turn to the next face.",
+      "de": "Diese Seite ist schon aufgenommen. Dreh zur nächsten Seite."
+    },
+    "scan.prompt.auto": {
+      "comment": "Scan prompt with auto-capture on: the frame is good and steady; it is captured in a moment.",
+      "en": "Hold it there.",
+      "de": "Halte ihn so."
+    },
+    "scan.priming.title": {
+      "comment": "Scan: shown before the system camera permission prompt (TDD §2.2).",
+      "en": "Scan with the camera",
+      "de": "Mit der Kamera scannen"
+    },
+    "scan.priming.body": {
+      "comment": "Scan: the one sentence before the camera permission prompt (TDD §2.2).",
+      "en": "The camera pictures are analysed on this device and are never stored or sent.",
+      "de": "Die Kamerabilder werden auf diesem Gerät ausgewertet und nie gespeichert oder gesendet."
+    },
+    "scan.priming.continue": {
+      "comment": "Scan: button that goes on to the system camera permission prompt.",
+      "en": "Continue",
+      "de": "Weiter"
+    },
+    "scan.camera.settings": {
+      "comment": "Scan, camera permission denied: opens the app's page in system Settings (TDD §2.4).",
+      "en": "Open settings",
+      "de": "Einstellungen öffnen"
+    },
+    "settings.autocapture": {
+      "comment": "Settings: switch that captures scan faces automatically once the picture is steady.",
+      "en": "Capture faces automatically",
+      "de": "Seiten automatisch aufnehmen"
+    },
+    "settings.autocapture.footer": {
+      "comment": "Settings: explanation under the auto-capture switch.",
+      "en": "When it's off, tap Capture face for each face.",
+      "de": "Wenn es aus ist, tippe für jede Seite auf Seite aufnehmen."
     }
   }
 }

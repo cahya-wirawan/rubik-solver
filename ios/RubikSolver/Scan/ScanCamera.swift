@@ -11,9 +11,13 @@ protocol ScanCamera: AnyObject {
     /// The capture session to preview; nil for a simulation.
     var session: AVCaptureSession? { get }
     var hasTorch: Bool { get }
+    /// Camera access has not been asked for yet: explain before the system prompt (TDD §2.2).
+    var needsPermission: Bool { get }
     func start(guide: CGRect)
     func stop()
     func setTorch(_ on: Bool)
+    /// Locks exposure, white balance and focus (TDD §7.1 step 3), or releases them.
+    func lock(_ on: Bool)
 }
 
 /// The back camera through `CameraPipeline` (S3-06).
@@ -35,8 +39,11 @@ final class LiveScanCamera: ScanCamera {
         pipeline.start()
     }
 
+    var needsPermission: Bool { AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined }
+
     func stop() { pipeline.stop() }
     func setTorch(_ on: Bool) { pipeline.setTorch(on) }
+    func lock(_ on: Bool) { on ? pipeline.lockCapture() : pipeline.unlockCapture() }
 }
 
 #if DEBUG
@@ -44,7 +51,8 @@ final class LiveScanCamera: ScanCamera {
 /// flag name (`lowLight`, `glare`, `blur`, `noGrid`, `clipped`, `tooSmall`, `skewed`) gives
 /// frames with that flag; `ok` gives clean frames of the face the scan asks for, read from
 /// `-scan-simulate-facelets FACELETS` (default solved) in the default colours; `denied` and
-/// `unavailable` report that camera state. Debug builds only.
+/// `unavailable` report that camera state; `ask` and `ask-deny` first need permission, then
+/// are granted (as `ok`) or denied. Debug builds only.
 @MainActor
 final class SimulatedScanCamera: ScanCamera {
     var onFrame: ((FrameAnalysis) -> Void)?
@@ -54,9 +62,11 @@ final class SimulatedScanCamera: ScanCamera {
     /// The face the scan wants next; the simulation shows it.
     var face: () -> FaceLetter? = { nil }
 
-    private let mode: String
+    private var mode: String
     private let facelets: [Character]
     private var timer: Timer?
+    private(set) var locked = false
+    var needsPermission: Bool { mode.hasPrefix("ask") }
 
     /// Typical CIELAB of the default colours.
     static let palette: [Character: SIMD3<Float>] = [
@@ -76,6 +86,7 @@ final class SimulatedScanCamera: ScanCamera {
     }
 
     func start(guide: CGRect) {
+        if mode.hasPrefix("ask") { mode = mode == "ask-deny" ? "denied" : "ok" }
         switch mode {
         case "denied": onState?(.unauthorized)
         case "unavailable": onState?(.unavailable("simulated"))
@@ -94,6 +105,7 @@ final class SimulatedScanCamera: ScanCamera {
     }
 
     func setTorch(_ on: Bool) {}
+    func lock(_ on: Bool) { locked = on }
 
     private func tick(guide: CGRect) {
         let flags: [String: FrameQuality] = [
