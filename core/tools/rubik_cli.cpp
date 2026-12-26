@@ -38,6 +38,9 @@ static int usage() {
                  "                       classify every sticker against the six centres (TDD §7.1 step 4)\n"
                  "  stability            stdin: corners + Lab per frame; frame-to-frame change and\n"
                  "                       whether auto-capture counts it as steady (D-019)\n"
+                 "  check-centre FACE L a b [KNOWN L a b]...\n"
+                 "                       whether a centre sample has FACE's default colour (D-021), given\n"
+                 "                       the centres captured so far; prints ok, unsure or wrong LOOKS_LIKE\n"
                  "  build-state          stdin as classify: the scanned cube (TDD §5.1 buildState), its\n"
                  "                       unresolved stickers, validation, and confidence-ranked fixes\n"
                  "  validate FACELETS    check 54 facelets in URFDLB order (TDD §6); exit 0 if valid\n"
@@ -628,6 +631,41 @@ static int stability_cmd() {
     return 0;
 }
 
+// rubik_check_centre (D-021): argv FACE L a b, then any captured centres as FACE L a b.
+static int check_centre_cmd(int argc, char **argv) {
+    static const char kFaces[] = "URFDLB";
+    auto face_of = [](const char *s) -> int {
+        const char *p = std::strchr(kFaces, s[0]);
+        return s[0] != '\0' && s[1] == '\0' && p != nullptr ? static_cast<int>(p - kFaces) : -1;
+    };
+    auto lab_of = [](char **v, float out[3]) {
+        for (int k = 0; k < 3; ++k) {
+            char *end = nullptr;
+            out[k] = std::strtof(v[k], &end);
+            if (end == v[k] || *end != '\0') return false;
+        }
+        return true;
+    };
+    if ((argc - 2) % 4 != 0 || argc < 6) return usage();
+    const int face = face_of(argv[2]);
+    float centre[3], anchors[6][3] = {};
+    uint32_t known = 0;
+    if (face < 0 || !lab_of(argv + 3, centre)) return usage();
+    for (int i = 6; i < argc; i += 4) {
+        const int k = face_of(argv[i]);
+        if (k < 0 || !lab_of(argv + i + 1, anchors[k])) return usage();
+        known |= 1u << k;
+    }
+    rubik_centre_check check{};
+    if (rubik_check_centre(centre, face, anchors, known, &check) != RUBIK_STATUS_OK) return usage();
+    if (check.verdict == RUBIK_CENTRE_WRONG) {
+        std::printf("wrong %c\n", kFaces[check.looks_like]);
+        return 1;
+    }
+    std::printf("%s\n", check.verdict == RUBIK_CENTRE_OK ? "ok" : "unsure");
+    return 0;
+}
+
 // rubik_build_state on the same input as classify, then validation and, if the state is not
 // legal, the guided fixes ranked by the scan's confidence (TDD §7.1 steps 4-5, §7.2).
 static int build_state_cmd() {
@@ -682,6 +720,7 @@ int main(int argc, char **argv) {
     }
     if (std::strcmp(argv[1], "build-state") == 0 && argc == 2) return build_state_cmd();
     if (std::strcmp(argv[1], "stability") == 0 && argc == 2) return stability_cmd();
+    if (std::strcmp(argv[1], "check-centre") == 0) return check_centre_cmd(argc, argv);
     if (std::strcmp(argv[1], "validate") == 0 && argc == 3) return validate(argv[2]);
     if (std::strcmp(argv[1], "cubies") == 0 && argc == 3) return cubies(argv[2]);
     if (std::strcmp(argv[1], "apply") == 0 && (argc == 3 || argc == 4)) {

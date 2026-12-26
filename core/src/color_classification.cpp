@@ -187,4 +187,67 @@ std::array<StickerReading, RUBIK_GRID_CELLS> classify_tentative(const FaceSample
     return out;
 }
 
+namespace {
+
+constexpr size_t kWhite = 0, kRed = 1, kGreen = 2, kYellow = 3, kOrange = 4, kBlue = 5;
+constexpr int kWarm = -2, kUnknown = -1;
+
+double hue_degrees(const Lab &c) {
+    double h = std::atan2(c.b, c.a) * 180.0 / 3.14159265358979323846;  // -180 to 180
+    if (h < 0) h += 360;
+    return h;
+}
+
+// The warm band wraps past 0: hues from 330 count as negative there.
+double warm_hue(const Lab &c) {
+    const double h = hue_degrees(c);
+    return h >= 300 ? h - 360 : h;
+}
+
+int colour_family(const Lab &c, const CentreLimits &limits) {
+    const double chroma = std::hypot(c.a, c.b);
+    if (chroma < limits.white_chroma) return static_cast<int>(kWhite);
+    if (chroma < limits.colour_chroma) return kUnknown;
+    const double h = hue_degrees(c), w = warm_hue(c);
+    if (w >= limits.warm_from && w < limits.warm_to) return kWarm;
+    if (h >= limits.yellow_from && h < limits.yellow_to) return static_cast<int>(kYellow);
+    if (h >= limits.green_from && h < limits.green_to) return static_cast<int>(kGreen);
+    if (h >= limits.blue_from && h < limits.blue_to) return static_cast<int>(kBlue);
+    return kUnknown;
+}
+
+}  // namespace
+
+CentreCheck check_centre(const Lab &centre, size_t face, const std::array<std::optional<Lab>, 6> &known,
+                         const CentreLimits &limits) {
+    CentreCheck out;
+    const int family = colour_family(centre, limits);
+    if (family == kUnknown) return out;
+    const bool warm_face = face == kRed || face == kOrange;
+    if (family == kWarm && warm_face) {
+        const size_t other = face == kRed ? kOrange : kRed;
+        if (!known[other]) {
+            out.verdict = CentreVerdict::ok;
+            return out;
+        }
+        // Orange's hue is above red's: how much this centre is on its own side of the other.
+        const double order = face == kOrange ? warm_hue(centre) - warm_hue(*known[other])
+                                             : warm_hue(*known[other]) - warm_hue(centre);
+        if (order > limits.warm_margin) {
+            out.verdict = CentreVerdict::ok;
+        } else if (order < -limits.warm_margin) {
+            out.verdict = CentreVerdict::wrong;
+            out.looks_like = static_cast<int>(other);
+        }
+        return out;
+    }
+    if (family == static_cast<int>(face)) {
+        out.verdict = CentreVerdict::ok;
+        return out;
+    }
+    out.verdict = CentreVerdict::wrong;
+    out.looks_like = family == kWarm ? static_cast<int>(warm_hue(centre) < limits.warm_split ? kRed : kOrange) : family;
+    return out;
+}
+
 }  // namespace rubik::vision

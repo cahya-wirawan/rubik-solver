@@ -105,6 +105,17 @@ private func faces(_ facelets: String, override: [Int: SIMD3<Float>] = [:]) -> [
     #expect(throws: RubikCoreError.invalidArgument) { try RubikCore.previewFace([], face: 0) }
 }
 
+@Test func theCentreCheckNamesAWrongFace() throws {
+    // Green shown where U (white) belongs; orange for L once red is known; red-for-orange.
+    #expect(try RubikCore.checkCentre(palette["U"]!, face: 0) == CentreCheck(verdict: .ok, looksLike: nil))
+    #expect(try RubikCore.checkCentre(palette["F"]!, face: 0) == CentreCheck(verdict: .wrong, looksLike: 2))
+    #expect(try RubikCore.checkCentre(palette["L"]!, face: 4, anchors: [1: palette["R"]!]).verdict == .ok)
+    #expect(try RubikCore.checkCentre(palette["R"]!, face: 4, anchors: [1: palette["L"]!])
+            == CentreCheck(verdict: .wrong, looksLike: 1))
+    #expect(try RubikCore.checkCentre([50, 14, 14], face: 2).verdict == .unsure)
+    #expect(throws: RubikCoreError.invalidArgument) { try RubikCore.checkCentre(palette["U"]!, face: 6) }
+}
+
 @Test func steadyFramesAreStableAndAMovedOneIsNot() throws {
     let cells = Array("UUUUUUUUU").map { CellSample(lab: palette[$0]!) }
     let square = [CGPoint(x: 0.2, y: 0.2), CGPoint(x: 0.8, y: 0.2), CGPoint(x: 0.8, y: 0.8), CGPoint(x: 0.2, y: 0.8)]

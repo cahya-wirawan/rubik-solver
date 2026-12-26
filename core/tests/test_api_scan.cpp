@@ -421,3 +421,81 @@ TEST_CASE("api scan: the preview says when a face's centre is one already captur
     CHECK_EQ(preview(s.lab[5], 5, anchors, 0x06, out), RUBIK_STATUS_OK);  // the real B
     CHECK_EQ(out.same_centre_as, 0u);
 }
+
+// ---- Centre check (D-021) ----
+
+namespace {
+
+rubik_centre_check centre_check(const std::array<float, 3> &centre, int32_t face, const float anchors[6][3], uint32_t known) {
+    rubik_centre_check out{};
+    CHECK_EQ(rubik_check_centre(centre.data(), face, anchors, known, &out), RUBIK_STATUS_OK);
+    return out;
+}
+
+}  // namespace
+
+// Every development session in capture order F R B L U D: the right face is never called wrong.
+// Showing any other face not captured yet instead is caught, except red for orange (or orange
+// for red) before the other one is captured.
+TEST_CASE("api scan: the centre check never rejects the right face and catches wrong ones") {
+    const int32_t order[] = {2, 1, 5, 4, 0, 3};
+    int right = 0, unsure = 0, shown_wrong = 0, caught = 0, missed_warm = 0;
+    for (const auto &s : sessions()) {
+        float anchors[6][3] = {};
+        uint32_t known = 0;
+        for (const int32_t f : order) {
+            const auto face = static_cast<size_t>(f);
+            const auto own = centre_check(s.lab[face][4], f, anchors, known);
+            if (own.verdict == RUBIK_CENTRE_OK) ++right;
+            if (own.verdict == RUBIK_CENTRE_UNSURE) ++unsure;
+            CHECK(own.verdict != RUBIK_CENTRE_WRONG);
+            for (int32_t g = 0; g < 6; ++g) {
+                if (g == f || (known & (1u << g))) continue;
+                ++shown_wrong;
+                const auto other = centre_check(s.lab[static_cast<size_t>(g)][4], f, anchors, known);
+                if (other.verdict == RUBIK_CENTRE_WRONG) {
+                    ++caught;
+                    CHECK_EQ(other.looks_like, g);
+                } else {
+                    const bool warm_pair = (f == 1 && g == 4) || (f == 4 && g == 1);
+                    CHECK(warm_pair);
+                    if (warm_pair) ++missed_warm;
+                }
+            }
+            for (size_t ch = 0; ch < 3; ++ch) anchors[face][ch] = s.lab[face][4][ch];
+            known |= 1u << f;
+        }
+    }
+    std::fprintf(stderr, "  centre check: right face ok %d, unsure %d; wrong face caught %d of %d (red/orange "
+                 "before the other is known: %d)\n", right, unsure, caught, shown_wrong, missed_warm);
+    CHECK_EQ(unsure, 0);
+}
+
+// The cube turned the wrong way at R: orange captured as R, then red shown for L.
+TEST_CASE("api scan: red shown for orange after orange was captured as red is caught") {
+    const std::array<float, 3> red{44.79f, 62.79f, 51.33f}, orange{60.16f, 53.51f, 69.37f};
+    float anchors[6][3] = {};
+    CHECK_EQ(centre_check(orange, 1, anchors, 0).verdict, RUBIK_CENTRE_OK);  // either is fine at R
+    for (size_t ch = 0; ch < 3; ++ch) anchors[1][ch] = orange[ch];
+    const auto at_l = centre_check(red, 4, anchors, 1u << 1);
+    CHECK_EQ(at_l.verdict, RUBIK_CENTRE_WRONG);
+    CHECK_EQ(at_l.looks_like, 1);
+    for (size_t ch = 0; ch < 3; ++ch) anchors[1][ch] = red[ch];
+    CHECK_EQ(centre_check(orange, 4, anchors, 1u << 1).verdict, RUBIK_CENTRE_OK);
+}
+
+TEST_CASE("api scan: centre check of grey or weak colours is unsure, and argument checks") {
+    const float anchors[6][3] = {};
+    CHECK_EQ(centre_check({50, 14, 14}, 2, anchors, 0).verdict, RUBIK_CENTRE_UNSURE);  // between white and a colour
+    CHECK_EQ(centre_check({92, 0, 2}, 0, anchors, 0).verdict, RUBIK_CENTRE_OK);         // white for U
+    const auto white_for_f = centre_check({92, 0, 2}, 2, anchors, 0);
+    CHECK_EQ(white_for_f.verdict, RUBIK_CENTRE_WRONG);
+    CHECK_EQ(white_for_f.looks_like, 0);
+    rubik_centre_check out{};
+    const float lab[3] = {92, 0, 2};
+    CHECK_EQ(rubik_check_centre(nullptr, 0, anchors, 0, &out), RUBIK_STATUS_INVALID_ARGUMENT);
+    CHECK_EQ(rubik_check_centre(lab, 6, anchors, 0, &out), RUBIK_STATUS_INVALID_ARGUMENT);
+    CHECK_EQ(rubik_check_centre(lab, 0, nullptr, 1, &out), RUBIK_STATUS_INVALID_ARGUMENT);
+    CHECK_EQ(rubik_check_centre(lab, 0, anchors, 0x40, &out), RUBIK_STATUS_INVALID_ARGUMENT);
+    CHECK_EQ(rubik_check_centre(lab, 0, anchors, 0, nullptr), RUBIK_STATUS_INVALID_ARGUMENT);
+}

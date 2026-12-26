@@ -520,10 +520,16 @@ enum Strings {
     static let scanPromptSameface = LocalizedStringResource("scan.prompt.sameface", defaultValue: "This face is already captured. Turn to the next face.")
     /// Scan prompt: the face is seen at too steep an angle.
     static let scanPromptSkewed = LocalizedStringResource("scan.prompt.skewed", defaultValue: "Hold the face straight towards the camera.")
+    /// Scan prompt: red and orange look swapped, probably because the cube was turned the wrong way after the first face (D-021).
+    static let scanPromptSwapped = LocalizedStringResource("scan.prompt.swapped", defaultValue: "Red and orange look swapped: the cube may have been turned the wrong way. Start over, or use the shutter to keep this face.")
     /// Scan prompt: the face is too small in the guide square.
     static let scanPromptToosmall = LocalizedStringResource("scan.prompt.toosmall", defaultValue: "Move closer. The face should fill the square.")
     /// Scan prompt: a usable frame, but the cube or phone is still moving.
     static let scanPromptUnsteady = LocalizedStringResource("scan.prompt.unsteady", defaultValue: "Hold the cube steady.")
+    /// Scan prompt: the face shown has another centre colour than the step asks for, so auto-capture waits (D-021). Arguments: the colour seen, the colour asked for. The shutter keeps it anyway, for cubes with other colours.
+    static func scanPromptWrongcentre(_ a1: String, _ a2: String) -> LocalizedStringResource {
+        LocalizedStringResource("scan.prompt.wrongcentre", defaultValue: "This face has the \(a1) centre, not \(a2). Turn to the right face, or use the shutter if your cube has other colours.")
+    }
     /// Scan screen: button that discards the last captured face to capture it again.
     static let scanRecapture = LocalizedStringResource("scan.recapture", defaultValue: "Redo last face")
     /// Scan screen: button that discards every captured face.

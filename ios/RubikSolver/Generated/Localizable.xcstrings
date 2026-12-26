@@ -3655,6 +3655,24 @@
         }
       }
     },
+    "scan.prompt.swapped": {
+      "comment": "Scan prompt: red and orange look swapped, probably because the cube was turned the wrong way after the first face (D-021).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rot und Orange wirken vertauscht: Der Würfel wurde vielleicht falsch herum gedreht. Fang neu an, oder nimm diese Seite mit dem Auslöser auf."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Red and orange look swapped: the cube may have been turned the wrong way. Start over, or use the shutter to keep this face."
+          }
+        }
+      }
+    },
     "scan.prompt.toosmall": {
       "comment": "Scan prompt: the face is too small in the guide square.",
       "extractionState": "manual",
@@ -3687,6 +3705,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hold the cube steady."
+          }
+        }
+      }
+    },
+    "scan.prompt.wrongcentre": {
+      "comment": "Scan prompt: the face shown has another centre colour than the step asks for, so auto-capture waits (D-021). Arguments: the colour seen, the colour asked for. The shutter keeps it anyway, for cubes with other colours.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Seite hat die Mitte in %1$@, nicht in %2$@. Dreh zur richtigen Seite, oder nimm sie mit dem Auslöser auf, wenn dein Würfel andere Farben hat."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This face has the %@ centre, not %@. Turn to the right face, or use the shutter if your cube has other colours."
           }
         }
       }

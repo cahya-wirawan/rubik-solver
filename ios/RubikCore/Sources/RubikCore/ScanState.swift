@@ -92,6 +92,32 @@ extension RubikCore {
     }
 }
 
+/// Whether a captured centre has the colour its face has in the default scheme (D-021).
+public struct CentreCheck: Equatable, Sendable {
+    public enum Verdict: Equatable, Sendable {
+        case ok, unsure, wrong
+        case unrecognized(Int32)
+
+        init(rawValue: Int32) {
+            switch rawValue {
+            case Int32(RUBIK_CENTRE_OK): self = .ok
+            case Int32(RUBIK_CENTRE_UNSURE): self = .unsure
+            case Int32(RUBIK_CENTRE_WRONG): self = .wrong
+            default: self = .unrecognized(rawValue)
+            }
+        }
+    }
+
+    public let verdict: Verdict
+    /// For `.wrong`: the face (0–5, URFDLB) whose default colour the centre has.
+    public let looksLike: Int?
+
+    public init(verdict: Verdict, looksLike: Int?) {
+        self.verdict = verdict
+        self.looksLike = looksLike
+    }
+}
+
 /// A tentative reading of one face while scanning (`RubikCore.previewFace`).
 public struct FacePreview: Equatable, Sendable {
     /// Nine face letters row-major as captured, or "?" where no known centre is close enough.
@@ -143,6 +169,35 @@ extension RubikCore {
         return FacePreview(letters: letters, confidence: confidence,
                            centreLab: SIMD3(out.centre_lab.0, out.centre_lab.1, out.centre_lab.2),
                            sameCentreAs: (0..<6).filter { out.same_centre_as & (1 << UInt32($0)) != 0 })
+    }
+
+    /// Whether a centre sample has face `face`'s colour in the default scheme (D-021), given
+    /// the centres captured so far (URFDLB index → CIELAB). A hint for the scan screen.
+    public static func checkCentre(_ centre: SIMD3<Float>, face: Int,
+                                   anchors: [Int: SIMD3<Float>] = [:]) throws -> CentreCheck {
+        guard (0..<6).contains(face), anchors.keys.allSatisfy({ (0..<6).contains($0) }) else {
+            throw RubikCoreError.invalidArgument
+        }
+        var table = [Float](repeating: 0, count: 18)
+        var known: UInt32 = 0
+        for (k, lab) in anchors {
+            table[k * 3] = lab.x
+            table[k * 3 + 1] = lab.y
+            table[k * 3 + 2] = lab.z
+            known |= 1 << UInt32(k)
+        }
+        let sample = [centre.x, centre.y, centre.z]
+        var out = rubik_centre_check()
+        let status = sample.withUnsafeBufferPointer { centreValues in
+            table.withUnsafeBufferPointer { values in
+                values.baseAddress!.withMemoryRebound(to: (Float, Float, Float).self, capacity: 6) { anchorRows in
+                    rubik_check_centre(centreValues.baseAddress, Int32(face), anchorRows, known, &out)
+                }
+            }
+        }
+        try RubikCoreError.check(status)
+        return CentreCheck(verdict: CentreCheck.Verdict(rawValue: out.verdict),
+                           looksLike: out.verdict == RUBIK_CENTRE_WRONG ? Int(out.looks_like) : nil)
     }
 
     /// Whether `current` shows the same face as `previous`, held steady (TDD §7.1 step 3,

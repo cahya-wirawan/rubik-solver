@@ -1302,6 +1302,16 @@
       "en": "Hold the cube steady.",
       "de": "Halte den Würfel ruhig."
     },
+    "scan.prompt.wrongcentre": {
+      "comment": "Scan prompt: the face shown has another centre colour than the step asks for, so auto-capture waits (D-021). Arguments: the colour seen, the colour asked for. The shutter keeps it anyway, for cubes with other colours.",
+      "en": "This face has the %@ centre, not %@. Turn to the right face, or use the shutter if your cube has other colours.",
+      "de": "Diese Seite hat die Mitte in %1$@, nicht in %2$@. Dreh zur richtigen Seite, oder nimm sie mit dem Auslöser auf, wenn dein Würfel andere Farben hat."
+    },
+    "scan.prompt.swapped": {
+      "comment": "Scan prompt: red and orange look swapped, probably because the cube was turned the wrong way after the first face (D-021).",
+      "en": "Red and orange look swapped: the cube may have been turned the wrong way. Start over, or use the shutter to keep this face.",
+      "de": "Rot und Orange wirken vertauscht: Der Würfel wurde vielleicht falsch herum gedreht. Fang neu an, oder nimm diese Seite mit dem Auslöser auf."
+    },
     "scan.prompt.sameface": {
       "comment": "Scan prompt: the camera shows a face that is already captured.",
       "en": "This face is already captured. Turn to the next face.",

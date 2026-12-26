@@ -57,6 +57,36 @@ private let square = [CGPoint(x: 0.2, y: 0.2), CGPoint(x: 0.8, y: 0.2), CGPoint(
     #expect(scan.prompt == .glare)
 }
 
+// D-021: a face with another face's centre colour waits, with a prompt naming both colours;
+// the shutter keeps it and turns the check off for the rest of the scan.
+@MainActor @Test func aWrongCentreWaitsUntilTheShutterKeepsIt() {
+    let scan = ScanModel()
+    let swappedFB = "UUUUUUUUURRRRRRRRRBBBBBBBBBDDDDDDDDDLLLLLLLLLFFFFFFFFF"  // blue where green goes
+    feed(scan, frame(.f, in: swappedFB), times: 6)
+    #expect(scan.showsWrongCentre && !scan.shouldAutoCapture && scan.canCapture)
+    #expect(scan.prompt == .wrongCentre(seen: .b, expected: .f))
+    #expect(scan.capture())
+    #expect(!scan.checksCentres)
+    feed(scan, frame(.r, in: swappedFB), times: 6)
+    #expect(scan.shouldAutoCapture)
+    #expect(scan.snapshot.checksCentres == false)
+    scan.reset()
+    #expect(scan.checksCentres)
+}
+
+// Orange captured as R (cube turned the wrong way), then red shown for L.
+@MainActor @Test func redForOrangeAfterOrangeWasTakenAsRedIsSwapped() {
+    let scan = ScanModel()
+    let turnedWrong = "UUUUUUUUULLLLLLLLLFFFFFFFFFDDDDDDDDDRRRRRRRRRBBBBBBBBB"
+    for face in [FaceLetter.f, .r, .b] {
+        feed(scan, frame(face, in: turnedWrong), times: 6)
+        #expect(scan.shouldAutoCapture, "\(face)")
+        scan.capture()
+    }
+    feed(scan, frame(.l, in: turnedWrong), times: 6)
+    #expect(scan.prompt == .swapped && !scan.shouldAutoCapture)
+}
+
 @MainActor @Test func autoCaptureWaitsForFiveSteadyFramesOfANewFace() {
     let scan = ScanModel()
     for _ in 0..<4 { scan.receive(frame(.f)) }

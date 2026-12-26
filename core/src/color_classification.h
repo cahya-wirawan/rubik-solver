@@ -76,6 +76,33 @@ std::array<StickerReading, RUBIK_GRID_CELLS> classify_tentative(const FaceSample
                                                                  const std::array<std::optional<Lab>, 6> &anchors,
                                                                  const ClassifierLimits &limits = {});
 
+// Centre check against the default colour scheme (D-021): U white, R red, F green, D yellow,
+// L orange, B blue (faces 0-5, URFDLB). Calibrated on the development recordings' centres:
+// white chroma at most 13.1, the colours at least 28.9; hue red 31-41, orange 45-60, yellow
+// 83-117, green 134-152, blue 253-297, and orange's hue above red's by at least 9 in every
+// session.
+struct CentreLimits {
+    double white_chroma = 18;   // below: white
+    double colour_chroma = 24;  // from here: a colour, told by hue; between: unsure
+    // Hue bands (degrees). Outside every band: unsure. Red and orange share one band.
+    double warm_from = -30, warm_to = 68;
+    double yellow_from = 74, yellow_to = 124;
+    double green_from = 128, green_to = 215;
+    double blue_from = 225, blue_to = 325;
+    double warm_split = 43;     // only to name a warm centre on another face: red below
+    double warm_margin = 3;     // red/orange hue order closer than this: unsure
+};
+
+enum class CentreVerdict { ok, unsure, wrong };
+
+struct CentreCheck {
+    CentreVerdict verdict = CentreVerdict::unsure;
+    int looks_like = -1;  // for wrong: the face whose default colour it has
+};
+
+CentreCheck check_centre(const Lab &centre, size_t face, const std::array<std::optional<Lab>, 6> &known,
+                         const CentreLimits &limits = {});
+
 // Auto-capture stability (D-019): the largest corner movement between consecutive frames as a
 // fraction of the grid's side, and the largest cell colour change in CIEDE2000.
 struct StabilityLimits {

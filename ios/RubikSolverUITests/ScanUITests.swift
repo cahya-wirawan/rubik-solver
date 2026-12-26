@@ -44,6 +44,24 @@ final class ScanUITests: XCTestCase {
         XCTAssertTrue(app.buttons["review.solve"].waitForExistence(timeout: 30))
     }
 
+    /// D-021: blue shown where green belongs waits with a prompt; the shutter keeps it, and
+    /// the scan then runs on by itself (the check is off for a cube with other colours).
+    func testAWrongCentreWaitsUntilTheShutterKeepsIt() {
+        let swappedFB = "UUUUUUUUURRRRRRRRRBBBBBBBBBDDDDDDDDDLLLLLLLLLFFFFFFFFF"
+        openScan("ok", ["-scan-simulate-facelets", swappedFB])
+        let prompt = any("scan.prompt.wrongCentre")
+        XCTAssertTrue(prompt.waitForExistence(timeout: 10))
+        XCTAssertEqual(prompt.label, "This face has the Blue centre, not Green. Turn to the right face, "
+                       + "or use the shutter if your cube has other colours.")
+        // Auto-capture waits: still the first face after a few seconds of steady frames.
+        sleep(3)
+        XCTAssertEqual(app.staticTexts["scan.step"].label, "Face 1 of 6")
+        let capture = app.buttons["scan.capture"]
+        XCTAssertTrue(capture.waitForEnabled(timeout: 5))
+        capture.tap()
+        XCTAssertTrue(any("review.net").waitForExistence(timeout: 30), "the other faces are taken by auto-capture")
+    }
+
     func testManualShutterTakesSixFacesIntoReview() {
         openScan("ok", ["-scan.autoCapture", "NO"])
         XCTAssertTrue(any("scan.prompt.ready").waitForExistence(timeout: 10))

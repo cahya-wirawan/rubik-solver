@@ -10,6 +10,11 @@ enum ScanPrompt: CaseIterable, Equatable {
     case lowLight, blur, glare, noGrid, clipped, tooSmall, skewed
     /// A clean frame that shows a face already captured.
     case sameFace
+    /// A clean frame whose centre has another face's default colour (D-021).
+    case wrongCentre(seen: FaceLetter, expected: FaceLetter)
+    /// Red shown for orange (or the reverse) after the other was captured: the cube was
+    /// probably turned the wrong way at R (D-021).
+    case swapped
     /// A clean frame that moved since the last one (TDD §2.3: unstable framing).
     case unsteady
     /// Clean and steady: auto-capture is about to take it.
@@ -21,6 +26,11 @@ enum ScanPrompt: CaseIterable, Equatable {
     static let priority: [(FrameQuality, ScanPrompt)] = [
         (.lowLight, .lowLight), (.blur, .blur), (.glare, .glare), (.noGrid, .noGrid),
         (.clipped, .clipped), (.tooSmall, .tooSmall), (.skewed, .skewed),
+    ]
+
+    static let allCases: [ScanPrompt] = [
+        .lowLight, .blur, .glare, .noGrid, .clipped, .tooSmall, .skewed, .sameFace,
+        .wrongCentre(seen: .b, expected: .f), .swapped, .unsteady, .hold, .ready,
     ]
 
     init(_ quality: FrameQuality) {
@@ -37,6 +47,9 @@ enum ScanPrompt: CaseIterable, Equatable {
         case .tooSmall: return Strings.scanPromptToosmall
         case .skewed: return Strings.scanPromptSkewed
         case .sameFace: return Strings.scanPromptSameface
+        case let .wrongCentre(seen, expected):
+            return Strings.scanPromptWrongcentre(String(localized: seen.colorName), String(localized: expected.colorName))
+        case .swapped: return Strings.scanPromptSwapped
         case .unsteady: return Strings.scanPromptUnsteady
         case .hold: return Strings.scanPromptAuto
         case .ready: return Strings.scanPromptReady
@@ -54,6 +67,8 @@ enum ScanPrompt: CaseIterable, Equatable {
         case .tooSmall: return "tooSmall"
         case .skewed: return "skewed"
         case .sameFace: return "sameFace"
+        case .wrongCentre: return "wrongCentre"
+        case .swapped: return "swapped"
         case .unsteady: return "unsteady"
         case .hold: return "hold"
         case .ready: return "ready"
@@ -76,6 +91,10 @@ final class ScanModel {
 
     /// Capture by itself once `framesPerCapture` steady frames of a new face are in.
     var autoCapture = true
+    /// Auto-capture waits while the centre has another face's default colour (D-021). Off
+    /// for the rest of the scan once the shutter takes such a face: the cube may have other
+    /// colours.
+    private(set) var checksCentres = true
 
     private(set) var captured: [FaceLetter: [FrameAnalysis]] = [:]
     /// Tentative letters of each captured face, re-read whenever another centre is known.
@@ -120,9 +139,13 @@ final class ScanModel {
     var canCapture: Bool { !isComplete && !recent.isEmpty && latest?.isUsable == true }
     /// The live frame shows a face already captured: auto-capture waits for a new one.
     var showsCapturedFace: Bool { !(livePreview?.sameCentreAs.isEmpty ?? true) }
+    /// The live centre's check against the default scheme (D-021); nil without a frame.
+    private(set) var centreCheck: CentreCheck?
+    /// The live centre clearly has another face's colour, and the check is on.
+    var showsWrongCentre: Bool { checksCentres && centreCheck?.verdict == .wrong }
     /// Auto-capture should take the current face now.
     var shouldAutoCapture: Bool {
-        autoCapture && canCapture && recent.count >= Self.framesPerCapture && !showsCapturedFace
+        autoCapture && canCapture && recent.count >= Self.framesPerCapture && !showsCapturedFace && !showsWrongCentre
     }
 
     /// The faces captured so far as facelets (URFDLB), "?" for anything not yet captured.
@@ -138,6 +161,10 @@ final class ScanModel {
             next = ScanPrompt(analysis.quality)
         } else if showsCapturedFace {
             next = .sameFace
+        } else if showsWrongCentre, let face = currentFace, let index = centreCheck?.looksLike, FaceLetter.allCases.indices.contains(index) {
+            let seen = FaceLetter.allCases[index]  // URFDLB
+            let warm: Set<FaceLetter> = [.r, .l]
+            next = warm.contains(face) && warm.contains(seen) ? .swapped : .wrongCentre(seen: seen, expected: face)
         } else if recent.count < 2 {
             next = .unsteady
         } else {
@@ -161,6 +188,7 @@ final class ScanModel {
     private func update(_ analysis: FrameAnalysis) {
         guard let face = currentFace, !analysis.cells.isEmpty else {
             livePreview = nil
+            centreCheck = nil
             recent.removeAll()
             return
         }
@@ -173,15 +201,20 @@ final class ScanModel {
             recent.removeAll()
         }
         livePreview = try? RubikCore.previewFace([analysis], face: face.index, anchors: anchors)
+        centreCheck = livePreview.flatMap { try? RubikCore.checkCentre($0.centreLab, face: face.index, anchors: anchors) }
     }
 
     /// Captures the current face from the last usable frames. False if there are none.
     @discardableResult
     func capture() -> Bool {
         guard let face = currentFace, canCapture else { return false }
+        // The shutter on a centre the check calls wrong: the cube has other colours, so the
+        // check stays off for this scan.
+        if showsWrongCentre { checksCentres = false }
         captured[face] = recent
         recent.removeAll()
         livePreview = nil
+        centreCheck = nil
         reread()
         return true
     }
@@ -228,6 +261,8 @@ final class ScanModel {
         result = nil
         retaking = nil
         editingByHand = false
+        checksCentres = true
+        centreCheck = nil
         captured.removeAll()
         recent.removeAll()
         latest = nil
@@ -280,6 +315,8 @@ extension ScanModel {
         var result: Result?
         var retaking: String?
         var editingByHand: Bool
+        /// Absent in scans saved before D-021: the check is on.
+        var checksCentres: Bool?
     }
 
     var snapshot: Snapshot {
@@ -292,7 +329,8 @@ extension ScanModel {
             }),
             result: result.map { Snapshot.Result(facelets: $0.facelets, confidence: $0.confidence, unresolved: $0.unresolved) },
             retaking: retaking.map { String($0.rawValue) },
-            editingByHand: editingByHand)
+            editingByHand: editingByHand,
+            checksCentres: checksCentres)
     }
 
     func restore(_ snapshot: Snapshot) {
@@ -307,6 +345,7 @@ extension ScanModel {
         result = snapshot.result.map { Result(facelets: $0.facelets, confidence: $0.confidence, unresolved: $0.unresolved) }
         retaking = snapshot.retaking?.first.flatMap(FaceLetter.init(rawValue:))
         editingByHand = snapshot.editingByHand
+        checksCentres = snapshot.checksCentres ?? true
         reread()
     }
 }
