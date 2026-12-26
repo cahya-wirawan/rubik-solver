@@ -31,6 +31,7 @@ you (or a later port) can tell whether the reasons still hold.
 | [D-018](#d-018-colour-classification-method-and-limits) | Colour classification method and limits | Decided | – | S3-03 |
 | [D-019](#d-019-auto-capture-stability) | Auto-capture stability | Decided | – | S3-08 |
 | [D-020](#d-020-the-player-never-switches-from-3d-to-the-net-by-itself) | The player never switches from 3D to the net by itself | Decided | – | – |
+| [D-021](#d-021-scan-checks-the-centre-colour-against-the-default-scheme) | Scan checks the centre colour against the default scheme | Decided | – | – |
 
 ## Entry template
 
@@ -753,3 +754,45 @@ that fix. Owner feedback: the switch is confusing and must never happen.
 - Supersedes the frame-pacing part of TDD §3.3's fallback; the initialization part stays.
 - A device that is really too slow shows a slow 3D cube; the user can turn 3D off in
   Settings.
+
+## D-021 Scan checks the centre colour against the default scheme
+
+- **Status:** Decided
+- **Decided on:** 2026-12-26
+
+**Context.** The scan coaches the default scheme (white on top, green in front, then turn to
+the left) and already waits when a captured face is shown again (D-019). A *different* wrong
+face, such as orange shown for red after turning the cube the wrong way, was only found in
+review as an impossible cube. Owner question after the first device tests: should the scan
+refuse a face whose centre has the wrong colour? TDD §1 lets the user's centres define the
+palette, so cubes with other schemes must still scan.
+
+**Options.**
+- Refuse the face: breaks cubes with other colours.
+- No check: wrong faces are found only in review.
+- A soft gate: auto-capture waits and says why; the shutter keeps the face anyway.
+
+**Decision.**
+- **Soft gate.** While the live centre clearly has another face's default colour,
+  auto-capture waits and the prompt names both colours. The shutter keeps the face; that
+  turns the check off for the rest of the scan (the cube may have other colours).
+- **How colours are told** (`check_centre`, `CentreLimits`; `rubik_check_centre`,
+  `rubik check-centre`): white by chroma below 18; from 24 a colour by hue: red/orange from
+  -30° to 68°, yellow 74°–124°, green 128°–215°, blue 225°–325°. Between bands, or chroma 18–24:
+  unsure, which never blocks.
+- **Red and orange** are 4° apart at the closest on the recordings (red 31°–41°, orange
+  45°–60°), too close to tell alone. Either is accepted for R or L until the other is
+  captured; then orange must have the larger hue (it did by at least 9° in every session, a
+  margin of 3° is unsure). Red shown for L after orange was taken for R gets its own prompt:
+  red and orange look swapped, the cube was probably turned the wrong way.
+
+**Evidence.** Centres of the 22 development sessions (4 cubes, 3 lights) in capture order: the
+right face is OK 132 of 132 times, never unsure. Any other not yet captured face shown instead
+is caught 308 of 330 times; the 22 misses are orange for red (or red for orange) before the
+other is captured, which the swap prompt then catches at L.
+
+**Consequences.**
+- Cubes with another scheme need one shutter tap per scan; the coach already names the
+  default colours.
+- The held-out set has not been used. The scan study (S3-10) shows whether the bands hold in
+  more light; change `CentreLimits` and this entry together.

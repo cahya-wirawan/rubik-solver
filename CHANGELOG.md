@@ -10,6 +10,10 @@ as described in [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ### Added
 
+- Scan centre check (D-021): auto-capture waits when the centre clearly has another face's
+  colour (e.g. "This face has the Blue centre, not Green") and says when red and orange look
+  swapped; the shutter keeps the face and turns the check off for that scan. C API 0.12.0
+  `rubik_check_centre`, CLI `rubik check-centre`, `RubikCore.checkCentre`.
 - Review of a scanned cube (S3-09, #54):
   - **Uncertain stickers:** stickers the scan left unresolved get a dashed ring and a
     question mark, with a note and a VoiceOver count per face. A marker goes away once the

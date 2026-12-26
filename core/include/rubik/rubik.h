@@ -24,7 +24,7 @@ extern "C" {
 #endif
 
 #define RUBIK_API_VERSION_MAJOR 0
-#define RUBIK_API_VERSION_MINOR 11
+#define RUBIK_API_VERSION_MINOR 12
 #define RUBIK_API_VERSION_PATCH 0
 
 /* API version of the linked library as MAJOR * 10000 + MINOR * 100 + PATCH. */
@@ -548,6 +548,36 @@ rubik_status rubik_preview_face(const rubik_face_capture *face, int32_t face_ind
  */
 rubik_status rubik_frames_stable(const rubik_frame_analysis *previous, const rubik_frame_analysis *current,
                                  int32_t *stable);
+
+/* ---- Centre check (D-021; added in 0.12.0) ---------------------------------------------- */
+
+typedef int32_t rubik_centre_verdict;
+enum {
+    RUBIK_CENTRE_OK = 0,     /* the colour the default scheme has on this face */
+    RUBIK_CENTRE_UNSURE = 1, /* too grey or between two colours to tell */
+    RUBIK_CENTRE_WRONG = 2   /* clearly another face's colour */
+};
+
+typedef struct {
+    rubik_centre_verdict verdict;
+    /* For RUBIK_CENTRE_WRONG: the face (0-5, URFDLB) whose default colour the centre has;
+       otherwise -1. */
+    int32_t looks_like;
+} rubik_centre_check;
+
+/*
+ * Whether a centre sample (CIELAB) has the colour of face `face_index` (0-5, URFDLB) in the
+ * default scheme: U white, R red, F green, D yellow, L orange, B blue. White is told by low
+ * chroma, the others by hue. Red and orange are too close to tell apart on their own: either
+ * is OK for R or L until the other has been captured, and then the one with the smaller hue
+ * is red. `anchors`/`known` are the captured centres as in rubik_preview_face. A hint for
+ * the scan screen, not a rule: cubes with other schemes exist.
+ *
+ * RUBIK_STATUS_INVALID_ARGUMENT if `centre` or `out` is NULL, `face_index` is above 5,
+ * `known` has bits above bit 5, or `anchors` is NULL while `known` is not 0. Thread-safe.
+ */
+rubik_status rubik_check_centre(const float centre[3], int32_t face_index, const float anchors[6][3],
+                                uint32_t known, rubik_centre_check *out);
 
 #ifdef __cplusplus
 } /* extern "C" */

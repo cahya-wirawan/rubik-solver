@@ -98,3 +98,28 @@ extern "C" rubik_status rubik_frames_stable(const rubik_frame_analysis *previous
         return RUBIK_STATUS_INTERNAL_ERROR;
     }
 }
+
+extern "C" rubik_status rubik_check_centre(const float centre[3], int32_t face_index, const float anchors[6][3],
+                                           uint32_t known, rubik_centre_check *out) {
+    try {
+        if (centre == nullptr || out == nullptr || face_index < 0 || face_index > 5 || (known & ~0x3fu) != 0 ||
+            (anchors == nullptr && known != 0)) {
+            return RUBIK_STATUS_INVALID_ARGUMENT;
+        }
+        std::array<std::optional<rubik::vision::Lab>, 6> known_anchors;
+        for (size_t k = 0; k < 6; ++k) {
+            if (known & (1u << k)) known_anchors[k] = rubik::vision::Lab{anchors[k][0], anchors[k][1], anchors[k][2]};
+        }
+        const auto result = rubik::vision::check_centre(rubik::vision::Lab{centre[0], centre[1], centre[2]},
+                                                        static_cast<size_t>(face_index), known_anchors);
+        rubik_centre_check check{};
+        check.verdict = result.verdict == rubik::vision::CentreVerdict::ok       ? RUBIK_CENTRE_OK
+                        : result.verdict == rubik::vision::CentreVerdict::wrong ? RUBIK_CENTRE_WRONG
+                                                                                : RUBIK_CENTRE_UNSURE;
+        check.looks_like = result.looks_like;
+        *out = check;
+        return RUBIK_STATUS_OK;
+    } catch (...) {
+        return RUBIK_STATUS_INTERNAL_ERROR;
+    }
+}
